@@ -1,6 +1,8 @@
-"""Phân tích hóa đơn bán lẻ: đọc ảnh hóa đơn bằng model thị giác, hiện bảng thống kê và ghi ra Excel.
+"""Phân tích hóa đơn bán lẻ: đọc hóa đơn bằng model thị giác, hiện bảng thống kê và ghi ra Excel.
 
-  - Ảnh hóa đơn:   Invoice_Ana/Raw_invoice        (jpg, png, webp, bmp, tif, gif)
+  - Hóa đơn:       Invoice_Ana/Raw_invoice        (ảnh jpg, png, webp, bmp, tif, gif, hoặc file PDF)
+                   PDF: mỗi file là 1 hóa đơn; các trang được chuyển thành ảnh và gửi cùng lúc cho model (tối đa
+                   MAX_PDF_PAGES trang). PDF có lớp chữ (hóa đơn điện tử) thì gửi kèm chữ đó để model đối chiếu số liệu.
   - File mẫu:      Invoice_Ana/Template invoice   (file .xlsx đầu tiên; dòng 1 là tiêu đề cột)
   - Kết quả:       Invoice_Ana/Ket qua/Thong ke hoa don <ngày-giờ>.xlsx
 
@@ -8,6 +10,7 @@ Mỗi dòng hàng hóa trên hóa đơn thành 1 dòng trong bảng; thông tin 
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
@@ -26,7 +29,11 @@ from ..lmstudio import GenStats
 
 BASE = ROOT / "Invoice_Ana"
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".gif"}
+PDF_EXT = {".pdf"}
 MAX_SIDE = 2048  # ảnh lớn hơn sẽ được thu nhỏ trước khi gửi cho model
+MAX_PDF_PAGES = 4  # hóa đơn PDF dài hơn chỉ đọc chừng này trang đầu (mỗi trang là 1 ảnh, tốn ngữ cảnh)
+PDF_TEXT_MIN = 80  # lớp chữ của PDF ngắn hơn mức này coi như không có (PDF scan)
+PDF_TEXT_MAX = 6000  # cắt bớt lớp chữ quá dài để không tràn ngữ cảnh
 
 # Thứ tự các trường khớp đúng thứ tự cột A→R của file mẫu.
 INVOICE_FIELDS = {
@@ -80,15 +87,65 @@ PROMPT = (
 )
 
 
+def _data_url(im: Image.Image) -> str:
+    if max(im.size) > MAX_SIDE:
+        im.thumbnail((MAX_SIDE, MAX_SIDE))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 def load_image(path: Path) -> str:
     """Đọc ảnh (kể cả webp), xoay đúng chiều, thu nhỏ nếu quá lớn, trả về data URL dạng PNG."""
     with Image.open(path) as im:
-        im = ImageOps.exif_transpose(im).convert("RGB")
-        if max(im.size) > MAX_SIDE:
-            im.thumbnail((MAX_SIDE, MAX_SIDE))
-        buf = io.BytesIO()
-        im.save(buf, "PNG")
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        return _data_url(ImageOps.exif_transpose(im).convert("RGB"))
+
+
+def load_pdf(path: Path) -> tuple[list[str], str, int]:
+    """PDF → (ảnh các trang dạng data URL, lớp chữ của PDF nếu có, tổng số trang).
+    Trang được vẽ ở độ phân giải để cạnh dài ~MAX_SIDE px (đủ nét cho chữ nhỏ trên hóa đơn A4)."""
+    import pypdfium2 as pdfium
+
+    from ..rag import PDFIUM_LOCK  # pdfium không an toàn khi nhiều luồng dùng cùng lúc (chatbot cũng đọc PDF)
+
+    with PDFIUM_LOCK:
+        try:
+            pdf = pdfium.PdfDocument(str(path))
+        except pdfium.PdfiumError as e:
+            raise ValueError(f"Không mở được PDF (hỏng hoặc có mật khẩu): {e}") from None
+        try:
+            total = len(pdf)
+            if not total:
+                raise ValueError("PDF không có trang nào")
+            images, texts = [], []
+            for i in range(min(total, MAX_PDF_PAGES)):
+                page = pdf[i]
+                w, h = page.get_size()
+                im = page.render(scale=MAX_SIDE / max(w, h, 1)).to_pil().convert("RGB")
+                images.append(_data_url(im))
+                tp = page.get_textpage()
+                texts.append(tp.get_text_range().replace("\r", "").strip())
+                tp.close()
+                page.close()
+        finally:
+            pdf.close()
+    text = "\n\n".join(f"--- Trang {i + 1} ---\n{t}" if len(texts) > 1 else t for i, t in enumerate(texts) if t)
+    text = re.sub(r"[ \t]+", " ", text).strip()
+    return images, (text[:PDF_TEXT_MAX] if len(text) >= PDF_TEXT_MIN else ""), total
+
+
+def build_prompt(pages: int, pdf_text: str) -> str:
+    """Câu hỏi gửi model: hóa đơn nhiều trang thì nói rõ các ảnh là các trang của cùng 1 hóa đơn; PDF có lớp chữ
+    thì gửi kèm để model đối chiếu các con số (chữ trong PDF điện tử chính xác hơn đọc từ ảnh)."""
+    p = PROMPT
+    if pages > 1:
+        p = p.replace("Đây là ảnh một hóa đơn bán hàng của Việt Nam",
+                      f"Đây là {pages} ảnh, lần lượt là các trang của CÙNG MỘT hóa đơn bán hàng của Việt Nam")
+        p += " Gộp thông tin của mọi trang vào một JSON; dòng hàng hóa ở các trang nối tiếp nhau theo thứ tự."
+    if pdf_text:
+        p += ("\n\nChữ trích từ file PDF của hóa đơn này (dùng để đối chiếu, nhất là số hóa đơn, mã số thuế, số tiền; "
+              "thứ tự dòng có thể lộn xộn, bố cục xem trên ảnh):\n" + pdf_text)
+    return p
 
 
 def parse_json(text: str) -> dict[str, Any]:
@@ -169,14 +226,14 @@ def template_columns(template: Path) -> list[str]:
 class InvoiceAnalysis(Module):
     id = "invoice_analysis"
     name = "Phân tích hóa đơn bán lẻ"
-    description = "Đọc ảnh hóa đơn trong thư mục, hiện bảng thống kê và ghi ra file Excel theo mẫu."
+    description = "Đọc hóa đơn (ảnh hoặc PDF) trong thư mục, hiện bảng thống kê và ghi ra file Excel theo mẫu."
     category = "app"
     params = [
         Param("model", "Model thị giác", "model", help="Model càng lớn đọc chữ viết tay càng tốt", options=["vlm"]),
-        Param("input_dir", "Thư mục ảnh hóa đơn", "text", str(BASE / "Raw_invoice")),
+        Param("input_dir", "Thư mục hóa đơn (ảnh hoặc PDF)", "text", str(BASE / "Raw_invoice")),
         Param("template_dir", "Thư mục chứa file Excel mẫu", "text", str(BASE / "Template invoice")),
         Param("output_dir", "Thư mục lưu kết quả", "text", str(BASE / "Ket qua")),
-        Param("limit", "Số lượng hóa đơn cần chạy", "int", 0, "0 = chạy tất cả ảnh trong thư mục (theo thứ tự tên file)",
+        Param("limit", "Số lượng hóa đơn cần chạy", "int", 0, "0 = chạy tất cả hóa đơn trong thư mục (theo thứ tự tên file)",
               min=0, max=100000, presets=[10, 20, 30], unit="hóa đơn"),
         Param("max_tokens", "Giới hạn token mỗi hóa đơn", "int", 0,
               "0 = không giới hạn: model suy nghĩ và viết tới khi xong", min=0, max=1000000),
@@ -186,10 +243,10 @@ class InvoiceAnalysis(Module):
     async def run(self, ctx: Context, p: dict[str, Any]) -> dict[str, Any]:
         in_dir, tpl_dir, out_dir = Path(p["input_dir"]), Path(p["template_dir"]), Path(p["output_dir"])
         if not in_dir.is_dir():
-            raise RuntimeError(f"Không có thư mục ảnh hóa đơn: {in_dir}")
-        files = sorted(f for f in in_dir.iterdir() if f.suffix.lower() in IMAGE_EXT)
+            raise RuntimeError(f"Không có thư mục hóa đơn: {in_dir}")
+        files = sorted(f for f in in_dir.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_EXT | PDF_EXT)
         if not files:
-            raise RuntimeError(f"Không có ảnh hóa đơn nào trong {in_dir}")
+            raise RuntimeError(f"Không có hóa đơn (ảnh hoặc PDF) nào trong {in_dir}")
         if p["limit"]:
             files = files[: p["limit"]]
         templates = sorted(f for f in tpl_dir.glob("*.xlsx") if not f.name.startswith("~$")) if tpl_dir.is_dir() else []
@@ -197,7 +254,8 @@ class InvoiceAnalysis(Module):
             raise RuntimeError(f"Không tìm thấy file Excel mẫu (.xlsx) trong {tpl_dir}")
         template = templates[0]
         columns = template_columns(template)
-        ctx.log(f"{len(files)} ảnh hóa đơn · file mẫu: {template.name}")
+        n_pdf = sum(f.suffix.lower() in PDF_EXT for f in files)
+        ctx.log(f"{len(files)} hóa đơn ({len(files) - n_pdf} ảnh, {n_pdf} PDF) · file mẫu: {template.name}")
 
         model = p["model"]
         await ensure_loaded(ctx, model, p["unload_others"])
@@ -212,15 +270,23 @@ class InvoiceAnalysis(Module):
         for i, f in enumerate(files):
             card: dict[str, Any] = {"key": f.name, "title": f.name, "status": "pending"}
             try:
-                card["src"] = load_image(f)
+                if f.suffix.lower() in PDF_EXT:
+                    images, pdf_text, total_pages = await asyncio.to_thread(load_pdf, f)
+                    if total_pages > len(images):
+                        ctx.log(f"[{i + 1}/{len(files)}] {f.name}: PDF có {total_pages} trang, chỉ đọc {len(images)} trang đầu")
+                    card["title"] = f"{f.name} · PDF {total_pages} trang" + (" · có lớp chữ" if pdf_text else "")
+                else:
+                    images, pdf_text = [await asyncio.to_thread(load_image, f)], ""
+                card["src"] = images[0]  # thẻ kết quả hiện trang đầu
+                content = [{"type": "text", "text": build_prompt(len(images), pdf_text)},
+                           *({"type": "image_url", "image_url": {"url": u}} for u in images)]
                 ctx.show(card)
                 mark = ctx.gpu.mark()
                 t = time.perf_counter()
                 async def ask(**extra: Any) -> GenStats:
                     return await ctx.lm.chat(
                         model,
-                        [{"role": "user", "content": [{"type": "text", "text": PROMPT},
-                                                      {"type": "image_url", "image_url": {"url": card["src"]}}]}],
+                        [{"role": "user", "content": content}],
                         max_tokens=p.get("max_tokens") or -1,  # -1 = không giới hạn (chỉ dừng khi đầy ngữ cảnh)
                         response_format={"type": "json_schema",
                                          "json_schema": {"name": "invoice", "strict": True, "schema": SCHEMA}},
@@ -275,7 +341,7 @@ class InvoiceAnalysis(Module):
 
         result: dict[str, Any] = {
             "summary": [
-                {"label": "Hóa đơn đã đọc", "value": len(files) - failed, "unit": f"/ {len(files)} ảnh"},
+                {"label": "Hóa đơn đã đọc", "value": len(files) - failed, "unit": f"/ {len(files)} hóa đơn"},
                 {"label": "Số dòng hàng hóa", "value": len(rows), "unit": "dòng"},
                 {"label": "Tổng thành tiền", "unit": "đ",
                  "value": sum(r[16] for r in rows if isinstance(r[16], (int, float)))},

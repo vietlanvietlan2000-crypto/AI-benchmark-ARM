@@ -852,6 +852,8 @@ const D = {
   "Gửi ảnh test ở nhiều độ phân giải tới model thị giác; đo thời gian xử lý ảnh, tốc độ sinh và độ chính xác (đếm hình, đọc chữ).":
     "Sends test images at several resolutions to a vision model; measures image processing time, generation speed and accuracy (counting shapes, reading text).",
   "Phân tích hóa đơn bán lẻ": "Retail Invoice Analysis",
+  "Đọc hóa đơn (ảnh hoặc PDF) trong thư mục, hiện bảng thống kê và ghi ra file Excel theo mẫu.":
+    "Reads invoices (images or PDF) in a folder, shows a summary table and writes an Excel file from the template.",
   "Đọc ảnh hóa đơn trong thư mục, hiện bảng thống kê và ghi ra file Excel theo mẫu.":
     "Reads invoice images from a folder, shows a summary table and writes an Excel file based on the template.",
   // tham số
@@ -865,7 +867,8 @@ const D = {
   "Ảnh vuông; ảnh lớn có thể bị runtime thu nhỏ trước khi đưa vào model": "Square images; the runtime may downscale large images before they reach the model",
   "Số ảnh mỗi độ phân giải": "Images per resolution", "Mỗi ảnh có nội dung ngẫu nhiên khác nhau": "Each image has different random content",
   "Model càng lớn đọc chữ viết tay càng tốt": "Larger models read handwriting better",
-  "Thư mục ảnh hóa đơn": "Invoice image folder", "Thư mục chứa file Excel mẫu": "Excel template folder", "Thư mục lưu kết quả": "Output folder",
+  "Thư mục ảnh hóa đơn": "Invoice image folder", "Thư mục hóa đơn (ảnh hoặc PDF)": "Invoice folder (images or PDF)",
+  "0 = chạy tất cả hóa đơn trong thư mục (theo thứ tự tên file)": "0 = run every invoice in the folder (in file-name order)", "Thư mục chứa file Excel mẫu": "Excel template folder", "Thư mục lưu kết quả": "Output folder",
   "Số lượng hóa đơn cần chạy": "Number of invoices to process",
   "Giới hạn token mỗi hóa đơn": "Token limit per invoice", "0 = không giới hạn: model suy nghĩ và viết tới khi xong": "0 = unlimited: the model thinks and writes until it is done",
   "0 = chạy tất cả ảnh trong thư mục (theo thứ tự tên file)": "0 = process every image in the folder (in file-name order)",
@@ -911,7 +914,13 @@ const R = [
   [/: hóa đơn (.+?), (\d+) dòng,/, ": invoice $1, $2 rows,"],
   [/Đã ghi Excel:/, "Excel written:"], [/Hoàn tất/, "Done"], [/Đã huỷ/, "Cancelled"], [/LỖI/, "ERROR"],
   [/ảnh chiếm (\d+) token/, "image used $1 tokens"], [/ · ảnh (\d+)\/(\d+)/, " · image $1/$2"],
-  [/^\/ (\d+) ảnh$/, "/ $1 images"], [/^Điện (\d+) ảnh \(Wh\)$/, "Energy for $1 images (Wh)"],
+  [/^\/ (\d+) ảnh$/, "/ $1 images"], [/^\/ (\d+) hóa đơn$/, "/ $1 invoices"],
+  [/(\d+) hóa đơn \((\d+) ảnh, (\d+) PDF\) · file mẫu:/, "$1 invoices ($2 images, $3 PDF) · template:"],
+  [/PDF có (\d+) trang, chỉ đọc (\d+) trang đầu/, "PDF has $1 pages, reading only the first $2"],
+  [/ · PDF (\d+) trang · có lớp chữ$/, " · PDF $1 pages · has text layer"], [/ · PDF (\d+) trang$/, " · PDF $1 pages"],
+  [/Không mở được PDF \(hỏng hoặc có mật khẩu\):/, "Cannot open the PDF (damaged or password-protected):"],
+  [/PDF không có trang nào/, "The PDF has no pages"],
+  [/Không có thư mục hóa đơn:/, "Invoice folder not found:"], [/Không có hóa đơn \(ảnh hoặc PDF\) nào trong/, "No invoices (images or PDF) in"], [/^Điện (\d+) ảnh \(Wh\)$/, "Energy for $1 images (Wh)"],
   [/([\d.,]+) giây/g, "$1 s"],
   [/Đang có một bài test chạy, hãy đợi hoặc huỷ nó trước/, "A test is already running — wait for it or cancel it first"],
   [/Chưa chọn model/, "No model selected"], [/Không có module này/, "Unknown module"],

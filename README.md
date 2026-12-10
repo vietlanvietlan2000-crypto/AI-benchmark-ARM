@@ -160,11 +160,11 @@ giữa các GPU khi dùng cùng model. Ảnh test là ảnh tổng hợp đơn g
 
 | | Thư mục |
 |---|---|
-| Ảnh hóa đơn (jpg, png, webp, bmp, tif, gif) | `Invoice_Ana/Raw_invoice` |
+| Hóa đơn: ảnh (jpg, png, webp, bmp, tif, gif) hoặc PDF | `Invoice_Ana/Raw_invoice` |
 | File Excel mẫu (dùng file `.xlsx` đầu tiên, dòng 1 là tiêu đề cột) | `Invoice_Ana/Template invoice` |
 | File kết quả `Thong ke hoa don <ngày-giờ>.xlsx` | `Invoice_Ana/Ket qua` |
 
-Chọn "Phân tích hóa đơn bán lẻ" trên giao diện rồi bấm Chạy. Ô "Số lượng hóa đơn cần chạy" giới hạn số ảnh
+Chọn "Phân tích hóa đơn bán lẻ" trên giao diện rồi bấm Chạy. Ô "Số lượng hóa đơn cần chạy" giới hạn số hóa đơn
 (0 = tất cả, theo thứ tự tên file); các nút "Chạy 10 / 20 / 30 hóa đơn" điền số và chạy luôn. Hoặc dùng dòng lệnh
 (thêm `-p limit=10` để giới hạn):
 
@@ -172,7 +172,13 @@ Chọn "Phân tích hóa đơn bán lẻ" trên giao diện rồi bấm Chạy. 
 uv run python -m aibench run invoice_analysis -p model=gemma3:27b
 ```
 
-Model thị giác đọc từng ảnh và trả về JSON; phần mềm hiện bảng thống kê lên màn hình và ghi đúng bảng đó
+**Hóa đơn PDF:** mỗi file PDF là 1 hóa đơn. Các trang được chuyển thành ảnh (cạnh dài ~2.048 px) và gửi cùng lúc cho model,
+tối đa 4 trang đầu (hóa đơn dài hơn thì bỏ phần sau, nhật ký có ghi). PDF có lớp chữ (hóa đơn điện tử xuất từ phần mềm)
+thì chữ đó được gửi kèm để model đối chiếu số hóa đơn, mã số thuế, số tiền – chính xác hơn chỉ đọc ảnh; PDF scan chỉ có
+ảnh. Thẻ kết quả hiện trang đầu kèm số trang và có lớp chữ hay không. PDF hỏng hoặc có mật khẩu được báo lỗi riêng,
+không làm dừng cả lô.
+
+Model thị giác đọc từng hóa đơn và trả về JSON; phần mềm hiện bảng thống kê lên màn hình và ghi đúng bảng đó
 vào bản sao của file mẫu. Mỗi dòng hàng hóa là 1 dòng; thông tin chung của hóa đơn lặp lại ở từng dòng.
 Mỗi lần chạy tạo 1 file Excel mới, không ghi đè file cũ.
 
