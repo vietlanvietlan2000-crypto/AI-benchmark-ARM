@@ -4,7 +4,7 @@ Tài liệu đặt trong thư mục Tai_lieu/ (chia thư mục con tùy ý). L�
   1. Tiếp nhận   quét thư mục, chỉ xử lý file mới / đã sửa (hoặc tất cả khi đổi model embedding)
   2. Lấy chữ     PDF có chữ, Word, Excel, txt/md/csv: đọc thẳng; trang PDF scan và file ảnh: OCR bằng model thị giác
   3. Cắt đoạn    chia đoạn, ghi đoạn nằm ở trang / mục / sheet nào
-  4. Vector hóa  model embedding của Ollama đổi mỗi đoạn thành vector
+  4. Vector hóa  model embedding của runtime (LM Studio / Ollama) đổi mỗi đoạn thành vector
   5. Lưu trữ     ghi vào cơ sở dữ liệu SQLite rag_index/index.db (từng tài liệu một, an toàn khi bị ngắt giữa chừng)
 
 Kết quả OCR được lưu riêng theo nội dung file, nên đổi model embedding hay lập lại chỉ mục không phải OCR lại.
@@ -26,10 +26,10 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-import httpx
 import numpy as np
 
-from .core import LM_URL, ROOT
+from . import runtime as rt
+from .core import ROOT
 
 DOCS = ROOT / "Tai_lieu"
 INDEX = ROOT / "rag_index"
@@ -41,7 +41,11 @@ CHUNK = 900  # ký tự mỗi đoạn
 VERSION = 3  # đổi cách cắt đoạn / cấu trúc dữ liệu thì tăng số này để lập lại chỉ mục
 MIN_PAGE_TEXT = 30  # trang PDF có ít hơn số ký tự này coi là trang scan, cần OCR
 OCR_SIDE = 1600  # cạnh dài nhất (px) của ảnh gửi đi OCR
-OCR_PARALLEL = 2  # số trang OCR cùng lúc (Ollama xử lý song song theo OLLAMA_NUM_PARALLEL)
+def ocr_parallel() -> int:
+    """Số trang OCR cùng lúc: LM Studio chạy song song được nhiều yêu cầu; Ollama theo OLLAMA_NUM_PARALLEL (thường 1–2)."""
+    return 2 if rt.is_ollama() else 3
+
+
 OCR_MAX_TOKENS = 6000  # chữ đọc ra tối đa mỗi trang (trang dày nhất đã gặp ~4.200 token)
 OCR_PROMPT = ("Chép lại toàn bộ chữ trong ảnh theo đúng thứ tự đọc. Bảng thì viết thành bảng Markdown. "
               "Chỉ trả về nội dung, không giải thích.")
@@ -171,6 +175,9 @@ def ocr_to_text(s: str) -> str:
     return "\n".join(lines).strip()
 
 
+_OCR_RETRY = asyncio.Lock()
+
+
 def _cut_loop(s: str) -> str:
     """Model OCR đôi khi lặp mãi một mẩu (hay gặp nhất: một hàng bảng trống) tới khi hết số token.
     Giữ tối đa 3 lần lặp liền nhau của cùng một khối dòng, hoặc của cùng một mẩu chữ trong một dòng."""
@@ -197,25 +204,34 @@ def _cut_loop(s: str) -> str:
 
 
 async def ocr_image(model: str, jpeg: bytes) -> str:
-    from .ollama import KEEP_ALIVE, can_think, ctx_of
-
-    payload = {"model": model, "stream": False, "keep_alive": KEEP_ALIVE,
-               "options": {"temperature": 0, "num_predict": OCR_MAX_TOKENS, "num_ctx": ctx_of(model)},
-               "messages": [{"role": "user", "content": OCR_PROMPT, "images": [base64.b64encode(jpeg).decode()]}]}
-    if await can_think(model):
-        payload["think"] = False  # chép chữ không cần suy nghĩ
-    async with httpx.AsyncClient(timeout=httpx.Timeout(900, connect=5)) as http:
-        r = await http.post(f"{LM_URL}/api/chat", json=payload)
-    if r.status_code != 200:
-        raise RuntimeError(f"Ollama trả lỗi {r.status_code} khi OCR: {r.text[:300]}")
-    data = r.json()
-    msg = data.get("message") or {}
-    if not (msg.get("content") or "").strip() and msg.get("thinking"):
-        # Bản "thinking" (vd. tag mặc định qwen3-vl:2b) bỏ qua think=false: chỉ suy nghĩ, không chép chữ ra.
-        raise RuntimeError(f"Model OCR {model} chỉ suy nghĩ mà không chép chữ ra. Hãy dùng bản -instruct, "
-                           f"vd. ollama pull qwen3-vl:2b-instruct (hoặc qwen3-vl:8b-instruct)")
-    text = msg.get("content") or ""  # bản gốc model trả về; ocr_to_text() khi dùng
-    return _cut_loop(text) if data.get("done_reason") == "length" else text
+    """OCR một ảnh. Trả về bản gốc model viết ra (ocr_to_text() khi dùng)."""
+    msgs = [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()}},
+        {"type": "text", "text": OCR_PROMPT}]}]
+    lm = rt.client()
+    try:
+        try:
+            text, finish = await lm.complete(model, msgs, max_tokens=OCR_MAX_TOKENS, temperature=0, think=False)
+        except RuntimeError as e:
+            if "context" not in str(e).lower():
+                raise
+            # Hết ngữ cảnh (LM Studio: các trang chạy cùng lúc chia chung ngữ cảnh, hoặc model nạp với ngữ cảnh nhỏ):
+            # OCR lại trang này (khóa: các trang bị lỗi được làm lại lần lượt), lần cuối giảm số token đọc ra.
+            async with _OCR_RETRY:
+                for i, max_tokens in enumerate((OCR_MAX_TOKENS, OCR_MAX_TOKENS // 2)):
+                    try:
+                        text, finish = await lm.complete(model, msgs, max_tokens=max_tokens, temperature=0, think=False)
+                        break
+                    except RuntimeError as e2:
+                        if "context" not in str(e2).lower() or i == 1:
+                            raise
+        if not text.strip() and getattr(lm, "last_thinking", ""):
+            # Bản "thinking" của Ollama (vd. tag mặc định qwen3-vl:2b) bỏ qua think=false: chỉ suy nghĩ, không chép chữ ra.
+            raise RuntimeError(f"Model OCR {model} chỉ suy nghĩ mà không chép chữ ra. Hãy dùng bản -instruct, "
+                               f"vd. ollama pull qwen3-vl:2b-instruct (hoặc qwen3-vl:8b-instruct)")
+    finally:
+        await lm.close()
+    return _cut_loop(text) if finish == "length" else text
 
 
 # ----- bước 3: cắt đoạn ---------------------------------------------------------------------------
@@ -280,20 +296,19 @@ def _prefix(model: str, query: bool) -> str:
 
 async def embed(model: str, texts: list[str], query: bool = False) -> np.ndarray:
     pre = _prefix(model, query)
-    from .ollama import KEEP_ALIVE, ctx_of
-
-    payload = {"model": model, "input": [pre + t for t in texts], "truncate": True, "keep_alive": KEEP_ALIVE,
-               "options": {"num_ctx": ctx_of(model)}}
-    async with httpx.AsyncClient(timeout=httpx.Timeout(600, connect=5)) as http:
-        for attempt in (1, 2):  # lần đầu Ollama phải nạp model embedding, đôi khi lỗi thoáng qua
-            r = await http.post(f"{LM_URL}/api/embed", json=payload)
-            if r.status_code == 200 or attempt == 2:
+    lm = rt.client()
+    try:
+        for attempt in (1, 2):  # lần đầu runtime phải nạp model embedding, đôi khi lỗi thoáng qua
+            try:
+                vecs = await lm.embed(model, [pre + t for t in texts])
                 break
-            await asyncio.sleep(3)
-    if r.status_code != 200:
-        hint = " Có thể bộ nhớ đã đầy: hãy gỡ bớt model đang nạp hoặc chọn model embedding nhỏ hơn." if "memory" in r.text.lower() else ""
-        raise RuntimeError(f"Ollama trả lỗi {r.status_code} khi tạo embedding: {r.text[:300]}{hint}")
-    v = np.array(r.json().get("embeddings") or [], dtype=np.float32)
+            except RuntimeError:
+                if attempt == 2:
+                    raise
+                await asyncio.sleep(3)
+    finally:
+        await lm.close()
+    v = np.array(vecs, dtype=np.float32)
     return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
 
 
@@ -465,7 +480,7 @@ async def build(embed_model: str, ocr_model: str, progress: dict[str, Any],
                         db.execute("INSERT OR REPLACE INTO ocr VALUES (?, ?, ?, ?)", (d["sha1"], part["page"], ocr_model, raw))
                     progress["done"] += 1
 
-            await asyncio.gather(*(worker() for _ in range(OCR_PARALLEL)))
+            await asyncio.gather(*(worker() for _ in range(ocr_parallel())))
 
         # ---- bước 3 + 4 + 5: cắt đoạn, vector hóa, lưu từng tài liệu
         progress.update(stage="embed", done=0, total=len(docs), file="")

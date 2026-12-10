@@ -8,12 +8,13 @@
 #   [3/4] download AI Bench Spark                 tai ma nguon
 #   [4/4] install uv + Python (native ARM64 on ARM PCs) + libraries, then start the setup wizard
 #         cai uv + Python (ban ARM64 tren may ARM) + thu vien, roi mo trinh cai dat tung buoc
-#         (kiem tra phan cung, cai Ollama, chon noi luu model, goi y va tai model)
+#         (chon runtime Ollama hoac LM Studio, kiem tra phan cung, cai runtime, chon noi luu model, goi y va tai model)
 #
 # Optional environment variables / Bien moi truong tuy chon:
 #   AIBENCH_DIR     install folder (skips the question)
 #   AIBENCH_SOURCE  local folder to copy from instead of downloading from GitHub
 #   AIBENCH_NO_SETUP=1  do not start the setup wizard
+#   AIBENCH_RUNTIME ollama | lmstudio  (skips the runtime question / bo qua cau hoi chon runtime)
 #
 # This file is kept ASCII-only on purpose: Windows PowerShell 5.1 misreads UTF-8 without BOM.
 
@@ -30,7 +31,7 @@
     function Warn($text) { Write-Host "  [!]  $text" -ForegroundColor Yellow }
     function Fail($text) { Write-Host "  [X]  $text" -ForegroundColor Red; throw $text }
 
-    Write-Host "`n  AI BENCH SPARK - installer / trinh cai dat (Ollama - Windows on ARM)" -ForegroundColor Cyan
+    Write-Host "`n  AI BENCH SPARK - installer / trinh cai dat (Ollama / LM Studio - Windows on ARM)" -ForegroundColor Cyan
     try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
@@ -111,7 +112,9 @@
     if ($LASTEXITCODE -ne 0) { Fail 'uv sync failed. / Cai thu vien loi.' }
     Ok "Python $PyVer ($cpu) and libraries installed / Da cai Python va thu vien"
     if ($env:AIBENCH_NO_SETUP -ne '1') {
-        uv run --directory $dir python -m aibench setup
+        $setupArgs = @('run', '--directory', $dir, 'python', '-m', 'aibench', 'setup')
+        if ($env:AIBENCH_RUNTIME -in @('lmstudio', 'ollama')) { $setupArgs += @('--runtime', $env:AIBENCH_RUNTIME) }
+        & uv @setupArgs
     }
 
     Write-Host "`n  Done / Xong.  Start / Mo ung dung:  $dir\run.bat`n" -ForegroundColor Green

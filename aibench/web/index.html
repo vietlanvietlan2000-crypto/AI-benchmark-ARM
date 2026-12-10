@@ -94,6 +94,7 @@
   .brand .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
   .brand .sub b { color: var(--accent); }
   .pill { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .pill select.rtsel { width: auto; padding: 2px 6px; font-size: 13px; font-weight: 600; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
   .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); } .dot.bad { background: var(--bad); }
   .eng { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; border: 1px solid currentColor; white-space: nowrap; }
@@ -367,7 +368,7 @@
     <div><div class="name">Tech by Lân</div><div class="sub"><b>AI Bench Spark</b> · <span data-i18n="tagline"></span></div></div>
   </div>
   <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button></div>
-  <span class="pill"><span class="dot" id="lmDot"></span><span id="lmText">Ollama…</span>
+  <span class="pill"><span class="dot" id="lmDot"></span><select id="rtSel" class="rtsel" data-i18n-title="rtTip"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select><span id="lmText">…</span>
     <button id="lmStart" hidden data-i18n="lmStartBtn"></button></span>
   <span class="pill" id="gpuText">GPU…</span>
   <span class="eng unknown" id="engText" hidden></span>
@@ -503,11 +504,11 @@ let lang = store.get("lang") === "en" ? "en" : "vi";
 const T = {
   vi: {
     tagline: "Benchmark GPU chạy AI", pickTest: "Chọn bài test", run: "Chạy", cancel: "Huỷ", progress: "Tiến trình",
-    result: "Kết quả", history: "Lịch sử", lmStartBtn: "Khởi động Ollama",
+    result: "Kết quả", history: "Lịch sử", lmStartBtn: "Khởi động server",
     noResult: "Chưa có kết quả. Chọn model rồi bấm Chạy, hoặc chọn một lần chạy trong lịch sử.",
-    lmUp: n => `Ollama đang chạy (${n} model)`, lmDown: "Ollama chưa chạy", lost: "Mất kết nối AI Bench Spark",
-    lmStarting: "Đang khởi động Ollama…", gpuNone: "Không tìm thấy GPU NVIDIA (nvidia-smi)", memShared: "bộ nhớ chung", gpuPower: w => `đang dùng ${w} W`,
-    loaded: " (đã nạp)", vision: " · thị giác", noModel: "(chưa có model – tải bằng lệnh: ollama pull gemma3:4b)",
+    lmUp: n => `đang chạy (${n} model)`, lmDown: "chưa bật server", rtTip: "Runtime chạy model. Đổi runtime sẽ gỡ các model đang nạp của runtime cũ.", rtAsk: n => `Chuyển sang ${n}?\n\nModel đang nạp của runtime hiện tại sẽ được gỡ khỏi VRAM. Chỉ mục tài liệu của chatbot lập bằng model embedding của runtime cũ: sau khi đổi, chọn model embedding của ${n} rồi bấm "Cập nhật chỉ mục".`, rtMissing: n => `Máy chưa cài ${n}. Cài bằng lệnh: uv run python -m aibench setup --runtime ${n === "Ollama" ? "ollama" : "lmstudio"} (hoặc tải tại ${n === "Ollama" ? "ollama.com/download" : "lmstudio.ai"}), rồi chọn lại.`, lost: "Mất kết nối AI Bench Spark",
+    lmStarting: "Đang khởi động LM Studio…", gpuNone: "Không tìm thấy GPU NVIDIA (nvidia-smi)", memShared: "bộ nhớ chung", gpuPower: w => `đang dùng ${w} W`, gpuOthers: x => `GPU khác: ${x}`, gpuOthersTip: "Máy có nhiều GPU. Thanh này hiện GPU nhiều VRAM nhất; khi chạy benchmark, app tự đo đúng GPU đang chạy model.",
+    loaded: " (đã nạp)", vision: " · thị giác", noModel: "(chưa có model – hãy bật server LM Studio)",
     runN: (n, u) => `Chạy ${n} ${u}`, running: "Đang chạy…",
     liveTitle: "AI đang xem (ảnh mới nhất ở đầu) · bấm vào ảnh để phóng to",
     galleryTitle: "Ảnh và kết quả AI đọc được · bấm vào ảnh để phóng to", answer: "Trả lời", openFile: "Mở file",
@@ -517,21 +518,45 @@ const T = {
     hfText: "🔍 Tìm: model, bài test, GPU, kết quả…", hfVga: "🖥 VGA (vd: 4080)", hfTest: "Tất cả bài test", hfModel: "Tất cả model",
     hfClear: "✕ Xóa lọc", hfNone: "Không có lần chạy nào khớp bộ lọc.", histShowF: (a, b, n, all) => `Hiển thị ${a}–${b} / ${n} lần chạy khớp (trong ${all})`, cols: ["Thời gian", "Bài test", "Model", "GPU", "Kết quả chính"],
     toDark: "Chuyển sang giao diện tối", toLight: "Chuyển sang giao diện sáng",
-    engGpu: e => `⚡ Chạy bằng GPU (Ollama)`, engSpill: "⚠ GPU bị tràn VRAM", engCpu: "🐢 Chạy bằng CPU",
+    engGpu: e => `⚡ Chạy bằng GPU (${e.backend})`, engSpill: "⚠ GPU bị tràn VRAM", engCpu: "🐢 Chạy bằng CPU",
     engIdle: "Chưa nạp model", engLayers: n => `${n} lớp trên GPU`, engAll: "toàn bộ lớp trên GPU", engCtx: n => `ngữ cảnh ${n}`,
-    engShared: g => `${g} GB chạy bằng CPU`, engRan: "Model chạy bằng",
+    engShared: g => `tràn sang RAM ${g} GB`, engRan: "Model chạy bằng",
     liveRun: "⏳ Đang chạy", liveHint: "Bạn vẫn xem được các kết quả cũ ở bên dưới trong lúc bài test chạy.",
     fitOkT: "✓ Phù hợp với phần cứng", fitTightT: "△ Vừa sát VRAM", fitWarnT: "⚠ Không phù hợp – sẽ chạy rất chậm", fitBadT: "✗ Quá lớn so với máy này",
     fitOk: (need, vram) => `Cần khoảng ${need} GB, GPU có ${vram} GB VRAM.`,
     fitTight: (need, vram) => `Cần khoảng ${need} GB trên ${vram} GB VRAM. Hãy đóng các ứng dụng đang dùng GPU trước khi chạy.`,
     fitCtx: (need, vram, ctx, max) => `Model vừa VRAM, nhưng đang nạp với ngữ cảnh ${ctx} token nên cần khoảng ${need} GB, vượt ${vram} GB VRAM. Phần dư tràn sang RAM và tốc độ giảm rất mạnh. ` +
-      `Hãy gỡ các model đã nạp rồi chạy lại (app nạp model với ngữ cảnh 8.192 token), hoặc chọn model nhỏ hơn.`,
+      `Trong LM Studio, giảm Context Length xuống khoảng ${max} token rồi nạp lại model.`,
     fitOver: (need, vram) => `Riêng model đã cần khoảng ${need} GB, GPU chỉ có ${vram} GB VRAM. Phần dư phải chạy bằng RAM/CPU nên rất chậm. Nên chọn model hoặc mức nén nhỏ hơn.`,
     fitNo: (need, vram, ram) => `Cần khoảng ${need} GB, vượt cả VRAM (${vram} GB) lẫn RAM (${ram} GB). Nhiều khả năng không nạp được.`,
-    fitSpill: g => `Đo thực tế: model này đang nạp và đã tràn ${g} GB từ VRAM sang RAM. Kết quả test sẽ thấp hơn nhiều so với khả năng của GPU. Gỡ bớt model đang nạp hoặc chọn model nhỏ hơn.`,
+    fitSpill: g => `Đo thực tế: model này đang nạp và đã tràn ${g} GB từ VRAM sang RAM. Kết quả test sẽ thấp hơn nhiều so với khả năng của GPU. Giảm Context Length trong LM Studio rồi nạp lại.`,
     fitCpu: "Đo thực tế: model này đang nạp và chạy bằng CPU, không dùng GPU.",
-    fitCtxTip: max => `Ngữ cảnh tối đa còn vừa bộ nhớ: khoảng ${max} token.`,
+    fitCtxTip: max => `Để Context Length trong LM Studio không quá khoảng ${max} token, nếu cao hơn sẽ tràn VRAM.`,
     fitEst: size => `Ước lượng từ dung lượng file model (${size} GB), sai số có thể vài GB.`,
+    // Chữ riêng khi dùng Ollama (t() lấy ở đây trước; chữ khác tự đổi "LM Studio" thành "Ollama")
+    ol: {
+      noModel: "(chưa có model – tải bằng lệnh: ollama pull gemma3:4b)",
+      engGpu: e => `⚡ Chạy bằng GPU (Ollama)`, engShared: g => `${g} GB chạy bằng CPU`,
+      fitCtx: (need, vram, ctx, max) => `Model vừa VRAM, nhưng đang nạp với ngữ cảnh ${ctx} token nên cần khoảng ${need} GB, vượt ${vram} GB VRAM. Phần dư chạy bằng CPU và tốc độ giảm rất mạnh. ` +
+        `Hãy gỡ các model đã nạp rồi chạy lại (app nạp model với ngữ cảnh 8.192 token), hoặc chọn model nhỏ hơn.`,
+      fitSpill: g => `Đo thực tế: model này đang nạp và có ${g} GB chạy bằng CPU thay vì GPU. Kết quả test sẽ thấp hơn nhiều so với khả năng của GPU. Gỡ bớt model đang nạp hoặc chọn model nhỏ hơn.`,
+      fitCtxTip: max => `Ngữ cảnh tối đa còn vừa VRAM: khoảng ${max} token.`,
+      sgNeedChat: "Chưa có model trả lời nào vừa máy. Hãy tải một model nhỏ: ollama pull gemma3:4b (~3,3 GB).",
+      sgNeedEmb: "Nên tải model lập chỉ mục đa ngôn ngữ: ollama pull qwen3-embedding:0.6b (~0,6 GB) – tìm tài liệu tiếng Việt tốt hơn hẳn nomic-embed-text.",
+      sgNeedOcr: "Nên tải một model thị giác để đọc PDF scan và ảnh: ollama pull qwen3-vl:8b-instruct (~6 GB), hoặc qwen3-vl:2b-instruct (~1,9 GB) cho máy ít VRAM. Dùng bản -instruct: bản thường chỉ suy nghĩ mà không chép chữ.",
+      embedGroupOther: "Model khác (không phải model embedding)", embedWarnT: "Model này không phải model embedding",
+      embedWarn: m => `Ollama báo ${m} không có khả năng embedding nên không dùng để lập chỉ mục được. Hãy chọn một model ở nhóm trên, hoặc tải: ollama pull qwen3-embedding:0.6b`,
+      docsNoEmbed: "Ollama chưa có model embedding nào. Tải bằng lệnh: ollama pull qwen3-embedding:0.6b",
+      mdirHelp: "Ollama đọc model trong một thư mục (biến OLLAMA_MODELS). Đổi ở đây để dùng model ở ổ khác; app sẽ khởi động lại Ollama.",
+      mdirBusy: "Đang đổi thư mục và khởi động lại Ollama (khoảng 10 giây)…",
+      mdirAsk: "Nhập đường dẫn thư mục chứa model (ví dụ D:\\Ollama Models):",
+      mdirConfirm: p => `Đổi thư mục model của Ollama sang:\n${p}\n\nOllama sẽ được khởi động lại, model đang nạp bị gỡ khỏi bộ nhớ. Model ở thư mục cũ không tự chuyển sang. Tiếp tục?`,
+      spillTitle: "Model không nằm hết trên GPU – một phần đang chạy bằng CPU",
+      spillBody: (e, need, total) => `${e.model || "Model"} cần khoảng ${need} GB (model + ngữ cảnh ${e.ctx ? fmt(e.ctx) : "?"} token) nhưng Ollama chỉ đưa được ${e.gpu_pct != null ? e.gpu_pct : "?"}% lên GPU; ${gb(e.shared_mb)} GB còn lại chạy bằng CPU nên tốc độ giảm mạnh.`,
+      spillFix: ["Gỡ bớt model đang nạp (nút \"Gỡ các model đã nạp\" ở thẻ Chatbot) rồi chạy lại.",
+                 "Hoặc chọn model / bản nén nhỏ hơn (vd. tag :q4_K_M thay vì :q8_0).", "Máy bộ nhớ chung (RTX Spark): đóng bớt ứng dụng khác để GPU có thêm bộ nhớ."],
+      cpuBody: e => "Ollama đang chạy model hoàn toàn bằng CPU. Kiểm tra driver NVIDIA (lệnh nvidia-smi) và bản Ollama mới nhất có hỗ trợ GPU NVIDIA trên máy này (Windows ARM64 cần Ollama và driver hỗ trợ CUDA cho ARM).",
+    },
     unloadBtn: "Gỡ các model đã nạp", unloading: "Đang gỡ model…", loadedNone: "Chưa có model nào nạp trong bộ nhớ.",
     loadedList: (list, vram) => `Đang nạp: ${list}${vram ? ` · VRAM đang dùng ${vram}` : ""}`,
     unloadHint: "Model trả lời sẽ tự nạp lại khi bạn gửi câu hỏi.",
@@ -551,14 +576,14 @@ const T = {
     sgOk: "  ✓ vừa máy", sgTight: "  △ vừa sát VRAM", sgNo: "  ✗ quá lớn với máy này",
     sgTitle: v => `💡 Gợi ý cho máy này (${v} GB bộ nhớ cho model)`, sgChat: "Trả lời", sgEmb: "Lập chỉ mục", sgOcr: "OCR",
     sgNote: "Chọn trong các model đã tải. Model trả lời và model lập chỉ mục chạy cùng lúc nên được tính chung VRAM; model OCR chạy riêng. Ngữ cảnh tự chọn theo VRAM khi hỏi.",
-    sgNeedChat: "Chưa có model trả lời nào vừa máy. Hãy tải một model nhỏ: ollama pull gemma3:4b (~3,3 GB).",
-    sgNeedEmb: "Nên tải model lập chỉ mục đa ngôn ngữ: ollama pull qwen3-embedding:0.6b (~0,6 GB) – tìm tài liệu tiếng Việt tốt hơn hẳn nomic-embed-text.",
-    sgNeedOcr: "Nên tải một model thị giác để đọc PDF scan và ảnh: ollama pull qwen3-vl:8b-instruct (~6 GB), hoặc qwen3-vl:2b-instruct (~1,9 GB) cho máy ít bộ nhớ. Dùng bản -instruct: bản thường chỉ suy nghĩ mà không chép chữ.",
+    sgNeedChat: "Chưa có model trả lời nào vừa máy. Hãy tải một model nhỏ trong LM Studio, vd. Gemma 4 E4B (~6 GB).",
+    sgNeedEmb: "Nên tải thêm Qwen3-Embedding-0.6B (~0,6 GB, đa ngôn ngữ) trong LM Studio: tìm tài liệu tiếng Việt tốt hơn hẳn nomic / all-MiniLM.",
+    sgNeedOcr: "Nên tải chandra-ocr-2 (~3,6 GB) trong LM Studio để đọc PDF scan và tô vàng đúng vị trí trên trang.",
     sgSame: "✓ Đang dùng đúng bộ model gợi ý", sgApply: "Dùng gợi ý này",
     sgReindex: "Model lập chỉ mục khác với chỉ mục hiện có: sau khi dùng gợi ý, bấm \"Cập nhật chỉ mục\" (không phải OCR lại).",
-    embedGroupOk: "Model embedding (dùng được ngay)", embedGroupOther: "Model khác (không phải model embedding)",
-    embedWarnT: "Model này không phải model embedding",
-    embedWarn: m => `Ollama báo ${m} không có khả năng embedding nên không dùng để lập chỉ mục được. Hãy chọn một model ở nhóm trên, hoặc tải: ollama pull qwen3-embedding:0.6b`,
+    embedGroupOk: "Model embedding (dùng được ngay)", embedGroupOther: "Model khác (cần đổi loại trong LM Studio)",
+    embedWarnT: "LM Studio đang xếp model này vào loại model chat",
+    embedWarn: m => `Muốn dùng ${m} để lập chỉ mục, hãy đổi loại model trong LM Studio: mở tab My Models → bấm ⚙ (Edit model default config) ở dòng của model → mục "Override Domain Type" chọn "Embedding". Đổi xong, model tự chuyển lên nhóm "Model embedding" ở ô này (vài giây), rồi bấm "Cập nhật chỉ mục". Chỉ những model được huấn luyện để tạo embedding (tên thường có chữ "embed") mới cho kết quả tìm kiếm tốt.`,
     chatEmbed: "Model lập chỉ mục (embedding)", chatEmbedHelp: "Dùng để tìm tài liệu liên quan. Đổi model này thì phải lập lại chỉ mục.",
     docsTitle: "Tài liệu", docsOpen: "Mở thư mục", docsIndex: "Cập nhật chỉ mục", chatSend: "Gửi", chatNew: "＋ Mới",
     convTitle: "Lịch sử trò chuyện", convSearch: "🔍 Tìm trong lịch sử…", convToggle: "Ẩn / hiện lịch sử trò chuyện",
@@ -570,7 +595,7 @@ const T = {
     chatPlaceholder: "Nhập câu hỏi… (Enter để gửi, Shift+Enter để xuống dòng)",
     chatEmpty: "Hãy đặt câu hỏi về tài liệu trong thư mục. AI sẽ tìm tài liệu liên quan, đọc rồi trả lời kèm tên tài liệu nguồn.",
     docsDir: (d, ext) => `Bỏ tài liệu vào thư mục này, chia thư mục con tùy ý: ${d}\nLoại file đọc được: ${ext}`,
-    docsNone: "Thư mục chưa có tài liệu nào.", docsNoEmbed: "Ollama chưa có model embedding nào. Tải bằng lệnh: ollama pull qwen3-embedding:0.6b",
+    docsNone: "Thư mục chưa có tài liệu nào.", docsNoEmbed: "LM Studio chưa có model embedding nào. Hãy tải một model (ví dụ bge-m3) trong LM Studio.",
     docsIndexing: (a, b, f) => `Đang lập chỉ mục ${a}/${b}: ${f}`,
     ocrLabel: "Model OCR (đọc PDF scan và file ảnh)", ocrNone: "(Không OCR – bỏ qua trang scan)",
     ocrHelp: "Model thị giác chép chữ từ trang scan / ảnh. Kết quả OCR được lưu lại nên lần sau không phải đọc lại. Mỗi trang mất khoảng 5–20 giây.",
@@ -593,19 +618,23 @@ const T = {
 Đọc lại file, ${o ? "OCR lại các trang scan bằng " + o + " (bỏ kết quả OCR cũ)" : "không OCR trang scan (chưa chọn model OCR)"}, rồi vector hóa và lưu lại. Các tài liệu khác giữ nguyên.`,
     srcLabel: "Tài liệu đã đọc:", srcFull: "cả tài liệu", srcPart: "trích đoạn", srcNone: "Không tìm thấy tài liệu liên quan.", srcChat: "💬 Trò chuyện – câu này không cần tra tài liệu.",
     chatStats: (s, tps, ctx) => `${s} giây · ${tps} token/giây · ngữ cảnh ${ctx} token`,
-    mdirLabel: "Thư mục model của Ollama", mdirOther: "Thư mục khác…", mdirDefault: "mặc định",
+    mdirLabel: "Thư mục model của LM Studio", mdirOther: "Thư mục khác…", mdirDefault: "mặc định",
     mdirOpt: (n, free) => `${n} model · ổ còn trống ${free} GB`,
-    mdirHelp: "Ollama đọc model trong một thư mục (biến OLLAMA_MODELS). Đổi ở đây để dùng model ở ổ khác; app sẽ khởi động lại Ollama.",
-    mdirBusy: "Đang đổi thư mục và khởi động lại Ollama (khoảng 10 giây)…",
-    mdirAsk: "Nhập đường dẫn thư mục chứa model (ví dụ D:\\Ollama Models):",
-    mdirConfirm: p => `Đổi thư mục model của Ollama sang:\n${p}\n\nOllama sẽ được khởi động lại, model đang nạp bị gỡ khỏi bộ nhớ. Model ở thư mục cũ không tự chuyển sang. Tiếp tục?`,
+    mdirHelp: "LM Studio chỉ đọc model trong một thư mục. Đổi thư mục ở đây để chọn model nằm ở nơi khác.",
+    mdirBusy: "Đang đổi thư mục model…", mdirRestarting: "Đang khởi động lại LM Studio (khoảng 30 giây)…",
+    mdirAsk: "Nhập đường dẫn thư mục chứa model (ví dụ D:\\LM Studio Models):",
+    mdirConfirm: p => `Đổi thư mục model của LM Studio sang:\n${p}\n\nModel đang nạp có thể bị gỡ khỏi bộ nhớ. Tiếp tục?`,
+    mdirRestart: "LM Studio chưa nhận thư mục mới.\n\nKhởi động lại LM Studio ngay bây giờ? (model đang nạp sẽ bị gỡ, cuộc chat đang chạy trong LM Studio sẽ dừng)",
+    mdirLater: "Đã lưu. Thư mục mới có hiệu lực sau khi bạn thoát hẳn và mở lại LM Studio.",
     fitConfirm: msg => `Model này có thể không phù hợp với phần cứng:\n\n${msg}\n\nBạn vẫn muốn chạy test?`,
-    spillTitle: "Model không nằm hết trên GPU – một phần đang chạy bằng CPU",
-    spillBody: (e, need, total) => `${e.model || "Model"} cần khoảng ${need} GB (model + ngữ cảnh ${e.ctx ? fmt(e.ctx) : "?"} token) nhưng Ollama chỉ đưa được ${e.gpu_pct != null ? e.gpu_pct : "?"}% lên GPU; ${gb(e.shared_mb)} GB còn lại chạy bằng CPU nên tốc độ giảm mạnh.`,
-    spillFix: ["Gỡ bớt model đang nạp (nút \"Gỡ các model đã nạp\" ở thẻ Chatbot) rồi chạy lại.",
-               "Hoặc chọn model / bản nén nhỏ hơn (vd. tag :q4_K_M thay vì :q8_0).", "Máy bộ nhớ chung (RTX Spark): đóng bớt ứng dụng khác để GPU có thêm bộ nhớ."],
+    spillTitle: "Model không nằm vừa trong VRAM – đang chạy chậm gần như CPU",
+    spillBody: (e, need, total) => `${e.model || "Model"} cần khoảng ${need} GB (model + ngữ cảnh ${e.ctx ? fmt(e.ctx) : "?"} token) nhưng GPU chỉ có ${total} GB. ` +
+      `Driver đã đẩy ${gb(e.shared_mb)} GB sang RAM hệ thống, nên GPU phải đọc qua RAM và tốc độ giảm rất mạnh.`,
+    spillFix: ["Giảm độ dài ngữ cảnh (Context Length) của model trong LM Studio, ví dụ 8.192–32.768 thay vì để tối đa.",
+               "Hoặc chọn model / mức lượng tử hóa nhỏ hơn dung lượng VRAM.", "Sau khi đổi, gỡ model rồi nạp lại."],
     cpuTitle: "Model đang chạy bằng CPU, không dùng GPU",
-    cpuBody: e => "Ollama đang chạy model hoàn toàn bằng CPU. Kiểm tra driver NVIDIA (lệnh nvidia-smi) và bản Ollama mới nhất có hỗ trợ GPU NVIDIA trên máy này (Windows ARM64 cần Ollama và driver hỗ trợ CUDA cho ARM).",
+    cpuBody: e => e.backend === "CPU" ? "LM Studio đang dùng backend chỉ chạy CPU. Vào LM Studio → Settings → Runtime và chọn bản llama.cpp CUDA."
+      : "Số lớp đưa lên GPU (GPU Offload) đang bằng 0. Trong LM Studio, mở cài đặt nạp model và kéo GPU Offload lên tối đa.",
     cmpHint: "Tick tối đa 5 lần chạy để so sánh. Lần tick đầu tiên là mốc 100%.", cmpBtn: n => `So sánh hiệu năng (${n}/5)`,
     cmpClear: "Bỏ chọn", cmpFull: "Đã chọn đủ 5 kết quả", cmpTick: "Chọn để đưa vào bảng so sánh",
     cloudPush: "☁ Đẩy lên cloud", cloudPull: "⤓ Lấy từ cloud", cloudSet: "⚙ Cài đặt cloud", cloudOn: "đã có trên Google Drive",
@@ -634,11 +663,11 @@ const T = {
   },
   en: {
     tagline: "AI GPU benchmark", pickTest: "Choose a test", run: "Run", cancel: "Cancel", progress: "Progress",
-    result: "Results", history: "History", lmStartBtn: "Start Ollama",
+    result: "Results", history: "History", lmStartBtn: "Start server",
     noResult: "No results yet. Pick a model and press Run, or select a past run from the history.",
-    lmUp: n => `Ollama is running (${n} models)`, lmDown: "Ollama is not running", lost: "Lost connection to AI Bench Spark",
-    lmStarting: "Starting Ollama…", gpuNone: "No NVIDIA GPU found (nvidia-smi)", memShared: "shared memory", gpuPower: w => `drawing ${w} W`,
-    loaded: " (loaded)", vision: " · vision", noModel: "(no models – download one with: ollama pull gemma3:4b)",
+    lmUp: n => `running (${n} models)`, lmDown: "server not running", rtTip: "Runtime that runs the models. Switching unloads the current runtime's loaded models.", rtAsk: n => `Switch to ${n}?\n\nModels loaded in the current runtime will be unloaded from VRAM. The chatbot's document index was built with the old runtime's embedding model: after switching, pick a ${n} embedding model and click "Update index".`, rtMissing: n => `${n} is not installed. Install it with: uv run python -m aibench setup --runtime ${n === "Ollama" ? "ollama" : "lmstudio"} (or download it from ${n === "Ollama" ? "ollama.com/download" : "lmstudio.ai"}), then pick it again.`, lost: "Lost connection to AI Bench Spark",
+    lmStarting: "Starting LM Studio…", gpuNone: "No NVIDIA GPU found (nvidia-smi)", memShared: "shared memory", gpuPower: w => `drawing ${w} W`, gpuOthers: x => `other GPUs: ${x}`, gpuOthersTip: "This PC has several GPUs. This bar shows the one with the most VRAM; benchmarks measure whichever GPU actually runs the model.",
+    loaded: " (loaded)", vision: " · vision", noModel: "(no models – start the LM Studio server)",
     runN: (n, u) => `Run ${n} ${u}`, running: "Running…",
     liveTitle: "What the AI is looking at (newest first) · click an image to enlarge",
     galleryTitle: "Images and what the AI read · click an image to enlarge", answer: "Answer", openFile: "Open file",
@@ -648,21 +677,44 @@ const T = {
     hfText: "🔍 Search: model, test, GPU, results…", hfVga: "🖥 GPU (e.g. 4080)", hfTest: "All tests", hfModel: "All models",
     hfClear: "✕ Clear filters", hfNone: "No runs match the filters.", histShowF: (a, b, n, all) => `Showing ${a}–${b} of ${n} matching runs (out of ${all})`, cols: ["Time", "Test", "Model", "GPU", "Key results"],
     toDark: "Switch to dark theme", toLight: "Switch to light theme",
-    engGpu: e => `⚡ Running on GPU (Ollama)`, engSpill: "⚠ GPU out of VRAM", engCpu: "🐢 Running on CPU",
+    engGpu: e => `⚡ Running on GPU (${e.backend})`, engSpill: "⚠ GPU out of VRAM", engCpu: "🐢 Running on CPU",
     engIdle: "No model loaded", engLayers: n => `${n} layers on GPU`, engAll: "all layers on GPU", engCtx: n => `context ${n}`,
-    engShared: g => `${g} GB on CPU`, engRan: "Model ran on",
+    engShared: g => `${g} GB spilled to RAM`, engRan: "Model ran on",
     liveRun: "⏳ Running", liveHint: "You can still browse past results below while the test runs.",
     fitOkT: "✓ Fits this hardware", fitTightT: "△ Barely fits in VRAM", fitWarnT: "⚠ Poor fit – it will run very slowly", fitBadT: "✗ Too large for this machine",
     fitOk: (need, vram) => `Needs about ${need} GB; the GPU has ${vram} GB of VRAM.`,
     fitTight: (need, vram) => `Needs about ${need} GB of ${vram} GB VRAM. Close other apps that use the GPU before running.`,
     fitCtx: (need, vram, ctx, max) => `The model fits in VRAM, but it is loaded with a ${ctx}-token context, so it needs about ${need} GB, more than the ${vram} GB of VRAM. The rest spills into RAM and speed drops sharply. ` +
-      `Unload loaded models and run again (the app loads models with an 8,192-token context), or pick a smaller model.`,
+      `In LM Studio, lower Context Length to about ${max} tokens and reload the model.`,
     fitOver: (need, vram) => `The model alone needs about ${need} GB; the GPU only has ${vram} GB of VRAM. The rest has to run from RAM/CPU, which is very slow. Pick a smaller model or quantization.`,
     fitNo: (need, vram, ram) => `Needs about ${need} GB, more than VRAM (${vram} GB) and RAM (${ram} GB). It will most likely fail to load.`,
-    fitSpill: g => `Measured: this model is loaded and ${g} GB has spilled from VRAM into RAM. Test results will be far below what the GPU can do. Unload other models or pick a smaller one.`,
+    fitSpill: g => `Measured: this model is loaded and ${g} GB has spilled from VRAM into RAM. Test results will be far below what the GPU can do. Lower Context Length in LM Studio and reload.`,
     fitCpu: "Measured: this model is loaded and running on CPU, not the GPU.",
-    fitCtxTip: max => `Largest context that still fits in memory: about ${max} tokens.`,
+    fitCtxTip: max => `Keep Context Length in LM Studio at or below about ${max} tokens; higher will overflow VRAM.`,
     fitEst: size => `Estimated from the model file size (${size} GB); may be off by a few GB.`,
+    ol: {
+      noModel: "(no models – download one with: ollama pull gemma3:4b)",
+      engGpu: e => `⚡ Running on GPU (Ollama)`, engShared: g => `${g} GB on CPU`,
+      fitCtx: (need, vram, ctx, max) => `The model fits in VRAM, but it is loaded with a ${ctx}-token context, so it needs about ${need} GB, more than the ${vram} GB of VRAM. The rest runs on the CPU and speed drops sharply. ` +
+        `Unload loaded models and run again (the app loads models with an 8,192-token context), or pick a smaller model.`,
+      fitSpill: g => `Measured: this model is loaded and ${g} GB of it runs on the CPU instead of the GPU. Test results will be far below what the GPU can do. Unload other models or pick a smaller one.`,
+      fitCtxTip: max => `Largest context that still fits in VRAM: about ${max} tokens.`,
+      sgNeedChat: "No answering model fits this machine. Download a small one: ollama pull gemma3:4b (~3.3 GB).",
+      sgNeedEmb: "Download a multilingual indexing model: ollama pull qwen3-embedding:0.6b (~0.6 GB) – much better for Vietnamese documents than nomic-embed-text.",
+      sgNeedOcr: "Download a vision model to read scanned PDFs and images: ollama pull qwen3-vl:8b-instruct (~6 GB), or qwen3-vl:2b-instruct (~1.9 GB) for low-VRAM PCs. Use the -instruct tag: the default one only thinks and never transcribes.",
+      embedGroupOther: "Other models (not embedding models)", embedWarnT: "This is not an embedding model",
+      embedWarn: m => `Ollama reports that ${m} has no embedding capability, so it cannot be used for indexing. Pick a model from the group above, or download one: ollama pull qwen3-embedding:0.6b`,
+      docsNoEmbed: "Ollama has no embedding model. Download one with: ollama pull qwen3-embedding:0.6b",
+      mdirHelp: "Ollama reads models from one folder (the OLLAMA_MODELS variable). Switch it here to use models on another drive; the app restarts Ollama.",
+      mdirBusy: "Switching the folder and restarting Ollama (about 10 seconds)…",
+      mdirAsk: "Type the path of the folder that holds your models (e.g. D:\\Ollama Models):",
+      mdirConfirm: p => `Switch Ollama's model folder to:\n${p}\n\nOllama will restart and loaded models are unloaded. Models in the old folder are not moved. Continue?`,
+      spillTitle: "The model is not fully on the GPU – part of it runs on the CPU",
+      spillBody: (e, need, total) => `${e.model || "The model"} needs about ${need} GB (model + ${e.ctx ? fmt(e.ctx) : "?"}-token context) but Ollama could only put ${e.gpu_pct != null ? e.gpu_pct : "?"}% of it on the GPU; the other ${gb(e.shared_mb)} GB runs on the CPU, so speed drops sharply.`,
+      spillFix: ["Unload other models (the \"Unload loaded models\" button on the Chatbot card) and run again.",
+                 "Or pick a smaller model / quantization (e.g. a :q4_K_M tag instead of :q8_0).", "Shared-memory PCs (RTX Spark): close other apps to give the GPU more memory."],
+      cpuBody: e => "Ollama is running the model entirely on the CPU. Check the NVIDIA driver (nvidia-smi) and that the latest Ollama supports the NVIDIA GPU on this PC (Windows ARM64 needs Ollama and a driver with CUDA for ARM).",
+    },
     unloadBtn: "Unload loaded models", unloading: "Unloading models…", loadedNone: "No model is loaded in memory.",
     loadedList: (list, vram) => `Loaded: ${list}${vram ? ` · VRAM in use ${vram}` : ""}`,
     unloadHint: "The answering model loads again automatically when you send a question.",
@@ -682,14 +734,14 @@ const T = {
     sgOk: "  ✓ fits", sgTight: "  △ barely fits", sgNo: "  ✗ too large for this machine",
     sgTitle: v => `💡 Suggested for this machine (${v} GB memory for models)`, sgChat: "Answering", sgEmb: "Indexing", sgOcr: "OCR",
     sgNote: "Picked from the models you have. The answering and indexing models run together, so their VRAM is counted together; the OCR model runs alone. The context is sized to VRAM when you ask.",
-    sgNeedChat: "No answering model fits this machine. Download a small one: ollama pull gemma3:4b (~3.3 GB).",
-    sgNeedEmb: "Download a multilingual indexing model: ollama pull qwen3-embedding:0.6b (~0.6 GB) – much better for Vietnamese documents than nomic-embed-text.",
-    sgNeedOcr: "Download a vision model to read scanned PDFs and images: ollama pull qwen3-vl:8b-instruct (~6 GB), or qwen3-vl:2b-instruct (~1.9 GB) for low-memory PCs. Use the -instruct tag: the default one only thinks and never transcribes.",
+    sgNeedChat: "No answering model fits this machine. Download a small one in LM Studio, e.g. Gemma 4 E4B (~6 GB).",
+    sgNeedEmb: "Consider downloading Qwen3-Embedding-0.6B (~0.6 GB, multilingual) in LM Studio: much better for Vietnamese documents than nomic / all-MiniLM.",
+    sgNeedOcr: "Consider downloading chandra-ocr-2 (~3.6 GB) in LM Studio to read scanned PDFs and highlight the exact spot on the page.",
     sgSame: "✓ Already using the suggested models", sgApply: "Use this suggestion",
     sgReindex: "The indexing model differs from the current index: after applying, click \"Update index\" (no re-OCR needed).",
-    embedGroupOk: "Embedding models (ready)", embedGroupOther: "Other models (not embedding models)",
-    embedWarnT: "This is not an embedding model",
-    embedWarn: m => `Ollama reports that ${m} has no embedding capability, so it cannot be used for indexing. Pick a model from the group above, or download one: ollama pull qwen3-embedding:0.6b`,
+    embedGroupOk: "Embedding models (ready)", embedGroupOther: "Other models (type must be changed in LM Studio)",
+    embedWarnT: "LM Studio classifies this model as a chat model",
+    embedWarn: m => `To index with ${m}, change its type in LM Studio: open My Models → click ⚙ (Edit model default config) on the model's row → set "Override Domain Type" to "Embedding". The model then moves to the "Embedding models" group here within a few seconds; click "Update index". Only models trained to produce embeddings (usually with "embed" in the name) give good search results.`,
     chatEmbed: "Indexing (embedding) model", chatEmbedHelp: "Used to find the relevant documents. Changing it requires re-indexing.",
     docsTitle: "Documents", docsOpen: "Open folder", docsIndex: "Update index", chatSend: "Send", chatNew: "＋ New",
     convTitle: "Chat history", convSearch: "🔍 Search history…", convToggle: "Show / hide chat history",
@@ -701,7 +753,7 @@ const T = {
     chatPlaceholder: "Type a question… (Enter to send, Shift+Enter for a new line)",
     chatEmpty: "Ask about the documents in the folder. The AI finds the relevant documents, reads them and answers with the source names.",
     docsDir: (d, ext) => `Put documents in this folder, with any subfolders you like: ${d}\nReadable file types: ${ext}`,
-    docsNone: "The folder has no documents yet.", docsNoEmbed: "Ollama has no embedding model. Download one with: ollama pull qwen3-embedding:0.6b",
+    docsNone: "The folder has no documents yet.", docsNoEmbed: "LM Studio has no embedding model. Download one (e.g. bge-m3) in LM Studio.",
     docsIndexing: (a, b, f) => `Indexing ${a}/${b}: ${f}`,
     ocrLabel: "OCR model (reads scanned PDFs and images)", ocrNone: "(No OCR – skip scanned pages)",
     ocrHelp: "A vision model transcribes scanned pages / images. OCR results are saved, so they are not read again next time. Each page takes about 5–20 s.",
@@ -724,19 +776,23 @@ const T = {
 Re-read the file, ${o ? "re-OCR scanned pages with " + o + " (old OCR results are discarded)" : "skip scanned pages (no OCR model selected)"}, then embed and save it again. Other documents stay as they are.`,
     srcLabel: "Documents read:", srcFull: "whole document", srcPart: "excerpts", srcNone: "No relevant document found.", srcChat: "💬 Small talk – no document lookup needed.",
     chatStats: (s, tps, ctx) => `${s} s · ${tps} tokens/s · context ${ctx} tokens`,
-    mdirLabel: "Ollama model folder", mdirOther: "Another folder…", mdirDefault: "default",
+    mdirLabel: "LM Studio model folder", mdirOther: "Another folder…", mdirDefault: "default",
     mdirOpt: (n, free) => `${n} model${n === 1 ? "" : "s"} · ${free} GB free`,
-    mdirHelp: "Ollama reads models from one folder (the OLLAMA_MODELS variable). Switch it here to use models on another drive; the app restarts Ollama.",
-    mdirBusy: "Switching the folder and restarting Ollama (about 10 seconds)…",
-    mdirAsk: "Type the path of the folder that holds your models (e.g. D:\\Ollama Models):",
-    mdirConfirm: p => `Switch Ollama's model folder to:\n${p}\n\nOllama will restart and loaded models are unloaded. Models in the old folder are not moved. Continue?`,
+    mdirHelp: "LM Studio reads models from one folder only. Switch it here to pick models stored elsewhere.",
+    mdirBusy: "Switching the model folder…", mdirRestarting: "Restarting LM Studio (about 30 seconds)…",
+    mdirAsk: "Type the path of the folder that holds your models (e.g. D:\\LM Studio Models):",
+    mdirConfirm: p => `Switch LM Studio's model folder to:\n${p}\n\nLoaded models may be unloaded. Continue?`,
+    mdirRestart: "LM Studio has not picked up the new folder.\n\nRestart LM Studio now? (loaded models are unloaded and any chat running in LM Studio stops)",
+    mdirLater: "Saved. The new folder takes effect after you fully quit and reopen LM Studio.",
     fitConfirm: msg => `This model may not suit your hardware:\n\n${msg}\n\nRun the test anyway?`,
-    spillTitle: "The model is not fully on the GPU – part of it runs on the CPU",
-    spillBody: (e, need, total) => `${e.model || "The model"} needs about ${need} GB (model + ${e.ctx ? fmt(e.ctx) : "?"}-token context) but Ollama could only put ${e.gpu_pct != null ? e.gpu_pct : "?"}% of it on the GPU; the other ${gb(e.shared_mb)} GB runs on the CPU, so speed drops sharply.`,
-    spillFix: ["Unload other models (the \"Unload loaded models\" button on the Chatbot card) and run again.",
-               "Or pick a smaller model / quantization (e.g. a :q4_K_M tag instead of :q8_0).", "Shared-memory PCs (RTX Spark): close other apps to give the GPU more memory."],
+    spillTitle: "The model does not fit in VRAM – it is running almost as slowly as on CPU",
+    spillBody: (e, need, total) => `${e.model || "The model"} needs about ${need} GB (model + ${e.ctx ? fmt(e.ctx) : "?"}-token context) but the GPU only has ${total} GB. ` +
+      `The driver moved ${gb(e.shared_mb)} GB into system RAM, so the GPU has to read through RAM and speed drops sharply.`,
+    spillFix: ["Lower the model's Context Length in LM Studio, e.g. 8,192–32,768 instead of the maximum.",
+               "Or pick a model / quantization smaller than your VRAM.", "Then unload and reload the model."],
     cpuTitle: "The model is running on CPU, not the GPU",
-    cpuBody: e => "Ollama is running the model entirely on the CPU. Check the NVIDIA driver (nvidia-smi) and that the latest Ollama supports the NVIDIA GPU on this PC (Windows ARM64 needs Ollama and a driver with CUDA for ARM).",
+    cpuBody: e => e.backend === "CPU" ? "LM Studio is using a CPU-only backend. In LM Studio → Settings → Runtime, select the CUDA llama.cpp runtime."
+      : "GPU Offload is set to 0 layers. In LM Studio's model load settings, raise GPU Offload to the maximum.",
     cmpHint: "Tick up to 5 runs to compare. The first one you tick is the 100% baseline.", cmpBtn: n => `Compare performance (${n}/5)`,
     cmpClear: "Clear", cmpFull: "5 results already selected", cmpTick: "Select to add to the comparison",
     cloudPush: "☁ Push to cloud", cloudPull: "⤓ Get from cloud", cloudSet: "⚙ Cloud settings", cloudOn: "on Google Drive",
@@ -764,7 +820,15 @@ Re-read the file, ${o ? "re-OCR scanned pages with " + o + " (old OCR results ar
     fxOn: "Turn off animated background", fxOff: "Turn on animated background", logoTip: "Click to view the logo",
   },
 };
-const t = (k, ...a) => { const v = T[lang][k]; return typeof v === "function" ? v(...a) : v; };
+let RT = "ollama";  // runtime đang dùng (server báo trong /api/status)
+// Chữ giao diện: khi dùng Ollama lấy bản riêng (T[lang].ol) nếu có, còn lại đổi chữ "LM Studio" thành "Ollama".
+const rtName = () => RT === "ollama" ? "Ollama" : "LM Studio";
+const rtFix = v => RT !== "ollama" ? v : typeof v === "string" ? v.replace(/LM Studio/g, "Ollama") : Array.isArray(v) ? v.map(rtFix) : v;
+const t = (k, ...a) => {
+  const d = T[lang], v = RT === "ollama" && d.ol && k in d.ol ? d.ol[k] : d[k];
+  const out = typeof v === "function" ? v(...a) : v;
+  return k.startsWith("rt") ? out : rtFix(out);  // rtAsk / rtMissing tự ghi đúng tên runtime
+};
 
 // ----- Chữ do server/module trả về (tiếng Việt) → tiếng Anh. Dịch ở giao diện nên kết quả cũ trong lịch sử cũng đổi được. -----
 // Thêm module mới: bổ sung các chuỗi tiếng Việt của module vào đây; chuỗi chưa có sẽ hiện nguyên tiếng Việt.
@@ -791,14 +855,14 @@ const D = {
   "Đọc ảnh hóa đơn trong thư mục, hiện bảng thống kê và ghi ra file Excel theo mẫu.":
     "Reads invoice images from a folder, shows a summary table and writes an Excel file based on the template.",
   // tham số
-  "Model LLM trong Ollama dùng để đo": "The Ollama LLM to benchmark",
+  "Model LLM dùng để đo": "The LLM to benchmark",
   "Số lần lặp mỗi kịch bản": "Runs per scenario", "Lấy trung vị để giảm nhiễu": "The median is used to reduce noise",
   "Số token sinh (kịch bản ngắn)": "Tokens to generate (short scenario)", "Kịch bản sinh dài dùng gấp 3 lần": "The long-generation scenario uses 3× this",
   "Số yêu cầu song song": "Parallel requests", "Đặt 1 để bỏ qua kịch bản song song": "Set to 1 to skip the parallel scenario",
   "Gỡ các model khác trước khi nạp": "Unload other models before loading", "Giải phóng VRAM để đo chính xác": "Frees VRAM for accurate measurement",
   "Model thị giác": "Vision model", "Chỉ hiện các model đọc được ảnh": "Only models that can read images are listed",
   "Độ phân giải (px, cách nhau dấu phẩy)": "Resolutions (px, comma-separated)",
-  "Ảnh vuông; ảnh lớn có thể bị Ollama thu nhỏ trước khi đưa vào model": "Square images; Ollama may downscale large images before they reach the model",
+  "Ảnh vuông; ảnh lớn có thể bị runtime thu nhỏ trước khi đưa vào model": "Square images; the runtime may downscale large images before they reach the model",
   "Số ảnh mỗi độ phân giải": "Images per resolution", "Mỗi ảnh có nội dung ngẫu nhiên khác nhau": "Each image has different random content",
   "Model càng lớn đọc chữ viết tay càng tốt": "Larger models read handwriting better",
   "Thư mục ảnh hóa đơn": "Invoice image folder", "Thư mục chứa file Excel mẫu": "Excel template folder", "Thư mục lưu kết quả": "Output folder",
@@ -854,17 +918,24 @@ const R = [
   [/Không có thư mục ảnh hóa đơn:/, "Invoice image folder not found:"],
   [/Không có ảnh hóa đơn nào trong/, "No invoice images in"],
   [/Không tìm thấy file Excel mẫu \(\.xlsx\) trong/, "No Excel template (.xlsx) found in"],
-  [/Ollama không có model/, "Ollama has no model"], [/Tải bằng: ollama pull/, "Download it with: ollama pull"], [/Chưa cài Ollama/, "Ollama is not installed"],
+  [/LM Studio không có model/, "LM Studio has no model"], [/Ollama không có model/, "Ollama has no model"],
+  [/Tải bằng: ollama pull/, "Download it with: ollama pull"], [/Chưa cài Ollama/, "Ollama is not installed"],
+  [/Ollama trả lỗi/, "Ollama returned error"], [/Ollama báo lỗi:/, "Ollama reported an error:"],
+  [/chỉ suy nghĩ mà không chép chữ ra\. Hãy dùng bản -instruct, vd\./, "only thinks and never transcribes the text. Use the -instruct tag, e.g."],
+  [/Runtime đang được đặt cố định bằng biến môi trường AIBENCH_RUNTIME/, "The runtime is pinned by the AIBENCH_RUNTIME environment variable"],
+  [/Đang lập chỉ mục tài liệu, hãy đợi xong hoặc bấm Dừng/, "Documents are being indexed — wait for it to finish or click Stop"],
+  [/Chỉ mục tài liệu được lập bằng model embedding (.+?), nhưng (.+?) không có model này \(có thể chỉ mục được lập khi dùng runtime khác\)\. Hãy chọn một model embedding đang có rồi bấm "Cập nhật chỉ mục"\./,
+   "The document index was built with the embedding model $1, but $2 does not have it (the index was probably built with the other runtime). Pick an available embedding model and click \"Update index\"."], [/Không tìm thấy lệnh 'lms' của LM Studio/, "LM Studio's 'lms' command was not found"],
   [/Cần ít nhất một độ phân giải, ví dụ:/, "At least one resolution is required, e.g.:"],
   [/Model không trả về JSON/, "The model did not return JSON"],
   [/model suy nghĩ hết (\d+) token mà chưa trả lời, hỏi lại với chế độ suy nghĩ tắt/, "the model spent all $1 tokens thinking without answering; asking again with thinking off"],
   [/model suy nghĩ lặp vòng \(sau (\d+) token\), hỏi lại với chế độ suy nghĩ tắt/, "the model got stuck in a thinking loop (after $1 tokens); asking again with thinking off"],
   [/Model lặp vòng, không trả lời xong/, "The model looped and never finished answering"],
   [/Model không trả lời \(hết giới hạn token\)/, "The model did not answer (token limit reached)"], [/Model trả lời rỗng/, "The model returned an empty answer"],
-  [/Model dùng hết ngữ cảnh \((\d+) token\) khi đang suy nghĩ nên chưa kịp trả lời\. Hãy gỡ bớt model khác để có thêm bộ nhớ \(app sẽ tự nạp lại với ngữ cảnh lớn hơn\), hoặc chọn model không có chế độ suy nghĩ\./,
-   "The model used up its context ($1 tokens) while thinking, before it could answer. Unload other models to free memory (the app will reload with a larger context), or pick a model without thinking mode."],
+  [/Model dùng hết ngữ cảnh \((\d+) token\) khi đang suy nghĩ nên chưa kịp trả lời\. Hãy gỡ bớt model khác để có thêm VRAM \(app sẽ tự nạp lại với ngữ cảnh lớn hơn\), hoặc chọn model không có chế độ suy nghĩ\./,
+   "The model used up its context ($1 tokens) while thinking, before it could answer. Unload other models to free VRAM (the app will reload with a larger context), or pick a model without thinking mode."],
   [/Câu trả lời bị cắt giữa chừng vì hết giới hạn token/, "The answer was cut off at the token limit"], [/JSON không đúng dạng/, "Malformed JSON"],
-  [/Không mở được file này/, "This file cannot be opened"], [/Ollama trả lỗi/, "Ollama returned error"], [/chỉ suy nghĩ mà không chép chữ ra\. Hãy dùng bản -instruct, vd\./, "only thinks and never transcribes the text. Use the -instruct tag, e.g."], [/Ollama báo lỗi:/, "Ollama reported an error:"],
+  [/Không mở được file này/, "This file cannot be opened"], [/LM Studio trả lỗi/, "LM Studio returned error"], [/LM Studio báo lỗi:/, "LM Studio reported an error:"],
 ];
 // tr: dịch chữ của server. trx: chỉ dịch khi khớp nguyên cụm (dùng cho ô bảng, tránh sửa nhầm dữ liệu hóa đơn).
 const tr = s => {
@@ -884,7 +955,7 @@ const fmt = v => v == null ? "–" : typeof v === "number" ? v.toLocaleString(la
 
 let mods = [], models = [], lmUp = false, jobId = null, selected = null, imagesVer = 0;
 let cloud = null, cloudHave = new Set(), cloudTimer = null, cloudMsg = null;  // đồng bộ kết quả lên Google Drive
-let lastLog = [], lmStarting = false, connLost = false, lastGpu = null, lastEng = null, lastRam = null;
+let rtInfo = null, lastLog = [], lmStarting = false, connLost = false, lastGpu = null, lastEng = null, lastRam = null;
 const gb = mb => fmt(Math.round((mb || 0) / 102.4) / 10);
 // Nhãn ngắn: model chạy bằng GPU / GPU tràn VRAM / CPU, kèm vài con số.
 function engLabel(e) {
@@ -929,7 +1000,7 @@ function paintLive(job) {
   $("liveCard").hidden = false;
 }
 
-// ----- Thư mục model của Ollama (OLLAMA_MODELS) -----
+// ----- Thư mục model của LM Studio -----
 let mdirs = null, mdirBusy = "";
 async function loadDirs() { try { mdirs = await api("/api/model-dirs"); } catch (e) {} paintDirs(); }
 function paintDirs() {
@@ -944,9 +1015,14 @@ $("mdir").onchange = async () => {
   const el = $("mdir"); el.blur();
   const path = el.value || (prompt(t("mdirAsk")) || "").trim();
   if (!path || path === mdirs.current || !confirm(t("mdirConfirm", path))) return paintDirs();
+  const post = restart => api("/api/model-dir", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path, restart})});
   try {
     mdirBusy = "mdirBusy"; paintDirs();
-    await api("/api/model-dir", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path})});
+    let r = await post(false);
+    if (!r.applied) {
+      if (confirm(t("mdirRestart"))) { mdirBusy = "mdirRestarting"; paintDirs(); r = await post(true); }
+      else alert(t("mdirLater"));
+    }
   } catch (e) { alert(tr(e.message)); }
   mdirBusy = ""; await loadDirs(); refreshStatus();
 };
@@ -955,7 +1031,11 @@ async function refreshStatus() {
   try {
     const s = await api("/api/status");
     const had = models.length;
-    lmUp = s.ollama.up; models = s.models;
+    const rtChanged = RT !== s.runtime.id;
+    RT = s.runtime.id; rtInfo = s.runtime; lmUp = s.runtime.up; models = s.models;
+    if (document.activeElement !== $("rtSel")) $("rtSel").value = RT;
+    $("rtSel").disabled = !!s.runtime.env;
+    if (rtChanged) applyLang();
     if (!had && models.length) loadHistory().catch(() => {});  // để lịch sử cũ tra được tham số nén
     $("lmDot").className = "dot " + (lmUp ? "ok" : "bad");
     $("lmStart").hidden = lmUp;
@@ -983,13 +1063,18 @@ function paintStatus() {
   if (!g) return;
   $("gpuText").textContent = g.name
     ? `${g.name} · ${fmt(g.vram_used_mb)} / ${fmt(g.vram_total_mb)} MB ${g.unified ? t("memShared") : "VRAM"}` +
-      (g.power_w != null ? ` · ${t("gpuPower", fmt(Math.round(g.power_w)))}` : "") + ` · driver ${g.driver}`
+      (g.power_w != null ? ` · ${t("gpuPower", fmt(Math.round(g.power_w)))}` : "") + ` · driver ${g.driver}` +
+      (g.others ? ` · ${t("gpuOthers", g.others.map(x => x.name.replace(/^NVIDIA (GeForce )?/, "")).join(", "))}` : "")
     : t("gpuNone");
+  $("gpuText").title = g.others ? t("gpuOthersTip") : "";
 }
 // Các nút chạy nhanh bật/tắt theo nút Chạy.
 const syncQuick = () => document.querySelectorAll(".quick button").forEach(b => { b.disabled = $("run").disabled; });
 
-// Tham số nén (quantization, vd. MXFP4, Q4_K_M): lấy từ kết quả đã lưu; kết quả cũ chưa lưu thì tra theo model đang có trong Ollama.
+// Bộ nhớ dành cho model (MB): VRAM của card rời; máy bộ nhớ chung (RTX Spark, GPU tích hợp) chỉ tính ~75% RAM,
+// phần còn lại để cho Windows và các ứng dụng khác.
+const usableMb = () => !lastGpu || !lastGpu.vram_total_mb ? 0 : lastGpu.unified ? lastGpu.vram_total_mb * 0.75 : lastGpu.vram_total_mb;
+// Tham số nén (quantization, vd. MXFP4, Q4_K_M): lấy từ kết quả đã lưu; kết quả cũ chưa lưu thì tra theo model đang có trong LM Studio.
 const quantOf = (id, q) => q || (models.find(m => m.id === id) || {}).quantization || "";
 const modelHtml = (id, q) => esc(id || "") + (quantOf(id, q) ? ` <span class="q">${esc(quantOf(id, q))}</span>` : "");
 
@@ -997,9 +1082,6 @@ const modelHtml = (id, q) => esc(id || "") + (quantOf(id, q) ? ` <span class="q"
 // Bộ nhớ cần = file model (+5% và 300 MB phụ trội) + bộ nhớ ngữ cảnh (~2,3 MB cho mỗi 1.024 token trên mỗi GB model,
 // rút ra từ các lần đo thật trên máy này). Chỉ là ước lượng; khi model đang nạp thì ưu tiên số đo thật.
 const FIT_CTX = 8192, FIT_RESERVE = 1024;
-// Bộ nhớ dành cho model (MB): VRAM của card rời; máy bộ nhớ chung (RTX Spark, GPU tích hợp) chỉ tính ~75% RAM,
-// phần còn lại để cho Windows và các ứng dụng khác.
-const usableMb = () => !lastGpu || !lastGpu.vram_total_mb ? 0 : lastGpu.unified ? lastGpu.vram_total_mb * 0.75 : lastGpu.vram_total_mb;
 function fitOf(id) {
   const m = models.find(x => x.id === id), vram = usableMb();
   if (!m || !m.size_bytes || !vram) return null;
@@ -1129,7 +1211,7 @@ async function showResult(id) {
   document.querySelectorAll("#history tr").forEach(tr => tr.classList.toggle("sel", tr.dataset.id === id));
   const res = r.result || {};
   $("resultTitle").innerHTML = `${esc(tr(r.module_name))} · ${modelHtml(r.params.model, (r.model_info || {}).quantization)}`;
-  let h = `<div class="muted" style="margin-bottom:12px">${esc(r.started_at.replace("T", " "))} · ${esc(r.gpu.name || "GPU ?")} · ${t("ranFor", fmt(r.duration_s))}` +
+  let h = `<div class="muted" style="margin-bottom:12px">${esc(r.started_at.replace("T", " "))} · ${esc(r.gpu.name || "GPU ?")} · ${esc(r.runtime || "LM Studio")} · ${t("ranFor", fmt(r.duration_s))}` +
     (engLabel(r.engine) && r.engine.mode !== "idle" ? `<br>${t("engRan")}: <span class="eng ${esc(r.engine.mode)}">${esc(engLabel(r.engine))}</span>` : "") + `</div>`;
   h += `<div class="tiles">` + (res.summary || []).map(s =>
     `<div class="tile"><div class="l">${esc(tr(s.label))}</div><div class="v">${esc(fmt(s.value))}<span class="u">${esc(tr(s.unit || ""))}</span></div></div>`).join("") + `</div>`;
@@ -1180,7 +1262,7 @@ function histFiltered() {
     if (model && r.model !== model) return false;
     if (vga && !fold(r.gpu).includes(vga)) return false;
     if (!words.length) return true;
-    const hay = fold([r.started_at, r.module_name, tr(r.module_name), r.model, r.quant, r.gpu,
+    const hay = fold([r.started_at, r.module_name, tr(r.module_name), r.model, r.quant, r.gpu, r.runtime,
       ...(r.summary || []).map(s => `${s.label} ${tr(s.label)} ${s.value} ${s.unit || ""}`)].join(" "));
     return words.every(w => hay.includes(w));  // mọi từ đều phải có
   });
@@ -1214,7 +1296,7 @@ function renderHistory() {
   $("history").innerHTML = `<div class="scroll"><table><tr><th></th>${t("cols").map(c => `<th>${c}</th>`).join("")}</tr>` +
     rows.map(r => `<tr class="click ${r.id === selected ? "sel" : ""}" data-id="${esc(r.id)}">
       <td><label class="pick"><input type="checkbox" data-cmp="${esc(r.id)}"><span class="ord"></span></label></td>
-      <td>${esc((r.started_at || "").replace("T", " "))}${cloudHave.has(r.id + ".json") ? `<span class="oncloud" title="${esc(t("cloudOn"))}">☁</span>` : ""}</td><td>${esc(tr(r.module_name))}</td><td>${modelHtml(r.model, r.quant)}</td><td>${esc(r.gpu || "")}</td>
+      <td>${esc((r.started_at || "").replace("T", " "))}${cloudHave.has(r.id + ".json") ? `<span class="oncloud" title="${esc(t("cloudOn"))}">☁</span>` : ""}</td><td>${esc(tr(r.module_name))}</td><td>${modelHtml(r.model, r.quant)}</td><td>${esc(r.gpu || "")}<div class="muted">${esc(r.runtime || "LM Studio")}</div></td>
       <td>${r.summary.slice(0, 4).map(s => `${esc(tr(s.label))}: <b>${esc(fmt(s.value))}</b> ${esc(tr(s.unit || ""))}`).join(" · ")}</td></tr>`).join("") + `</table></div>` + (list.length > 10 || list.length < histList.length ? pagerHtml(histPage, pages, list.length, histList.length) : "");
   document.querySelectorAll("#history tr.click").forEach(tr => tr.onclick = e => { if (!e.target.closest(".pick")) showResult(tr.dataset.id); });
   syncCmp();
@@ -1240,9 +1322,21 @@ $("run").onclick = run;
 $("cancel").onclick = () => jobId && api(`/api/jobs/${jobId}/cancel`, {method: "POST"});
 $("module").onchange = renderForm;
 $("form").addEventListener("change", e => { if (e.target.matches("select[data-type=model]")) paintFit(); });
+$("rtSel").onchange = async () => {
+  const want = $("rtSel").value, name = want === "ollama" ? "Ollama" : "LM Studio";
+  if (rtInfo && rtInfo.installed && !rtInfo.installed[want]) { alert(t("rtMissing", name)); $("rtSel").value = RT; return; }
+  if (!confirm(t("rtAsk", name))) { $("rtSel").value = RT; return; }
+  $("rtSel").disabled = true;
+  try {
+    await api("/api/runtime", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({runtime: want})});
+    models = []; ["chatModel", "chatEmbed", "chatOcr"].forEach(id => { const el = $(id); if (el) delete el.dataset.init; });
+  } catch (e) { alert(e.message); $("rtSel").value = RT; }
+  $("rtSel").disabled = false;
+  await refreshStatus(); loadDirs().catch(() => {});
+};
 $("lmStart").onclick = async () => {
   $("lmStart").disabled = true; lmStarting = true; paintStatus();
-  try { await api("/api/ollama/start", {method: "POST"}); } catch (e) { alert(e.message); }
+  try { await api("/api/runtime/start", {method: "POST"}); } catch (e) { alert(e.message); }
   $("lmStart").disabled = false; lmStarting = false; refreshStatus();
 };
 
@@ -1403,7 +1497,7 @@ function renderCompare() {
     return `<th${i ? "" : ' class="base"'}><div class="hd">${i ? `<button data-base="${i}">${t("cmpSetBase")}</button>` : `<span class="tag">${t("cmpBase")}</span>`}
       <button class="x" data-drop="${i}" title="${t("cmpRemove")}">✕</button></div>
       <div class="m">${modelHtml(r.params.model, (r.model_info || {}).quantization)}</div><div class="muted">${esc(tr(r.module_name))}</div>
-      <div class="muted">${esc((r.gpu || {}).name || "GPU ?")}</div><div class="muted">${esc((r.started_at || "").replace("T", " "))}</div>${eng}</th>`;
+      <div class="muted">${esc((r.gpu || {}).name || "GPU ?")} · ${esc(r.runtime || "LM Studio")}</div><div class="muted">${esc((r.started_at || "").replace("T", " "))}</div>${eng}</th>`;
   }).join("");
   const priceBox = `<label>${t("priceLabel")} <input type="number" id="price" min="0" step="100" value="${price}"> ${t("priceUnit")}</label>`;
   const body = [["perf", "🚀 " + t("grpPerf"), ""], ["energy", "⚡ " + t("grpEnergy"), priceBox], ["hw", "🖥 " + t("grpHw"), ""]].map(([g, name, extra]) => {
@@ -1589,13 +1683,14 @@ function fitFor(kind, m) {
   const own = memGb(m, kind === "chatModel" ? SG_CHAT_CTX : SG_EMB_CTX);
   return fitLevel(own + (fitLevel(partner) === "no" ? 0 : partner));
 }
+const nothink = m => !(m.capabilities || []).includes("thinking");  // Ollama: model không có chế độ suy nghĩ
 const fitMark = f => f ? t({ok: "sgOk", tight: "sgTight", no: "sgNo"}[f]) : "";
 function suggestion() {
   if (!vramGb() || !models.length) return null;
   const lvl = (c, e) => fitLevel(memGb(c, SG_CHAT_CTX) + memGb(e, SG_EMB_CTX));
   // Xếp model trả lời: model chữ trước model thị giác (-vl-, chuyên đọc ảnh), rồi theo số tham số đọc từ tên (27b, 120b, e4b…;
   // không theo dung lượng file vì bản nén Q8 nặng gấp đôi Q4 mà không thông minh hơn), rồi theo dung lượng.
-  // Ollama báo sẵn số tham số (vd. "4.3B"); không có thì đọc từ tên (gemma3:4b, gpt-oss:20b, qwen3-vl:8b…)
+  // Ollama báo sẵn số tham số (vd. "4.3B"); không có thì đọc từ tên (gemma-4-31b, gemma3:4b, gpt-oss:20b…)
   const params = m => { const p = /([\d.]+)\s*([BM])/i.exec(m.params || ""); if (p) return +p[1] / (/m/i.test(p[2]) ? 1000 : 1);
     const x = /(?:^|[-_/:])e?(\d+(?:\.\d+)?)b(?=$|[-_.:])/i.exec(m.id); return x ? +x[1] : (m.size_bytes || 0) / 0.6e9; };
   const vl = m => /[-_]vl(?:[-_:]|$)/i.test(m.id) ? 1 : 0;
@@ -1614,15 +1709,14 @@ function suggestion() {
     if (chat) break;
   }
   const vis = models.filter(m => m.type === "vlm" && fitLevel(memGb(m, SG_OCR_CTX)) !== "no");
-  // OCR: model chuyên OCR nếu có, rồi model thị giác KHÔNG có chế độ suy nghĩ (bản -instruct; bản thinking chỉ suy nghĩ,
-  // không chép chữ) – Qwen-VL trước vì chép chữ tốt – rồi model thị giác bất kỳ.
-  const nothink = m => !(m.capabilities || []).includes("thinking");
-  const ocr = vis.find(m => /chandra|ocr/i.test(m.id)) || vis.find(m => nothink(m) && /qwen[\d.]*-?vl/i.test(m.id))
-    || vis.find(nothink) || null;
+  // OCR: model chuyên OCR (chandra) nếu có. Ollama: rồi model thị giác KHÔNG có chế độ suy nghĩ (bản -instruct; bản thinking
+  // chỉ suy nghĩ, không chép chữ) – Qwen-VL trước vì chép chữ tốt – rồi model thị giác bất kỳ.
+  const ocr = vis.find(m => /chandra/i.test(m.id)) || vis.find(m => /ocr/i.test(m.id))
+    || (RT === "ollama" ? vis.find(m => nothink(m) && /qwen[\d.]*-?vl/i.test(m.id)) || vis.find(nothink) : null) || null;
   const tips = [];
   if (!chat) tips.push(t("sgNeedChat"));
   if (!emb || embRank(emb) > 1) tips.push(t("sgNeedEmb"));
-  if (!ocr) tips.push(t("sgNeedOcr"));
+  if (RT === "ollama" ? !ocr : !ocr || !/chandra/i.test(ocr.id)) tips.push(t("sgNeedOcr"));
   return {chat, emb, ocr, tips, vram: vramGb()};
 }
 function paintSugg() {
@@ -1668,8 +1762,8 @@ function fillChatModels() {
   if (document.activeElement !== ocrEl && models.length) {  // đợi có danh sách model rồi mới chọn mặc định
     const saved = store.get("chatOcr");
     const want = ocrEl.dataset.init ? ocrEl.value : (saved !== null ? saved
-      : ((vis.find(m => /chandra|ocr/i.test(m.id)) || vis.find(m => !(m.capabilities || []).includes("thinking") && /qwen[\d.]*-?vl/i.test(m.id))
-         || vis.find(m => !(m.capabilities || []).includes("thinking")) || {}).id || ""));
+      : ((vis.find(m => /chandra|ocr/i.test(m.id)) || (RT === "ollama" ? vis.find(m => nothink(m) && /qwen[\d.]*-?vl/i.test(m.id)) || vis.find(nothink) : null)
+         || {}).id || ""));
     ocrEl.innerHTML = `<option value="">${esc(t("ocrNone"))}</option>` + vis.map(m => opt(m, "chatOcr")).join("");
     ocrEl.value = vis.some(m => m.id === want) ? want : ""; ocrEl.dataset.init = "1";
   }
@@ -1759,7 +1853,7 @@ function paintLoaded() {
 }
 $("unloadBtn").onclick = async () => {
   unloading = true; paintLoaded();
-  try { await api("/api/ollama/unload", {method: "POST"}); } catch (e) { alert(e.message); }
+  try { await api("/api/runtime/unload", {method: "POST"}); } catch (e) { alert(e.message); }
   unloading = false; await refreshStatus();
 };
 // Vị trí của 1 nguồn: "trang 3", "mục 2. Thủ tục xin nghỉ"...

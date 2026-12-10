@@ -106,7 +106,7 @@ class VisionBenchmark(Module):
     params = [
         Param("model", "Model thị giác", "model", help="Chỉ hiện các model đọc được ảnh", options=["vlm"]),
         Param("resolutions", "Độ phân giải (px, cách nhau dấu phẩy)", "text", "448,896,1344,2048",
-              "Ảnh vuông; ảnh lớn có thể bị Ollama thu nhỏ trước khi đưa vào model"),
+              "Ảnh vuông; ảnh lớn có thể bị runtime thu nhỏ trước khi đưa vào model"),
         Param("runs", "Số ảnh mỗi độ phân giải", "int", 3, "Mỗi ảnh có nội dung ngẫu nhiên khác nhau", min=1, max=20),
         Param("unload_others", "Gỡ các model khác trước khi nạp", "bool", True, "Giải phóng VRAM để đo chính xác"),
     ]

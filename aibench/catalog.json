@@ -1,21 +1,16 @@
 {
-  "_note": "Danh sach model goi y khi cai dat (ten tren thu vien Ollama: ollama.com/library). kind: chat = model tra loi, embed = model lap chi muc, ocr = model doc PDF scan / anh (dung ban -instruct: ban thinking mac dinh cua qwen3-vl chi suy nghi, khong chep chu). size_gb = dung luong tai ve cua ban mac dinh (Q4), xap xi. Them/bot model tai day.",
+  "_note": "Danh sach model goi y khi cai dat. size_gb = dung luong tai ve cua ban mac dinh tren LM Studio (lmstudio.ai/models). Them/bot model tai day.",
   "models": [
-    {"key": "gemma3:4b",             "size_gb": 3.3,  "kind": "chat",  "vision": true},
-    {"key": "qwen3:8b",              "size_gb": 5.2,  "kind": "chat",  "vision": false},
-    {"key": "qwen3-vl:8b",           "size_gb": 6.1,  "kind": "chat",  "vision": true},
-    {"key": "gemma3:12b",            "size_gb": 8.1,  "kind": "chat",  "vision": true},
-    {"key": "qwen3:14b",             "size_gb": 9.3,  "kind": "chat",  "vision": false},
-    {"key": "gpt-oss:20b",           "size_gb": 14.0, "kind": "chat",  "vision": false},
-    {"key": "gemma3:27b",            "size_gb": 17.0, "kind": "chat",  "vision": true},
-    {"key": "qwen3:30b",             "size_gb": 19.0, "kind": "chat",  "vision": false},
-    {"key": "qwen3-vl:32b",          "size_gb": 21.0, "kind": "chat",  "vision": true},
-    {"key": "gpt-oss:120b",          "size_gb": 65.0, "kind": "chat",  "vision": false},
-    {"key": "nomic-embed-text",      "size_gb": 0.3,  "kind": "embed", "vision": false, "multilingual": false},
-    {"key": "qwen3-embedding:0.6b",  "size_gb": 0.6,  "kind": "embed", "vision": false, "multilingual": true},
-    {"key": "bge-m3",                "size_gb": 1.2,  "kind": "embed", "vision": false, "multilingual": true},
-    {"key": "qwen3-embedding:8b",    "size_gb": 4.7,  "kind": "embed", "vision": false, "multilingual": true},
-    {"key": "qwen3-vl:8b-instruct",  "size_gb": 6.1,  "kind": "ocr",   "vision": true},
-    {"key": "qwen3-vl:2b-instruct",  "size_gb": 1.9,  "kind": "ocr",   "vision": true}
+    {"key": "qwen/qwen3.5-2b",        "name": "Qwen3.5 2B",        "size_gb": 2.0,  "vision": true},
+    {"key": "qwen/qwen3.5-4b",        "name": "Qwen3.5 4B",        "size_gb": 3.75, "vision": true},
+    {"key": "google/gemma-4-e2b",     "name": "Gemma 4 E2B",       "size_gb": 4.2,  "vision": true},
+    {"key": "google/gemma-4-e4b",     "name": "Gemma 4 E4B",       "size_gb": 5.9,  "vision": true},
+    {"key": "qwen/qwen3.5-9b",        "name": "Qwen3.5 9B",        "size_gb": 7.0,  "vision": true},
+    {"key": "google/gemma-4-12b-qat", "name": "Gemma 4 12B QAT",   "size_gb": 7.4,  "vision": true},
+    {"key": "openai/gpt-oss-20b",     "name": "GPT-OSS 20B",       "size_gb": 11.3, "vision": false},
+    {"key": "google/gemma-4-26b-a4b", "name": "Gemma 4 26B A4B",   "size_gb": 15.6, "vision": true},
+    {"key": "qwen/qwen3.8-27b",       "name": "Qwen3.8 27B",       "size_gb": 16.5, "vision": true},
+    {"key": "google/gemma-4-31b",     "name": "Gemma 4 31B",       "size_gb": 19.0, "vision": true},
+    {"key": "openai/gpt-oss-120b",    "name": "GPT-OSS 120B",      "size_gb": 59.0, "vision": false}
   ]
 }

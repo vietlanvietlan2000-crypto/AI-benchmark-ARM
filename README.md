@@ -1,6 +1,7 @@
 # AI Bench Spark
 
-Phiên bản của AI Bench dành cho **RTX Spark – Windows 11 on ARM**, chạy model AI bằng **Ollama**.
+Phiên bản của AI Bench dành cho **RTX Spark – Windows 11 on ARM**, chạy model AI bằng **Ollama** (mặc định) hoặc
+**LM Studio** – chọn lúc cài, đổi được trong app.
 Gồm đủ các tính năng của AI Bench: benchmark GPU, benchmark phân tích hình ảnh, phân tích hóa đơn, và chatbot hỏi đáp
 tài liệu (RAG: OCR, trích dẫn trang, tô vàng trên trang gốc, lịch sử hội thoại, xuất Excel, tìm kiếm internet).
 
@@ -8,7 +9,7 @@ Khác với AI Bench (LM Studio, Windows x64):
 
 | | AI Bench | AI Bench Spark |
 |---|---|---|
-| Nền chạy model | LM Studio (lệnh `lms`) | **Ollama** (API gốc `/api/chat`, `/api/embed`, `/api/ps`) |
+| Nền chạy model | LM Studio hoặc Ollama (mặc định LM Studio) | **Ollama** (mặc định) hoặc LM Studio |
 | Máy | Windows x64, card NVIDIA rời | **Windows 11 ARM64** (RTX Spark), vẫn chạy được trên x64 |
 | Python | x64 | **ARM64 gốc** (trình cài tự chọn, không chạy giả lập) |
 | Bộ nhớ GPU | VRAM riêng | **Bộ nhớ chung** CPU–GPU: app tính ~75% RAM cho model |
@@ -27,22 +28,25 @@ irm https://raw.githubusercontent.com/vietlanvietlan2000-crypto/AI-benchmark-ARM
 | Bước | Việc làm |
 |---|---|
 | Tải về | Nhận biết CPU ARM64 / x64, chọn thư mục cài, tải mã nguồn, cài `uv`, **Python ARM64** và thư viện |
+| Chọn runtime | Ollama (mặc định) hoặc LM Studio, lưu ở `runtime.json` |
 | 1. Phần cứng | CPU, GPU, bộ nhớ (riêng hay dùng chung), dung lượng trống từng ổ |
-| 2. Phần mềm | Driver NVIDIA, **Ollama** (thiếu thì hỏi rồi cài bằng `winget`), mở server Ollama |
-| 3. Nơi lưu model | Đổi thư mục model của Ollama (biến `OLLAMA_MODELS`) sang ổ khác khi ổ hiện tại sắp đầy |
-| 4. Model | Gợi ý **bộ ba** model trả lời / lập chỉ mục / OCR hợp với bộ nhớ máy, tải bằng `ollama pull` |
+| 2. Phần mềm | Driver NVIDIA và runtime đã chọn (thiếu thì hỏi rồi cài bằng `winget`), mở server |
+| 3. Nơi lưu model | Đổi thư mục model của runtime sang ổ khác khi ổ hiện tại sắp đầy (Ollama: biến `OLLAMA_MODELS`) |
+| 4. Model | Gợi ý model hợp với bộ nhớ máy (Ollama: **bộ ba** trả lời / lập chỉ mục / OCR, tải bằng `ollama pull`; LM Studio: `lms get`) |
 | 5. Hoàn tất | Tạo lối tắt "AI Bench Spark" ngoài Desktop, mở ứng dụng |
 
 Chạy lại lệnh trên để cập nhật bản mới (kết quả, tài liệu, chỉ mục và lịch sử chat được giữ nguyên).
 Chạy lại riêng phần kiểm tra máy và tải model: `uv run python -m aibench setup` (thêm `--lang en` để dùng tiếng Anh).
-Danh sách model gợi ý: `aibench/catalog.json`. Driver NVIDIA cho Windows on ARM cần tự cài tại https://www.nvidia.com/drivers.
+Chọn sẵn runtime: thêm `--runtime ollama` / `--runtime lmstudio` vào lệnh setup, hoặc đặt `$env:AIBENCH_RUNTIME` trước khi cài.
+Danh sách model gợi ý: `aibench/catalog_ollama.json` (Ollama) và `aibench/catalog.json` (LM Studio). Driver NVIDIA cho Windows on ARM cần tự cài tại https://www.nvidia.com/drivers.
 
 **Windows on ARM – cần biết:**
 - Mọi thư viện Python đều có bản ARM64 gốc (numpy, lxml, pillow, pypdfium2, pydantic…), trừ RapidOCR (thiếu `pyclipper`)
   nên bản này dùng **Windows OCR** thay thế. Windows OCR đọc theo ngôn ngữ đã cài trong Windows; thiếu gói tiếng Việt thì
   đọc mất dấu, app vẫn so khớp được vì so khớp bỏ dấu.
-- **GPU:** Ollama phải hỗ trợ GPU NVIDIA trên Windows ARM64 thì model mới chạy bằng GPU. Thanh trạng thái hiện rõ
-  "⚡ Chạy bằng GPU" hay "🐢 Chạy bằng CPU" (lấy từ `/api/ps` của Ollama), nên biết ngay sau lần chạy đầu tiên.
+- **GPU:** runtime (Ollama hoặc LM Studio) phải hỗ trợ GPU NVIDIA trên Windows ARM64 thì model mới chạy bằng GPU. Thanh
+  trạng thái hiện rõ "⚡ Chạy bằng GPU" hay "🐢 Chạy bằng CPU", nên biết ngay sau lần chạy đầu tiên. Nếu LM Studio báo chạy
+  bằng CPU, hãy chuyển sang Ollama.
 - **Bộ nhớ chung:** `nvidia-smi` trên GPU tích hợp không báo VRAM riêng; app lấy RAM hệ thống làm bộ nhớ GPU và chỉ tính
   ~75% cho model (phần còn lại cho Windows và ứng dụng khác).
 
@@ -58,12 +62,19 @@ uv run python -m aibench run gpu_benchmark -p model=gpt-oss:20b -p runs=3
 uv run python -m aibench run vision_benchmark -p model=gemma3:12b
 ```
 
-Nếu Ollama chưa chạy: bấm nút "Khởi động Ollama" trên giao diện, hoặc mở ứng dụng Ollama.
-Tải model: `ollama pull <tên>` (danh sách tại https://ollama.com/library).
+Nếu server chưa chạy: bấm nút "Khởi động server" trên giao diện, hoặc mở ứng dụng Ollama / chạy `lms server start`.
+Tải model: `ollama pull <tên>` (danh sách tại https://ollama.com/library), hoặc trong LM Studio.
+
+### Chọn runtime: Ollama hay LM Studio
+
+Ô chọn runtime nằm trên thanh trạng thái. Đổi runtime thì model đang nạp của runtime cũ được gỡ khỏi bộ nhớ; danh sách
+model, thư mục model và hướng dẫn trên giao diện đổi theo. Chatbot: tên model embedding mỗi runtime khác nhau, nên sau khi
+đổi hãy chọn model embedding của runtime mới rồi bấm "Cập nhật chỉ mục". Mỗi kết quả benchmark ghi runtime đã dùng (Lịch sử,
+bảng so sánh). Biến môi trường `AIBENCH_RUNTIME=ollama|lmstudio` ghi đè lựa chọn.
 
 Kết quả mỗi lần chạy lưu thành file JSON trong `results/` và hiện ở mục Lịch sử.
 
-**Ngữ cảnh khi đo:** benchmark nạp model với ngữ cảnh 8.192 token (`num_ctx`) để các lần đo so sánh được với nhau.
+**Ngữ cảnh khi đo (Ollama):** benchmark nạp model với ngữ cảnh 8.192 token (`num_ctx`) để các lần đo so sánh được với nhau.
 Bài "Song song ×N" chỉ chạy song song thật khi Ollama cho phép nhiều yêu cầu cùng lúc (biến môi trường `OLLAMA_NUM_PARALLEL`);
 nếu không, các yêu cầu xếp hàng và tổng tốc độ không cao hơn chạy đơn.
 
@@ -256,7 +267,9 @@ Lưu ý:
 ```
 aibench/
   core.py              Module, Param, Context, tự nạp module, chạy và lưu kết quả
+  runtime.py           Chọn runtime (Ollama / LM Studio), lưu ở runtime.json
   ollama.py            Gọi Ollama: hỏi đáp (stream, đo TTFT/tok/s), embedding, nạp/gỡ model, danh sách model
+  lmstudio.py          Gọi LM Studio, cùng các hàm với ollama.py (nạp/gỡ model qua lệnh lms)
   engine.py            Model đang chạy bằng GPU / tràn sang CPU / chỉ CPU (Ollama /api/ps); RAM của máy
   gpu.py               Lấy mẫu GPU bằng nvidia-smi (%, bộ nhớ, nhiệt độ, công suất); bộ nhớ chung → RAM
   rag.py               Đọc file, OCR, chỉ mục, tìm kiếm hai ngôn ngữ
@@ -270,7 +283,8 @@ Invoice_Ana/           Ảnh hóa đơn, file Excel mẫu, file kết quả
 results/               Kết quả đã lưu
 ```
 
-Cấu hình qua biến môi trường: `AIBENCH_OLLAMA_URL` (mặc định `http://127.0.0.1:11434`), `AIBENCH_GPU_INDEX` (mặc định `0`).
+Cấu hình qua biến môi trường: `AIBENCH_RUNTIME` (`ollama` / `lmstudio`), `AIBENCH_OLLAMA_URL` (mặc định `http://127.0.0.1:11434`),
+`AIBENCH_LM_URL` (mặc định `http://localhost:1234`), `AIBENCH_GPU_INDEX` (mặc định `0`).
 
 ## Thêm tính năng mới
 

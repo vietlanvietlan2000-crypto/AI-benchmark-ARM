@@ -10,14 +10,12 @@ import time
 from collections.abc import AsyncIterator, Callable
 from typing import Any
 
-import httpx
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response, StreamingResponse
 
 from . import pages, rag, websearch
-from .core import LM_URL
+from . import runtime as rt
 from .gpu import gpu_info
-from .ollama import KEEP_ALIVE, Ollama, can_think, ctx_of, set_ctx
 
 router = APIRouter(prefix="/api/chat")
 busy: Callable[[], Any] = lambda: None  # server.py gán: trả job benchmark đang chạy (nếu có)
@@ -26,9 +24,16 @@ _index: rag.Index | None = None
 
 CTX_WANT = 16384  # ngữ cảnh khi chatbot tự nạp model (đủ để đọc trọn tài liệu vài trang)
 EMBED_CTX = 4096  # ngữ cảnh của model embedding: mỗi đoạn tài liệu chỉ dài khoảng 1.200 ký tự
-# Ngữ cảnh của model OCR cho mỗi trang: ảnh (~2.200 token) + chữ đọc ra (tối đa OCR_MAX_TOKENS) + dự phòng.
-# Ollama cấp ngữ cảnh riêng cho từng yêu cầu chạy song song (OLLAMA_NUM_PARALLEL), nên không nhân số trang.
-OCR_CTX = 2200 + rag.OCR_MAX_TOKENS + 2048
+
+
+def ocr_ctx(lm: Any) -> int:
+    """Ngữ cảnh của model OCR: mỗi trang = ảnh (~2.200 token) + chữ đọc ra (tối đa OCR_MAX_TOKENS) + dự phòng.
+    LM Studio chia chung ngữ cảnh cho các trang chạy song song nên nhân theo số trang (~26.600); Ollama cấp riêng
+    cho từng yêu cầu nên chỉ cần cho 1 trang (~10.200)."""
+    per_page = 2200 + rag.OCR_MAX_TOKENS
+    return (rag.ocr_parallel() if lm.shared_ctx else 1) * per_page + 2048
+
+
 SYSTEM = (
     "Bạn là trợ lý tra cứu thân thiện, trả lời như một đồng nghiệp am hiểu tài liệu: tự nhiên, rõ ràng, đi thẳng vào ý chính. "
     "Thông tin thực tế (quy định, số liệu, thông số, quy trình…) chỉ lấy từ các NGUỒN THAM KHẢO được đánh số trong tin nhắn; "
@@ -117,19 +122,27 @@ async def build_index(body: dict[str, Any]) -> dict[str, Any]:
     indexing.update(running=True, stage="scan", done=0, total=0, file="", error=None, cancel=False)
 
     async def prepare_ocr(m: str) -> None:
-        """Gỡ mọi model khác để model OCR có đủ bộ nhớ, rồi nạp model OCR."""
-        lm = Ollama(LM_URL)
+        """Gỡ mọi model khác để model OCR có đủ VRAM, rồi nạp model OCR với ngữ cảnh đủ dùng."""
+        lm = rt.client()
         try:
-            if m not in {x["id"] for x in await lm.list_models()}:
-                raise RuntimeError(f"Ollama không có model {m}. Tải bằng: ollama pull {m}")
+            info = next((x for x in await lm.list_models() if x["id"] == m), None)
+            if info is None:
+                raise RuntimeError(lm.missing(m))
             await lm.unload_all(keep={m})
-            await lm.load(m, OCR_CTX)
+            want = min(ocr_ctx(lm), info.get("max_context_length") or ocr_ctx(lm))
+            if info.get("state") == "loaded" and lm.loaded_ctx(info) < want:
+                await lm.unload(m)  # đang nạp với ngữ cảnh nhỏ hơn mức cần: nạp lại
+                info["state"] = "not-loaded"
+            if info.get("state") != "loaded":
+                await lm.load(m, want)
+            else:
+                lm.use_ctx(m, lm.loaded_ctx(info))
         finally:
             await lm.close()
 
     async def prepare_embed(m: str) -> None:
-        if ocr_model and ocr_model != m:  # OCR xong thì gỡ model OCR để nhường bộ nhớ
-            lm = Ollama(LM_URL)
+        if ocr_model and ocr_model != m:  # OCR xong thì gỡ model OCR để nhường VRAM
+            lm = rt.client()
             try:
                 await lm.unload(ocr_model)
             finally:
@@ -172,79 +185,81 @@ async def open_doc(body: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _prepare_embed(model: str) -> None:
-    """Nạp model embedding với ngữ cảnh nhỏ (mỗi đoạn tài liệu chỉ ~1.200 ký tự): ngữ cảnh lớn tốn bộ nhớ vô ích
-    và không còn chỗ cho model trả lời."""
-    lm = Ollama(LM_URL)
+    """Nạp model embedding với ngữ cảnh nhỏ. Để runtime tự nạp thì nó dùng ngữ cảnh tối đa của model
+    (vd. 40.960 token với Qwen3 Embedding 8B), tốn hơn 10 GB VRAM và không còn chỗ cho model trả lời."""
+    lm = rt.client()
     try:
         info = next((m for m in await lm.list_models() if m["id"] == model), None)
         if info is None:
-            raise RuntimeError(f"Ollama không có model {model}. Tải bằng: ollama pull {model}")
-        set_ctx(model, min(EMBED_CTX, info.get("max_context_length") or EMBED_CTX))
-        if info.get("state") != "loaded":
-            try:
-                await lm.load(model)
-            except RuntimeError as e:
-                raise RuntimeError(f"Không nạp được model embedding {model}. Có thể bộ nhớ đã đầy: hãy bấm \"Gỡ các model đã nạp\" "
-                                   f"hoặc chọn model embedding nhỏ hơn. ({e})") from e
+            raise RuntimeError(lm.missing(model))
+        if info.get("state") == "loaded":
+            lm.use_ctx(model, lm.loaded_ctx(info))
+            return
+        try:
+            await lm.load(model, min(EMBED_CTX, info.get("max_context_length") or EMBED_CTX))
+        except RuntimeError as e:
+            raise RuntimeError(f"Không nạp được model embedding {model}. Có thể VRAM đã đầy: hãy bấm \"Gỡ các model đã nạp\" "
+                               f"hoặc chọn model embedding nhỏ hơn. ({e})") from e
     finally:
         await lm.close()
 
 
 CTX_STEPS = (65536, 32768, 16384, 8192)  # các mức ngữ cảnh thử, lớn trước
 ANSWER_MAX_TOKENS = 8192  # trần token (suy nghĩ + trả lời) khi trả lời từ tài liệu; chạm trần mà chưa trả lời thì hỏi lại không suy nghĩ
-KV_MB_PER_GB_PER_K = 6.0  # bộ nhớ ngữ cảnh ~6 MB cho mỗi 1.024 token trên mỗi GB model (đo trên Qwen3.8 27B: ~124 MB / 1K token)
-_ctx_checked: set[tuple[str, int]] = set()  # (model, ngữ cảnh đang dùng) đã xét tăng ngữ cảnh, khỏi tính lại mỗi câu hỏi
+_ctx_checked: set[tuple[str, int]] = set()  # (model, ngữ cảnh đang nạp) đã xét nạp lại, khỏi ước lượng mỗi câu hỏi
 
 
-def _need_gb(info: dict[str, Any], ctx: int) -> float:
-    """Bộ nhớ (GB) ước lượng để chạy model với ngữ cảnh ctx: file model +5% +0,3 GB + bộ nhớ ngữ cảnh.
-    Ollama không có lệnh ước lượng như LM Studio nên dùng công thức (lệch về phía an toàn)."""
-    size = (info.get("size_bytes") or 0) / 2**30
-    return size * 1.05 + 0.3 + size * KV_MB_PER_GB_PER_K * ctx / 1024 / 1024
-
-
-async def _best_ctx(info: dict[str, Any], held_gb: float = 0.0) -> int:
-    """Ngữ cảnh lớn nhất (trong CTX_STEPS) mà bộ nhớ còn trống chứa được. held_gb: bộ nhớ model này đang chiếm
-    (được trả lại khi nạp lại). Máy bộ nhớ chung (RTX Spark) chừa thêm 4 GB cho Windows và ứng dụng."""
+async def _best_ctx(lm: Any, info: dict[str, Any], held_gb: float = 0.0) -> int:
+    """Ngữ cảnh lớn nhất (trong CTX_STEPS) mà VRAM còn trống chứa được. held_gb: VRAM model này đang chiếm
+    (sẽ được trả lại khi nạp lại). Ngữ cảnh lớn để model suy nghĩ (Qwen, gpt-oss…) đọc nhiều tài liệu mà không
+    hết chỗ; máy VRAM nhỏ thì giữ mức nhỏ để không tràn sang RAM. Ước lượng: LM Studio dùng lms --estimate-only,
+    Ollama dùng công thức theo dung lượng model."""
     g = await asyncio.to_thread(gpu_info)
     total, used = g.get("vram_total_mb"), g.get("vram_used_mb")
     max_ctx = int(info.get("max_context_length") or CTX_WANT)
-    if not total or used is None or not info.get("size_bytes"):
+    if not total or used is None:
         return min(CTX_WANT, max_ctx)
+    # chừa 1,5 GB cho giao diện, model embedding…; máy bộ nhớ chung (RTX Spark) chừa thêm 4 GB cho Windows và ứng dụng
     free = (total - used) / 1024 + held_gb - (5.5 if g.get("unified") else 1.5)
+    known = False
     for c in CTX_STEPS:
-        if c <= max_ctx and _need_gb(info, c) <= free:
+        if c > max_ctx:
+            continue
+        est = await lm.estimate_gb(info["id"], c, info)
+        known = known or est is not None
+        if est is not None and est <= free:
             return c
-    return min(CTX_STEPS[-1], max_ctx)
+    # không ước lượng được (lms cũ không có --estimate-only…) thì giữ mức mặc định như trước
+    return min(CTX_STEPS[-1] if known else CTX_WANT, max_ctx)
 
 
 async def _prepare_model(model: str) -> int:
-    """Bảo đảm model chat đã nạp với ngữ cảnh đủ lớn theo bộ nhớ; trả về độ dài ngữ cảnh (token) đang dùng."""
-    lm = Ollama(LM_URL)
+    """Bảo đảm model chat đã nạp với ngữ cảnh đủ lớn theo VRAM; trả về độ dài ngữ cảnh (token) đang dùng."""
+    lm = rt.client()
     try:
         models = await lm.list_models()
         info = next((m for m in models if m["id"] == model), None)
         if info is None:
-            raise RuntimeError(f"Ollama không có model {model}. Tải bằng: ollama pull {model}")
+            raise RuntimeError(lm.missing(model))
         if info.get("state") != "loaded":
-            for m in models:  # gỡ model chat khác để nhường bộ nhớ, giữ lại model embedding
+            for m in models:  # gỡ model chat khác để nhường VRAM, giữ lại model embedding
                 if m.get("state") == "loaded" and m.get("type") != "embeddings":
                     await lm.unload(m["id"])
-            await lm.load(model, await _best_ctx(info))
+            await lm.load(model, await _best_ctx(lm, info))
         else:
-            # Đã nạp sẵn với ngữ cảnh nhỏ (vd. do benchmark nạp): nếu còn dư bộ nhớ thì nạp lại với ngữ cảnh lớn hơn.
-            cur = int(info.get("loaded_context_length") or ctx_of(model))
+            # Đã nạp sẵn (tự nạp hoặc người dùng nạp) với ngữ cảnh nhỏ: nếu VRAM còn dư thì nạp lại với ngữ cảnh lớn hơn.
+            cur = lm.loaded_ctx(info)
+            want = cur
             if cur < CTX_STEPS[0] and (model, cur) not in _ctx_checked:
                 _ctx_checked.add((model, cur))
-                want = await _best_ctx(info, _need_gb(info, cur))
-                if want > cur:
-                    await lm.unload(model)
-                    await lm.load(model, want)
-                else:
-                    set_ctx(model, cur)
+                want = await _best_ctx(lm, info, await lm.estimate_gb(model, cur, info) or 0.0)
+            if want > cur:
+                await lm.unload(model)
+                await lm.load(model, want)
             else:
-                set_ctx(model, cur)
-        return ctx_of(model)
+                lm.use_ctx(model, cur)
+        info = next((m for m in await lm.list_models() if m["id"] == model), info)
+        return lm.loaded_ctx(info)
     finally:
         await lm.close()
 
@@ -377,20 +392,18 @@ async def _route(model: str, history: list[dict[str, Any]], question: str, use_d
         return "chat", "", ""
     sources = " và ".join(x for x, on in (("tài liệu nội bộ", use_docs), ("internet", use_web)) if on)
     convo = "\n".join(f"{'Người dùng' if m['role'] == 'user' else 'Trợ lý'}: {m['content'][:600]}" for m in history[-4:])
-    payload = {"model": model, "stream": False, "format": "json", "keep_alive": KEEP_ALIVE,
-               "options": {"temperature": 0, "num_predict": 600, "num_ctx": ctx_of(model)},
-               "messages": [{"role": "system", "content": ROUTER.format(docs=_catalog() if use_docs else "", sources=sources)},
-                            {"role": "user", "content": (f"HỘI THOẠI TRƯỚC:\n{convo}\n\n" if convo else "") + f"TIN NHẮN CUỐI: {question}"}]}
-    if await can_think(model):
-        payload["think"] = False
+    messages = [{"role": "system", "content": ROUTER.format(docs=_catalog() if use_docs else "", sources=sources)},
+                {"role": "user", "content": (f"HỘI THOẠI TRƯỚC:\n{convo}\n\n" if convo else "") + f"TIN NHẮN CUỐI: {question}"}]
+    lm = rt.client()
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(120, connect=5)) as http:
-            r = await http.post(f"{LM_URL}/api/chat", json=payload)
-        text = (r.json().get("message") or {}).get("content") or ""
+        text, _ = await lm.complete(model, messages, max_tokens=600, temperature=0, think=False,
+                                    fmt="json" if lm.name == "Ollama" else None, timeout=120)
         m = re.search(r"\{.*\}", text, re.S)
         obj = json.loads(m.group()) if m else {}
     except Exception:  # noqa: BLE001
         return "search", "", ""
+    finally:
+        await lm.close()
     if str(obj.get("action", "")).lower() == "chat":
         return "chat", "", ""
     return "search", str(obj.get("query") or "").strip(), str(obj.get("query_en") or "").strip()
@@ -432,7 +445,14 @@ async def ask(body: dict[str, Any]) -> StreamingResponse:
                 if not ix.chunks:
                     raise RuntimeError("Chưa có chỉ mục tài liệu. Hãy bấm \"Cập nhật chỉ mục\" trước.")
                 yield ev(type="status", text="Đang tìm tài liệu liên quan…")
-                await _prepare_embed(ix.model)
+                try:
+                    await _prepare_embed(ix.model)
+                except RuntimeError as e:
+                    if "không có model" not in str(e):
+                        raise
+                    raise RuntimeError(f"Chỉ mục tài liệu được lập bằng model embedding {ix.model}, nhưng {rt.name()} không có model này "
+                                       "(có thể chỉ mục được lập khi dùng runtime khác). Hãy chọn một model embedding đang có "
+                                       "rồi bấm \"Cập nhật chỉ mục\".") from e
                 # câu tìm kiếm đã được viết lại cho đủ ý; không có thì ghép câu trước để hiểu câu hỏi nối tiếp
                 doc_queries = [f"{query}\n{question}" if query else f"{prev}\n{question}".strip(), query_en]
                 found = await rag.retrieve(ix, doc_queries, budget * 6 // 10 if web_on else budget)
@@ -463,42 +483,30 @@ async def ask(body: dict[str, Any]) -> StreamingResponse:
                 return content, SYSTEM + (f" Hôm nay là ngày {time.strftime('%d/%m/%Y')}." if use_web else "")
 
             t0, tokens, think_off = time.perf_counter(), 0, False
-            thinker = await can_think(model)  # chỉ gửi "think" cho model có chế độ suy nghĩ (model khác Ollama báo lỗi)
             for attempt in range(2):
                 for n, x in enumerate(passages, 1):
                     x["n"] = n
                 yield ev(type="sources", ctx=ctx, sources=[{k: v for k, v in x.items() if k != "text" or x["kind"] == "web"} for x in passages])
                 content, system = build(passages)
-                options = {"temperature": 0.6 if chatting else 0.2, "num_ctx": ctx, "num_predict": -1}
-                payload: dict[str, Any] = {"model": model, "stream": True, "keep_alive": KEEP_ALIVE, "options": options,
-                                           "messages": [{"role": "system", "content": system + FORMAT}, *history,
-                                                        {"role": "user", "content": content}]}
-                if (chatting or think_off) and thinker:  # trò chuyện / lần hỏi lại: không cho model suy nghĩ lâu, trả lời ngay
-                    payload["think"] = False
-                elif docs_on or web_on:  # giới hạn suy nghĩ + trả lời (~1 phút): model không bị kẹt suy nghĩ cả chục nghìn token
-                    options["num_predict"] = ANSWER_MAX_TOKENS
+                messages = [{"role": "system", "content": system + FORMAT}, *history, {"role": "user", "content": content}]
+                quick = chatting or think_off  # trò chuyện / lần hỏi lại: không cho model suy nghĩ lâu, trả lời ngay
+                # Trả lời từ nguồn: giới hạn suy nghĩ + trả lời (~1 phút) để model không bị kẹt suy nghĩ cả chục nghìn token.
+                max_tokens = ANSWER_MAX_TOKENS if not quick and (docs_on or web_on) else -1
                 thinking, wrote, finish, used_ctx = False, False, None, 0
-                async with httpx.AsyncClient(timeout=httpx.Timeout(900, connect=5)) as http, \
-                        http.stream("POST", f"{LM_URL}/api/chat", json=payload) as r:
-                    if r.status_code != 200:
-                        raise RuntimeError(f"Ollama trả lỗi {r.status_code}: {(await r.aread()).decode('utf-8', 'replace')[:300]}")
-                    async for line in r.aiter_lines():
-                        if not line.strip():
-                            continue
-                        obj = json.loads(line)
-                        if obj.get("error"):
-                            raise RuntimeError(f"Ollama báo lỗi: {obj['error']}")
-                        msg = obj.get("message") or {}
-                        if msg.get("content"):
+                lm = rt.client()
+                try:
+                    async for e in lm.stream(model, messages, max_tokens=max_tokens, temperature=0.6 if chatting else 0.2,
+                                             think=False if quick else None):
+                        if e.get("text"):
                             wrote = True
-                            yield ev(type="text", text=msg["content"])
-                        elif msg.get("thinking") and not thinking:
+                            yield ev(type="text", text=e["text"])
+                        elif e.get("think") and not thinking:
                             thinking = True
                             yield ev(type="status", text="Model đang suy nghĩ…")
-                        if obj.get("done"):
-                            finish = obj.get("done_reason") or "stop"
-                            tokens = obj.get("eval_count") or 0
-                            used_ctx = (obj.get("prompt_eval_count") or 0) + tokens
+                        elif e.get("done"):
+                            finish, tokens, used_ctx = e["finish"], e["tokens"], e["used_ctx"]
+                finally:
+                    await lm.close()
                 if wrote:
                     break
                 # Model không viết chữ nào: suy nghĩ chạm giới hạn token, hết ngữ cảnh, hoặc suy nghĩ xong mà không trả lời

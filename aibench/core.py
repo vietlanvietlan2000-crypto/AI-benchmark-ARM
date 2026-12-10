@@ -18,19 +18,19 @@ from typing import Any, Callable
 
 from .engine import detect
 from .gpu import GpuMonitor, gpu_info
-from .ollama import OLLAMA_URL, Ollama
+from . import runtime as rt
+
+GPU_INDEX = int(os.environ.get("AIBENCH_GPU_INDEX", "0"))
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
-LM_URL = OLLAMA_URL  # địa chỉ server Ollama (đổi bằng biến môi trường AIBENCH_OLLAMA_URL)
-GPU_INDEX = int(os.environ.get("AIBENCH_GPU_INDEX", "0"))
 
 
 @dataclass
 class Param:
     """Một tham số của module. Giao diện web tự vẽ form từ danh sách này.
 
-    type: "model" (chọn model Ollama) | "int" | "bool" | "text" | "textarea" | "select"
+    type: "model" (chọn model của runtime đang dùng: LM Studio hoặc Ollama) | "int" | "bool" | "text" | "textarea" | "select"
     """
 
     key: str
@@ -50,7 +50,7 @@ class Param:
 class Context:
     """Những thứ module được dùng khi chạy."""
 
-    lm: Ollama
+    lm: Any  # LMStudio hoặc Ollama (runtime.client())
     gpu: GpuMonitor
     log: Callable[[str], None]
     progress: Callable[[float], None]  # 0.0 → 1.0
@@ -118,7 +118,7 @@ async def ensure_loaded(ctx: Context, model: str, unload_others: bool = True) ->
     """Đảm bảo model đã nạp. Trả về (thông tin model, thời gian nạp tính bằng giây hoặc None nếu đã nạp sẵn)."""
     info = next((m for m in await ctx.lm.list_models() if m.get("id") == model), None)
     if info is None:
-        raise RuntimeError(f"Ollama không có model '{model}'. Tải bằng: ollama pull {model}")
+        raise RuntimeError(ctx.lm.missing(model))
     if info.get("state") == "loaded":
         ctx.log(f"Model {model} đã nạp sẵn (bỏ qua đo thời gian nạp)")
         return info, None
@@ -164,7 +164,7 @@ async def run_module(
         raise ValueError(f"Không có module '{module_id}'")
     params = mod.coerce(raw_params)
 
-    lm = Ollama(LM_URL)
+    lm = rt.client()
     gpu = GpuMonitor(GPU_INDEX)
     started = datetime.now()
     t0 = time.perf_counter()
@@ -179,7 +179,7 @@ async def run_module(
             )
             result.setdefault("raw", {})["gpu_whole_run"] = total
         # Ghi lại model đã chạy bằng GPU hay CPU (hỏi khi model còn đang nạp).
-        engine = await detect()
+        engine = await asyncio.to_thread(detect)
         # Ghi lại tham số nén (vd. Q4_K_M, MXFP4) để về sau vẫn biết lần chạy này dùng bản nào.
         model_info: dict[str, Any] = {}
         try:
@@ -198,6 +198,7 @@ async def run_module(
         "params": params,
         "started_at": started.isoformat(timespec="seconds"),
         "duration_s": round(time.perf_counter() - t0, 1),
+        "runtime": rt.name(),  # LM Studio hay Ollama: cùng model, cùng GPU nhưng tốc độ có thể khác
         "gpu": gpu_info(GPU_INDEX),
         "engine": engine,
         "model_info": model_info,
@@ -229,6 +230,7 @@ def list_results() -> list[dict[str, Any]]:
                 "started_at": r.get("started_at"),
                 "duration_s": r.get("duration_s"),
                 "gpu": (r.get("gpu") or {}).get("name"),
+                "runtime": r.get("runtime") or "LM Studio",  # kết quả cũ (trước khi có Ollama) đều chạy bằng LM Studio
                 "summary": (r.get("result") or {}).get("summary", [])[:5],
             }
         )

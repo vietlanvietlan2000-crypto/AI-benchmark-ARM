@@ -1,4 +1,4 @@
-"""Benchmark hiệu năng GPU khi chạy LLM qua Ollama.
+"""Benchmark hiệu năng GPU khi chạy LLM qua LM Studio hoặc Ollama.
 
 4 kịch bản:
   1. Sinh ngắn      - prompt ngắn, đo tốc độ sinh và độ trễ token đầu (TTFT)
@@ -18,7 +18,7 @@ import uuid
 from typing import Any
 
 from ..core import Context, Module, Param, ensure_loaded
-from ..ollama import GenStats
+from ..lmstudio import GenStats
 
 _SHORT = "Hãy viết một bài luận thật dài và chi tiết về lịch sử phát triển của máy tính, từ bàn tính đến trí tuệ nhân tạo."
 _LONG_GEN = "Hãy viết một câu chuyện khoa học viễn tưởng thật dài, nhiều chương, kể về một con tàu thám hiểm sao Hỏa. Viết liên tục, không dừng lại."
@@ -34,7 +34,7 @@ _FILLER = [
 
 
 def _long_prompt(run: int, target_chars: int = 9000) -> str:
-    # Mã ngẫu nhiên ở đầu để Ollama không dùng lại cache prompt của lần chạy trước.
+    # Mã ngẫu nhiên ở đầu để runtime không dùng lại cache prompt của lần chạy trước.
     parts = [f"Mã phiên: {uuid.uuid4().hex}-{run}. Dưới đây là một tài liệu kỹ thuật.\n"]
     i = 0
     while sum(len(p) for p in parts) < target_chars:
@@ -62,7 +62,7 @@ class GpuBenchmark(Module):
     description = "Đo tốc độ sinh token, độ trễ, tốc độ đọc prompt, thông lượng song song, VRAM, nhiệt độ và công suất của GPU."
     category = "benchmark"
     params = [
-        Param("model", "Model", "model", help="Model LLM trong Ollama dùng để đo"),
+        Param("model", "Model", "model", help="Model LLM dùng để đo"),
         Param("runs", "Số lần lặp mỗi kịch bản", "int", 3, "Lấy trung vị để giảm nhiễu", min=1, max=10),
         Param("max_tokens", "Số token sinh (kịch bản ngắn)", "int", 256, "Kịch bản sinh dài dùng gấp 3 lần", min=32, max=2048),
         Param("concurrency", "Số yêu cầu song song", "int", 4, "Đặt 1 để bỏ qua kịch bản song song", min=1, max=16),

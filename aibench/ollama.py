@@ -16,7 +16,7 @@ import os
 import shutil
 import subprocess
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -113,12 +113,19 @@ def _to_native(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 class Ollama:
+    name = "Ollama"
+    shared_ctx = False  # Ollama cấp ngữ cảnh riêng cho từng yêu cầu chạy song song (OLLAMA_NUM_PARALLEL)
+
     def __init__(self, base_url: str = OLLAMA_URL):
         self.base_url = base_url.rstrip("/")
         self._http = httpx.AsyncClient(timeout=httpx.Timeout(900, connect=5))
 
     async def close(self) -> None:
         await self._http.aclose()
+
+    @staticmethod
+    def missing(model: str) -> str:
+        return f"Ollama không có model {model}. Tải bằng: ollama pull {model}"
 
     # ---- điều khiển Ollama ----------------------------------------------------
     async def is_up(self) -> bool:
@@ -194,6 +201,76 @@ class Ollama:
             r = await self._http.post(f"{self.base_url}/api/show", json={"model": model}, timeout=30)
             _show_cache[key] = r.json() if r.status_code == 200 else {}
         return _show_cache[key]
+
+    @staticmethod
+    def loaded_ctx(info: dict[str, Any]) -> int:
+        return int(info.get("loaded_context_length") or ctx_of(info["id"]))
+
+    @staticmethod
+    def use_ctx(model: str, ctx: int) -> None:
+        """Gửi đúng ngữ cảnh này cho model ở các yêu cầu sau (Ollama nạp lại model nếu num_ctx khác lúc nạp)."""
+        set_ctx(model, ctx)
+
+    async def estimate_gb(self, model: str, ctx: int, info: dict[str, Any] | None = None) -> float | None:
+        """Bộ nhớ (GiB) ước lượng để chạy model với ngữ cảnh ctx: file model +5% +0,3 GB + bộ nhớ ngữ cảnh
+        (~6 MB cho mỗi 1.024 token trên mỗi GB model). Ollama không có lệnh ước lượng nên dùng công thức, lệch về phía an toàn."""
+        if info is None:
+            info = next((m for m in await self.list_models() if m["id"] == model), {})
+        size = (info.get("size_bytes") or 0) / 2**30
+        return size * 1.05 + 0.3 + size * 6.0 * ctx / 1024 / 1024 if size else None
+
+    async def _think_opt(self, model: str, think: bool | None) -> dict[str, Any]:
+        """Chỉ gửi "think" cho model có chế độ suy nghĩ (model khác Ollama báo lỗi)."""
+        if think is None or "thinking" not in ((await self.show(model)).get("capabilities") or []):
+            return {}
+        return {"think": think}
+
+    async def stream(self, model: str, messages: list[dict[str, Any]], max_tokens: int = -1, temperature: float = 0.2,
+                     think: bool | None = None) -> AsyncIterator[dict[str, Any]]:
+        """Hỏi model dạng stream. Trả từng sự kiện: {"text": ...} | {"think": ...} |
+        {"done": True, "finish": ..., "tokens": số token sinh, "used_ctx": tổng token prompt + sinh}."""
+        payload = {"model": model, "stream": True, "keep_alive": KEEP_ALIVE, "messages": _to_native(messages),
+                   "options": {"temperature": temperature, "num_ctx": ctx_of(model),
+                               "num_predict": max_tokens if max_tokens and max_tokens > 0 else -1},
+                   **await self._think_opt(model, think)}
+        async with self._http.stream("POST", f"{self.base_url}/api/chat", json=payload) as r:
+            if r.status_code != 200:
+                raise RuntimeError(f"Ollama trả lỗi {r.status_code}: {(await r.aread()).decode('utf-8', 'replace')[:300]}")
+            async for line in r.aiter_lines():
+                if not line.strip():
+                    continue
+                obj = json.loads(line)
+                if obj.get("error"):
+                    raise RuntimeError(f"Ollama báo lỗi: {obj['error']}")
+                msg = obj.get("message") or {}
+                if msg.get("content"):
+                    yield {"text": msg["content"]}
+                elif msg.get("thinking"):
+                    yield {"think": msg["thinking"]}
+                if obj.get("done"):
+                    tokens = obj.get("eval_count") or 0
+                    yield {"done": True, "finish": obj.get("done_reason") or "stop", "tokens": tokens,
+                           "used_ctx": (obj.get("prompt_eval_count") or 0) + tokens}
+                    return
+
+    async def complete(self, model: str, messages: list[dict[str, Any]], max_tokens: int = 600, temperature: float = 0.0,
+                       think: bool | None = False, fmt: str | None = None, timeout: float = 900) -> tuple[str, str | None]:
+        """Hỏi model, đợi trả lời trọn vẹn. Trả (chữ, lý do dừng: "stop" | "length" | ...).
+        Model chỉ suy nghĩ mà không viết chữ (bản thinking bỏ qua think=false) thì chữ trả về rỗng, phần suy nghĩ
+        nằm trong self.last_thinking."""
+        payload = {"model": model, "stream": False, "keep_alive": KEEP_ALIVE, "messages": _to_native(messages),
+                   "options": {"temperature": temperature, "num_ctx": ctx_of(model),
+                               "num_predict": max_tokens if max_tokens and max_tokens > 0 else -1},
+                   **await self._think_opt(model, think)}
+        if fmt == "json":
+            payload["format"] = "json"
+        r = await self._http.post(f"{self.base_url}/api/chat", json=payload, timeout=httpx.Timeout(timeout, connect=5))
+        if r.status_code != 200:
+            raise RuntimeError(f"Ollama trả lỗi {r.status_code}: {r.text[:300]}")
+        data = r.json()
+        msg = data.get("message") or {}
+        self.last_thinking = msg.get("thinking") or ""
+        return msg.get("content") or "", data.get("done_reason")
 
     async def _is_embedding(self, model: str) -> bool:
         return "embedding" in ((await self.show(model)).get("capabilities") or [])
