@@ -357,6 +357,47 @@
   .tree .f .redo:hover:not(:disabled) { color: var(--accent); }
   .tree .f .redo:disabled { cursor: default; opacity: .35; }
   .tree .ok { color: var(--ok); } .tree .new { color: var(--warn); } .tree .bad { color: var(--bad); }
+  /* ----- Model cloud + Dịch tin ----- */
+  .srcrow { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .srcrow .cloudcfg { padding: 6px 10px; font-size: 12px; }
+  #llmCloud { position: fixed; inset: 0; z-index: 21; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #llmCloud[hidden] { display: none; }
+  #llmCloud .box { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); width: min(620px, 100%); max-height: 100%; display: flex; flex-direction: column; }
+  #llmCloud .vh { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  #llmCloud .vh b { flex: 1; }
+  #llmCloud .lcbody { overflow: auto; padding: 14px 18px; }
+  #llmCloud .lcbody input, #llmCloud .lcbody select { width: 100%; box-sizing: border-box; }
+  #llmCloud .row { align-items: center; gap: 10px; } #llmCloud .row button { flex: 0 0 auto; }
+  .lcp { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; background: var(--field); font-size: 13px; }
+  .lcp .n { flex: 1; min-width: 0; } .lcp .n div { font-size: 12px; color: var(--muted); word-break: break-all; }
+  .lcp button { padding: 4px 9px; font-size: 12px; }
+  #lcMsg.err, .help.err { color: var(--bad); }
+  #trView { position: relative; z-index: 1; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; padding: 16px 24px; max-width: 1500px; margin: 0 auto; }
+  #trView[hidden] { display: none; }
+  @media (max-width: 900px) { #trView { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+  .trurl { display: flex; gap: 8px; } .trurl input { flex: 1; margin: 0; }
+  .pastebox { min-height: 90px; max-height: 200px; overflow: auto; padding: 8px; border: 1px dashed var(--line); border-radius: 8px; background: var(--field); font-size: 12px; margin: 8px 0; }
+  .pastebox:empty::before { content: attr(data-ph); color: var(--muted); }
+  .pastebox img { max-width: 80px; max-height: 60px; }
+  details.trpaste { margin-top: 12px; font-size: 13px; } details.trpaste summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .trbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .trbar .sp { flex: 1; }
+  .tri { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .tri:hover, .tri.on { background: var(--soft); }
+  .tri .n { flex: 1; min-width: 0; } .tri .n div { font-size: 11.5px; color: var(--muted); }
+  .tri button { border: 0; background: none; color: var(--muted); padding: 0 4px; cursor: pointer; box-shadow: none; }
+  .tri button:hover { color: var(--bad); }
+  #trDoc { max-width: 860px; margin: 0 auto; line-height: 1.65; font-size: 15.5px; }
+  #trDoc h1 { font-size: 26px; line-height: 1.3; margin: 8px 0 14px; }
+  #trDoc h2 { font-size: 19px; margin: 20px 0 8px; }
+  #trDoc figure { margin: 16px 0; text-align: center; } #trDoc figure img { max-width: 100%; height: auto; border-radius: 6px; cursor: zoom-in; }
+  #trDoc .cap { font-size: 13px; color: var(--muted); text-align: center; font-style: italic; }
+  #trDoc blockquote { border-left: 4px solid var(--accent); margin: 12px 0; padding: 4px 14px; color: var(--muted); }
+  #trDoc .pending { opacity: .55; }
+  #trDoc .orig { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 10px; margin-top: -6px; }
+  #trDoc .trsrc { font-size: 12.5px; color: var(--muted); }
+  #trDoc .tblwrap { overflow-x: auto; } #trDoc table { border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
+  #trDoc td { border: 1px solid var(--line); padding: 4px 8px; }
   h3 { font-size: 13px; margin: 18px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 </style>
 </head>
@@ -367,7 +408,7 @@
     <img id="logo" src="/logo-mark.png" alt="Tech by Lân" data-full="/logo.png">
     <div><div class="name">Tech by Lân</div><div class="sub"><b>AI Bench Spark</b> · <span data-i18n="tagline"></span></div></div>
   </div>
-  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button></div>
+  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button></div>
   <span class="pill"><span class="dot" id="lmDot"></span><select id="rtSel" class="rtsel" data-i18n-title="rtTip"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select><span id="lmText">…</span>
     <button id="lmStart" hidden data-i18n="lmStartBtn"></button></span>
   <span class="pill" id="gpuText">GPU…</span>
@@ -444,8 +485,11 @@
     <div class="card">
       <h2 data-i18n="chatSetup"></h2>
       <details class="sugg" id="chatSugg" hidden></details>
+      <div class="srcrow"><div class="seg" role="group" id="chatSrc"><button data-src="local" data-i18n="srcLocal"></button><button data-src="cloud" data-i18n="srcCloud"></button></div>
+        <button class="cloudcfg" data-i18n="cloudCfg"></button></div>
       <label for="chatModel" style="margin-top:0" data-i18n="chatModel"></label>
       <select id="chatModel"></select>
+      <div class="help" id="chatCloudNote" style="margin-top:6px" hidden></div>
       <div class="help" id="loadedInfo" style="margin-top:6px"></div>
       <button id="unloadBtn" style="margin-top:6px;width:100%" data-i18n="unloadBtn"></button>
       <label class="check"><input type="checkbox" id="chatDocs" checked> <span data-i18n="chatUseDocs"></span></label>
@@ -487,6 +531,48 @@
     </div>
   </div>
 </section>
+<section id="trView" hidden>
+  <div>
+    <div class="card">
+      <h2 data-i18n="trTitle"></h2>
+      <div class="trurl"><input id="trUrl" data-i18n-ph="trUrlPh"><button class="primary" id="trGo" data-i18n="trGo"></button></div>
+      <div class="help" id="trMsg" style="margin-top:6px"></div>
+      <details class="trpaste" id="trPasteBox"><summary data-i18n="trPasteT"></summary>
+        <div class="help" data-i18n="trPasteHelp"></div>
+        <div class="pastebox" id="trPaste" contenteditable="true"></div>
+        <div class="row"><button class="primary" id="trPasteGo" data-i18n="trPasteGo"></button>
+          <button id="trFileBtn" data-i18n="trFile"></button><input type="file" id="trFile" accept=".html,.htm" hidden></div>
+      </details>
+      <div class="srcrow" style="margin-top:14px"><div class="seg" role="group" id="trSrc"><button data-src="local" data-i18n="srcLocal"></button><button data-src="cloud" data-i18n="srcCloud"></button></div>
+        <button class="cloudcfg" data-i18n="cloudCfg"></button></div>
+      <label for="trModel" style="margin-top:0" data-i18n="trModel"></label>
+      <select id="trModel"></select>
+      <div class="help" data-i18n="trModelHelp" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><h2 data-i18n="trHist"></h2><div id="trList"></div></div>
+  </div>
+  <div class="card">
+    <div class="trbar"><button class="primary" id="trRun"></button><button id="trStop" hidden data-i18n="trStop"></button>
+      <span class="sp"></span><button id="trBi"></button><button id="trExport" data-i18n="trExport"></button><button id="trDel" data-i18n="trDel"></button></div>
+    <div class="bar" id="trBarWrap" hidden><div id="trBar"></div></div>
+    <div class="help" id="trStatus" style="margin:6px 0 10px"></div>
+    <article id="trDoc"></article>
+  </div>
+</section>
+<div id="llmCloud" hidden><div class="box">
+  <div class="vh"><b data-i18n="lcTitle"></b><button id="lcClose">✕</button></div>
+  <div class="lcbody">
+    <div id="lcList"></div>
+    <h3 data-i18n="lcAdd"></h3>
+    <label for="lcPreset" style="margin-top:0" data-i18n="lcProvider"></label><select id="lcPreset"></select>
+    <div class="help" id="lcKeyLink" style="margin-top:4px"></div>
+    <div id="lcCustom"><label for="lcName" data-i18n="lcName"></label><input id="lcName">
+      <label for="lcUrl" data-i18n="lcUrl"></label><input id="lcUrl" placeholder="https://…/v1"></div>
+    <label for="lcKey" data-i18n="lcKey"></label><input id="lcKey" type="password" autocomplete="off" data-i18n-ph="lcKeyPh">
+    <div class="row"><button class="primary" id="lcSave" data-i18n="lcSave"></button><span id="lcMsg" class="muted"></span></div>
+    <p class="help" data-i18n="lcNote"></p>
+  </div>
+</div></div>
 <div id="zoom"><img alt=""></div>
 <div id="viewer" hidden><div class="box">
   <div class="vh"><b id="viewerTitle"></b>
@@ -571,6 +657,23 @@ const T = {
     pgNoBox: "Model OCR đã dùng không trả về vị trí chữ nên không tô được trên ảnh. Xem tab 📝 Văn bản.",
     pgOcrNote: "Trang scan: vị trí tô vàng ước lượng theo khối chữ mà model OCR nhận ra.",
     pgMarks: n => `${n} chỗ được tô vàng`,
+    viewTr: "Dịch tin", srcLocal: "💻 Trên máy", srcCloud: "☁ Cloud", cloudCfg: "⚙ Model cloud",
+    chatCloudNote: "Câu hỏi và các đoạn tài liệu liên quan được gửi tới dịch vụ cloud để trả lời; việc tìm tài liệu vẫn chạy trên máy.",
+    lcTitle: "Model AI trên cloud", lcAdd: "Thêm / cập nhật dịch vụ", lcProvider: "Dịch vụ", lcKey: "Khóa API",
+    lcKeyPh: "Dán khóa API (bỏ trống để giữ khóa đã lưu)", lcKeyGet: "Lấy khóa API tại", lcName: "Tên hiển thị", lcUrl: "Địa chỉ API (chuẩn OpenAI, thường kết thúc bằng /v1)",
+    lcSave: "Lưu và kiểm tra", lcSaving: "Đang kiểm tra khóa…", lcSaved: n => `✓ Đã kết nối, có ${n} model.`, lcDel: "Xóa", lcDelAsk: n => `Xóa dịch vụ ${n} và khóa API đã lưu?`,
+    lcNone: "(chưa có dịch vụ cloud – bấm ⚙ Model cloud)", lcModels: (n, k) => `${n} model · khóa ${k}`,
+    lcNote: "Khóa API chỉ lưu trên máy này (file llm_cloud.json), không đưa lên GitHub. Gọi model cloud tính phí theo bảng giá của từng dịch vụ.",
+    trTitle: "Dịch bài báo", trUrlPh: "Dán link bài báo, vd. https://www.techpowerup.com/…", trGo: "Lấy bài",
+    trPasteT: "Trang chặn tải tự động? Dán nội dung bài", trPasteHelp: "Mở bài trên trình duyệt, bấm Ctrl+A rồi Ctrl+C, bấm vào ô dưới và Ctrl+V. Hoặc lưu trang bằng Ctrl+S (kiểu \"Trang web, chỉ HTML\") rồi chọn file. Nên dán cả link ở trên để ảnh tải đúng.",
+    trPasteGo: "Dùng nội dung đã dán", trFile: "Chọn file .html", trModel: "Model dịch",
+    trModelHelp: "Model càng lớn dịch càng mượt. Model trên máy nên từ 12B trở lên; model cloud dịch nhanh và tốt nhất.",
+    trHist: "Bài đã dịch", trEmpty: "Chưa có bài nào.", trNone: "Dán link một bài báo bên trái để bắt đầu.",
+    trFetching: "Đang tải bài và hình ảnh…", trBlockedHint: "Hãy dán nội dung bài theo hướng dẫn bên dưới.",
+    trRun: "Dịch", trRunMore: "Dịch tiếp", trRedo: "Dịch lại", trStop: "Dừng", trBiOn: "Ẩn bản gốc", trBiOff: "Song ngữ",
+    trExport: "Lưu HTML", trDel: "Xóa", trDelAsk: n => `Xóa bài "${n}" cùng ảnh đã tải?`, trNoModel: "Hãy chọn model dịch.",
+    trDone: (m, s) => `✓ Đã dịch xong bằng ${m}${s ? ` trong ${s} giây` : ""}.`, trPartial: (a, b) => `Đã dịch ${a}/${b} đoạn. Bấm Dịch tiếp để dịch phần còn lại.`,
+    trReady: (n, k) => `${n} đoạn văn, ${k} hình ảnh. Chọn model rồi bấm Dịch.`, trProg: (a, b) => `${a}/${b} đoạn`,
     chatSetup: "Chatbot", chatModel: "Model trả lời", chatUseDocs: "Tra cứu tài liệu trước khi trả lời",
     chatUseDocsHelp: "Bật: AI chỉ trả lời theo tài liệu trong thư mục bên dưới. Tắt: chat tự do với model.",
     sgOk: "  ✓ vừa máy", sgTight: "  △ vừa sát VRAM", sgNo: "  ✗ quá lớn với máy này",
@@ -729,6 +832,23 @@ const T = {
     pgNoBox: "The OCR model used does not return text positions, so nothing can be highlighted on the image. See the 📝 Text tab.",
     pgOcrNote: "Scanned page: highlight positions are estimated from the text blocks the OCR model detected.",
     pgMarks: n => `${n} highlighted spot(s)`,
+    viewTr: "Translate", srcLocal: "💻 Local", srcCloud: "☁ Cloud", cloudCfg: "⚙ Cloud models",
+    chatCloudNote: "The question and the relevant document passages are sent to the cloud service; document search still runs on this PC.",
+    lcTitle: "Cloud AI models", lcAdd: "Add / update a service", lcProvider: "Service", lcKey: "API key",
+    lcKeyPh: "Paste the API key (leave empty to keep the saved key)", lcKeyGet: "Get an API key at", lcName: "Display name", lcUrl: "API address (OpenAI-compatible, usually ends with /v1)",
+    lcSave: "Save and test", lcSaving: "Checking the key…", lcSaved: n => `✓ Connected, ${n} models.`, lcDel: "Delete", lcDelAsk: n => `Delete service ${n} and its saved API key?`,
+    lcNone: "(no cloud service yet – click ⚙ Cloud models)", lcModels: (n, k) => `${n} models · key ${k}`,
+    lcNote: "API keys are stored only on this PC (llm_cloud.json) and never pushed to GitHub. Cloud models are billed by each service's pricing.",
+    trTitle: "Translate an article", trUrlPh: "Paste an article link, e.g. https://www.techpowerup.com/…", trGo: "Fetch",
+    trPasteT: "Site blocks automated access? Paste the article", trPasteHelp: "Open the article in your browser, press Ctrl+A then Ctrl+C, click the box below and press Ctrl+V. Or save the page with Ctrl+S (\"Webpage, HTML only\") and pick the file. Keep the link above so images resolve.",
+    trPasteGo: "Use pasted content", trFile: "Pick .html file", trModel: "Translation model",
+    trModelHelp: "Bigger models translate more fluently. Local models of 12B or more are recommended; cloud models are fastest and best.",
+    trHist: "Translated articles", trEmpty: "No articles yet.", trNone: "Paste an article link on the left to start.",
+    trFetching: "Fetching the article and images…", trBlockedHint: "Paste the article content as described below.",
+    trRun: "Translate", trRunMore: "Continue", trRedo: "Translate again", trStop: "Stop", trBiOn: "Hide original", trBiOff: "Bilingual",
+    trExport: "Save HTML", trDel: "Delete", trDelAsk: n => `Delete "${n}" and its downloaded images?`, trNoModel: "Pick a translation model.",
+    trDone: (m, s) => `✓ Translated with ${m}${s ? ` in ${s} s` : ""}.`, trPartial: (a, b) => `Translated ${a}/${b} segments. Click Continue to translate the rest.`,
+    trReady: (n, k) => `${n} paragraphs, ${k} images. Pick a model and click Translate.`, trProg: (a, b) => `${a}/${b} segments`,
     chatSetup: "Chatbot", chatModel: "Answering model", chatUseDocs: "Look up documents before answering",
     chatUseDocsHelp: "On: the AI answers only from the documents in the folder below. Off: free chat with the model.",
     sgOk: "  ✓ fits", sgTight: "  △ barely fits", sgNo: "  ✗ too large for this machine",
@@ -1057,6 +1177,7 @@ async function refreshStatus() {
   $("module").disabled = !!jobId;  // đang chạy thì không cho đổi bài test
   paintDirs();
   if (view === "chat") { fillChatModels(); paintChat(); if (!chatState || !chatState.indexing.running) loadChatState(); }
+  if (view === "tr") fillTrModels();
   syncQuick();
 }
 // Dòng trạng thái trên thanh đầu (tách riêng để đổi ngôn ngữ là vẽ lại được ngay).
@@ -1545,6 +1666,7 @@ function applyLang() {
   $("langVi").classList.toggle("on", lang === "vi"); $("langEn").classList.toggle("on", lang === "en");
   $("logo").title = t("logoTip");
   paintTools(); paintStatus(); paintDirs(); paintChat(); paintDocs(); paintConvs(); paintConvName(); paintCloud();
+  paintLlm(); paintTr(); paintTrList();
   if (mods.length) {
     const keep = formParams();  // giữ lại những gì người dùng đã nhập
     fillModules(); renderForm();
@@ -1665,13 +1787,16 @@ let view = "bench", chatMsgs = [], chatBusy = false, chatState = null, chatTimer
 function setView(v) {
   view = v; store.set("view", v);
   $("viewBench").classList.toggle("on", v === "bench"); $("viewChat").classList.toggle("on", v === "chat");
-  $("chatView").hidden = v !== "chat";
-  document.querySelector("main").hidden = v === "chat" || cmpOpen;
-  $("compare").hidden = v === "chat" || !cmpOpen;
+  $("viewTr").classList.toggle("on", v === "tr");
+  $("chatView").hidden = v !== "chat"; $("trView").hidden = v !== "tr";
+  document.querySelector("main").hidden = v !== "bench" || cmpOpen;
+  $("compare").hidden = v !== "bench" || !cmpOpen;
   if (v === "chat") { fillChatModels(); loadChatState(); }
+  if (v === "tr") { fillTrModels(); loadTrList(); paintTr(); }
 }
 $("viewBench").onclick = () => setView("bench");
 $("viewChat").onclick = () => setView("chat");
+$("viewTr").onclick = () => setView("tr");
 // ----- Model nào vừa máy này (Chatbot) -----
 // Model trả lời và model lập chỉ mục chạy CÙNG LÚC khi hỏi đáp nên VRAM phải chứa cả hai; model OCR chạy một mình
 // (app gỡ các model khác khi OCR). Bộ nhớ ước lượng như phần Benchmark: file model +5% +0,3 GB, cộng bộ nhớ ngữ cảnh.
@@ -1729,7 +1854,7 @@ function suggestion() {
   return {chat, emb, ocr, tips, vram: vramGb()};
 }
 function paintSugg() {
-  const s = suggestion(), box = $("chatSugg");
+  const s = srcOf("chat") === "cloud" ? null : suggestion(), box = $("chatSugg");
   box.hidden = !s;
   if (!s) return;
   const same = (!s.chat || $("chatModel").value === s.chat.id) && (!s.emb || $("chatEmbed").value === s.emb.id) && (!s.ocr || $("chatOcr").value === s.ocr.id);
@@ -1756,13 +1881,17 @@ function fillChatModels() {
   const opt = (m, kind) => `<option value="${esc(m.id)}">${esc(m.id)}${m.quantization ? ` (${esc(m.quantization)})` : ""}${m.state === "loaded" ? t("loaded") : ""}${fitMark(fitFor(kind, m))}</option>`;
   const fill = (id, list, pick, html) => {
     const el = $(id); if (document.activeElement === el) return;
-    const cur = el.value || store.get(id) || pick(list) || "";
+    const cur = (el.value && !el.value.startsWith("cloud:") ? el.value : "") || store.get(id) || pick(list) || "";
     el.innerHTML = html || list.map(m => opt(m, id)).join("");
     if (list.some(m => m.id === cur)) el.value = cur;
   };
   // Model tên có "embed" (vd. Qwen3 VL Embedding bị LM Studio xếp là model thị giác) không dùng để trả lời được: đưa xuống cuối.
   const chatList = models.filter(m => m.type !== "embeddings").sort((a, b) => /embed/i.test(a.id) - /embed/i.test(b.id));
-  fill("chatModel", chatList, l => (l.find(m => m.state === "loaded" && !/embed/i.test(m.id)) || l[0] || {}).id);
+  const cloudMode = srcOf("chat") === "cloud";
+  paintSrc("chatSrc", "chat");
+  $("chatCloudNote").hidden = !cloudMode; $("loadedInfo").hidden = $("unloadBtn").hidden = cloudMode;
+  if (cloudMode) fillCloudSel("chatModel", "chatModelCloud");
+  else fill("chatModel", chatList, l => (l.find(m => m.state === "loaded" && !/embed/i.test(m.id)) || l[0] || {}).id);
   // Ô embedding liệt kê mọi model: nhóm dùng được ngay, rồi các model khác (model tên có "embed" lên đầu).
   const emb = models.filter(m => m.type === "embeddings");
   const other = models.filter(m => m.type !== "embeddings").sort((a, b) => /embed/i.test(b.id) - /embed/i.test(a.id));
@@ -1783,7 +1912,8 @@ function fillChatModels() {
   paintSugg();
 }
 // đổi model trả lời thì nhãn vừa/không vừa của model lập chỉ mục đổi theo (và ngược lại): vẽ lại các ô chọn
-["chatModel", "chatEmbed", "chatOcr"].forEach(id => { $(id).onchange = () => { store.set(id, $(id).value); fillChatModels(); paintDocs(); }; });
+["chatModel", "chatEmbed", "chatOcr"].forEach(id => { $(id).onchange = () => {
+  store.set(id === "chatModel" && $(id).value.startsWith("cloud:") ? "chatModelCloud" : id, $(id).value); fillChatModels(); paintDocs(); }; });
 async function loadChatState() {
   try { chatState = await api("/api/chat/state"); } catch (e) { return; }
   fillChatModels(); paintDocs();
@@ -2224,8 +2354,219 @@ if (store.get("convPane") === "0") document.querySelector(".chatcard").classList
   if (last && convs.some(c => c.id === last)) openConv(last); else paintConvName();
 })();
 
+// ----- Model AI trên cloud (dùng chung cho Chatbot và Dịch tin) -----
+let llm = {presets: [], providers: []};
+const srcOf = k => store.get(k + "Src") === "cloud" ? "cloud" : "local";
+const paintSrc = (seg, k) => document.querySelectorAll(`#${seg} button`).forEach(b => b.classList.toggle("on", b.dataset.src === srcOf(k)));
+const cloudIds = () => llm.providers.flatMap(p => p.models.map(m => `cloud:${p.id}:${m}`));
+const cloudLabel = id => { const [, pid, ...rest] = id.split(":"), p = llm.providers.find(x => x.id === pid); return `${rest.join(":")} (${p ? p.name : pid})`; };
+function fillCloudSel(id, key) {
+  const el = $(id); if (document.activeElement === el) return;
+  const cur = (el.value.startsWith("cloud:") ? el.value : "") || store.get(key) || "";
+  el.innerHTML = llm.providers.length
+    ? llm.providers.map(p => `<optgroup label="${esc(p.name)}">${p.models.map(m => `<option value="${esc(`cloud:${p.id}:${m}`)}">${esc(m)}</option>`).join("")}</optgroup>`).join("")
+    : `<option value="">${esc(t("lcNone"))}</option>`;
+  if (cloudIds().includes(cur)) el.value = cur;
+}
+async function loadLlm() {
+  try { llm = await api("/api/llm-cloud"); } catch (e) { return; }
+  fillChatModels(); fillTrModels(); paintLlm();
+}
+function paintLlm() {
+  if (!llm.presets.length) return;
+  $("lcList").innerHTML = llm.providers.map(p => `<div class="lcp"><div class="n"><b>${esc(p.name)}</b><div>${esc(t("lcModels", p.models.length, p.key))}${p.base_url ? " · " + esc(p.base_url) : ""}</div></div>
+    <button data-lcedit="${esc(p.id)}">✎</button><button data-lcdel="${esc(p.id)}">${t("lcDel")}</button></div>`).join("");
+  const sel = $("lcPreset"), cur = sel.value || llm.presets[0].id;
+  sel.innerHTML = llm.presets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${llm.providers.some(x => x.id === p.id) ? " ✓" : ""}</option>`).join("");
+  sel.value = cur; paintPreset();
+}
+function paintPreset() {
+  const p = llm.presets.find(x => x.id === $("lcPreset").value) || llm.presets[0], have = llm.providers.find(x => x.id === p.id);
+  $("lcKeyLink").innerHTML = p.key_url ? `${esc(t("lcKeyGet"))} <a href="${esc(p.key_url)}" target="_blank" rel="noopener">${esc(new URL(p.key_url).hostname)}</a>` : "";
+  $("lcCustom").hidden = p.id !== "custom";
+  if (p.id === "custom" && document.activeElement !== $("lcUrl")) { $("lcName").value = have ? have.name : ""; $("lcUrl").value = have ? have.base_url : ""; }
+}
+function openLlm() { $("llmCloud").hidden = false; $("lcMsg").textContent = ""; loadLlm(); }
+document.querySelectorAll(".cloudcfg").forEach(b => { b.onclick = openLlm; });
+$("lcClose").onclick = () => { $("llmCloud").hidden = true; };
+$("llmCloud").onclick = e => { if (e.target.id === "llmCloud") $("llmCloud").hidden = true; };
+$("lcPreset").onchange = () => { $("lcKey").value = ""; $("lcMsg").textContent = ""; paintPreset(); };
+$("lcList").onclick = async e => {
+  const ed = e.target.closest("[data-lcedit]"), del = e.target.closest("[data-lcdel]");
+  if (ed) { $("lcPreset").value = llm.presets.some(p => p.id === ed.dataset.lcedit) ? ed.dataset.lcedit : "custom"; paintPreset(); $("lcKey").focus(); }
+  if (!del) return;
+  const p = llm.providers.find(x => x.id === del.dataset.lcdel);
+  if (!confirm(t("lcDelAsk", p ? p.name : del.dataset.lcdel))) return;
+  try { llm.providers = (await api("/api/llm-cloud/provider/" + encodeURIComponent(del.dataset.lcdel), {method: "DELETE"})).providers; } catch (err) { alert(err.message); }
+  fillChatModels(); fillTrModels(); paintLlm();
+};
+$("lcSave").onclick = async () => {
+  const id = $("lcPreset").value, m = $("lcMsg");
+  m.className = "muted"; m.textContent = t("lcSaving"); $("lcSave").disabled = true;
+  try {
+    const r = await api("/api/llm-cloud/provider/" + encodeURIComponent(id), {method: "PUT", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({api_key: $("lcKey").value.trim(), name: $("lcName").value.trim(), base_url: $("lcUrl").value.trim()})});
+    llm.providers = r.providers; $("lcKey").value = "";
+    const p = llm.providers.find(x => x.id === id);
+    m.textContent = t("lcSaved", p ? p.models.length : 0);
+    fillChatModels(); fillTrModels(); paintLlm();
+  } catch (e) { m.className = "err"; m.textContent = e.message; }
+  $("lcSave").disabled = false;
+};
+document.querySelectorAll("#chatSrc [data-src], #trSrc [data-src]").forEach(b => {
+  b.onclick = () => {
+    const chat = b.parentElement.id === "chatSrc";
+    store.set((chat ? "chat" : "tr") + "Src", b.dataset.src);
+    if (chat) { fillChatModels(); paintDocs(); } else fillTrModels();
+    if (b.dataset.src === "cloud" && !llm.providers.length) openLlm();
+  };
+});
+
+// ----- Dịch tin: dán link bài báo → tách bài + ảnh → dịch sang tiếng Việt -----
+let trArt = null, trBusy = false, trAbort = null, trArts = [];
+function fillTrModels() {
+  paintSrc("trSrc", "tr");
+  if (srcOf("tr") === "cloud") fillCloudSel("trModel", "trModelCloud");
+  else {
+    const el = $("trModel");
+    if (document.activeElement !== el) {
+      const list = models.filter(isChatCand);
+      const cur = (el.value && !el.value.startsWith("cloud:") ? el.value : "") || store.get("trModel") || (list.find(m => m.state === "loaded") || list[0] || {}).id || "";
+      el.innerHTML = list.length ? list.map(m => `<option value="${esc(m.id)}">${esc(m.id)}${m.state === "loaded" ? t("loaded") : ""}</option>`).join("")
+        : `<option value="">${esc(t("noModel"))}</option>`;
+      if (list.some(m => m.id === cur)) el.value = cur;
+    }
+  }
+  paintTrBar();
+}
+$("trModel").onchange = () => { store.set($("trModel").value.startsWith("cloud:") ? "trModelCloud" : "trModel", $("trModel").value); };
+const trSegs = a => (a.title ? 1 : 0) + a.blocks.reduce((n, b) => n + (b.text ? 1 : b.t === "table" ? b.rows.flat().filter(c => /[A-Za-z]{3,}/.test(c)).length : 0), 0);
+const trModelName = id => !id ? "" : id.startsWith("cloud:") ? cloudLabel(id) : id;
+function paintTrBar() {
+  const a = trArt, n = a ? Object.keys(a.vi || {}).length : 0;
+  $("trRun").textContent = t(!a || !n ? "trRun" : a.done && a.model === $("trModel").value ? "trRedo" : a.model === $("trModel").value ? "trRunMore" : "trRun");
+  $("trRun").disabled = !a || trBusy || !$("trModel").value;
+  $("trStop").hidden = !trBusy;
+  $("trBi").textContent = t(store.get("trBi") === "1" ? "trBiOn" : "trBiOff");
+  $("trExport").disabled = $("trDel").disabled = $("trBi").disabled = !a || trBusy;
+  $("trGo").disabled = $("trPasteGo").disabled = trBusy;
+}
+function paintTr() {
+  paintTrBar();
+  const a = trArt, st = $("trStatus");
+  if (!a) { $("trDoc").innerHTML = `<p class="muted">${esc(t("trNone"))}</p>`; st.textContent = ""; $("trBarWrap").hidden = true; return; }
+  const vi = a.vi || {}, bi = store.get("trBi") === "1", total = trSegs(a), n = Object.keys(vi).length;
+  const seg = (k, orig, tag, cls = "") => { const v = vi[k];
+    return `<${tag} class="${cls}${v ? "" : " pending"}">${esc(v || orig)}</${tag}>${bi && v ? `<${tag} class="orig ${cls}">${esc(orig)}</${tag}>` : ""}`; };
+  const img = b => b.file ? `/api/translate/${encodeURIComponent(a.id)}/img/${b.file}` : b.url;
+  let h = `<div class="trsrc"><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.site || a.url)}</a>${a.published ? " · " + esc(a.published.slice(0, 10)) : ""}</div>` + seg("title", a.title, "h1");
+  a.blocks.forEach((b, i) => {
+    const k = "b" + i;
+    if (b.t === "img") h += `<figure><img src="${esc(img(b))}" alt="${esc(b.alt || "")}" loading="lazy" referrerpolicy="no-referrer"></figure>`;
+    else if (b.t === "h") h += seg(k, b.text, "h2");
+    else if (b.t === "li") h += `<ul>${seg(k, b.text, "li")}</ul>`;
+    else if (b.t === "quote") h += seg(k, b.text, "blockquote");
+    else if (b.t === "cap") h += seg(k, b.text, "p", "cap");
+    else if (b.t === "table") h += `<div class="tblwrap"><table>${b.rows.map((row, r) => `<tr>${row.map((c, ci) => `<td>${esc(vi[`${k}.${r}.${ci}`] || c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+    else h += seg(k, b.text, "p");
+  });
+  $("trDoc").innerHTML = h;
+  $("trBarWrap").hidden = !trBusy; $("trBar").style.width = (total ? n / total * 100 : 0) + "%";
+  st.className = "help" + (a.err ? " err" : "");
+  st.textContent = a.err ? a.err : trBusy ? `${a.status || ""} ${t("trProg", n, total)}`
+    : a.done ? t("trDone", trModelName(a.model), a.seconds) : n ? t("trPartial", n, total)
+    : t("trReady", a.blocks.filter(b => b.text).length, a.blocks.filter(b => b.t === "img").length);
+}
+$("trDoc").onclick = e => { const im = e.target.closest("figure img"); if (im) window.open(im.src, "_blank", "noopener"); };
+async function loadTrList() {
+  try { trArts = await api("/api/translate"); } catch (e) { trArts = []; }
+  paintTrList();
+}
+function paintTrList() {
+  if (!$("trList")) return;
+  const when = u => { const d = new Date(u * 1000), z = v => String(v).padStart(2, "0"); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+  $("trList").innerHTML = trArts.length ? trArts.map(x => `<div class="tri${trArt && trArt.id === x.id ? " on" : ""}" data-tr="${esc(x.id)}">
+    <div class="n">${x.done ? "✓ " : ""}${esc(x.title)}<div>${esc(x.site)} · ${when(x.created)}</div></div><button data-trdel title="${esc(t("trDel"))}">🗑</button></div>`).join("")
+    : `<div class="muted">${esc(t("trEmpty"))}</div>`;
+}
+async function trDelete(id, title) {
+  if (!confirm(t("trDelAsk", title))) return;
+  try { await api("/api/translate/" + encodeURIComponent(id), {method: "DELETE"}); } catch (e) { alert(e.message); return; }
+  if (trArt && trArt.id === id) { trArt = null; paintTr(); }
+  loadTrList();
+}
+$("trList").onclick = async e => {
+  const it = e.target.closest("[data-tr]"); if (!it) return;
+  const x = trArts.find(a => a.id === it.dataset.tr) || {title: ""};
+  if (e.target.closest("[data-trdel]")) { if (!trBusy || trArt.id !== x.id) trDelete(x.id, x.title); return; }
+  if (trBusy) return;
+  try { trArt = await api("/api/translate/" + encodeURIComponent(x.id)); } catch (err) { alert(err.message); return; }
+  paintTr(); paintTrList();
+};
+async function trFetch(body) {
+  const m = $("trMsg");
+  m.className = "help"; m.textContent = t("trFetching"); trBusy = true; paintTrBar();
+  let ok = false;
+  try {
+    const r = await fetch("/api/translate/fetch", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const d = j.detail;
+      if (d && d.blocked) { $("trPasteBox").open = true; throw new Error(d.message + " " + t("trBlockedHint")); }
+      throw new Error(tr(typeof d === "string" ? d : r.statusText));
+    }
+    trArt = j; m.textContent = ""; ok = true; $("trPaste").innerHTML = "";
+  } catch (e) { m.className = "help err"; m.textContent = e.message; }
+  trBusy = false; paintTr(); loadTrList();
+  if (ok && $("trModel").value) trRun(false);
+}
+$("trGo").onclick = () => { const u = $("trUrl").value.trim(); if (u && !trBusy) trFetch({url: u}); };
+$("trUrl").onkeydown = e => { if (e.key === "Enter") $("trGo").click(); };
+$("trPaste").dataset.ph = "Ctrl+V";
+$("trPasteGo").onclick = () => { const h = $("trPaste").innerHTML.trim(); if (h && !trBusy) trFetch({html: h, url: $("trUrl").value.trim()}); };
+$("trFileBtn").onclick = () => $("trFile").click();
+$("trFile").onchange = async () => { const f = $("trFile").files[0]; if (!f) return; $("trFile").value = ""; trFetch({html: await f.text(), url: $("trUrl").value.trim()}); };
+async function trRun(redo) {
+  const a = trArt, model = $("trModel").value;
+  if (!a || trBusy) return;
+  if (!model) { a.err = t("trNoModel"); paintTr(); return; }
+  if (redo || a.model !== model) { a.vi = {}; a.done = false; }
+  a.err = ""; a.status = ""; a.seconds = 0; a.model = model; trBusy = true; trAbort = new AbortController(); paintTr();
+  const t0 = Date.now();
+  try {
+    const r = await fetch(`/api/translate/${encodeURIComponent(a.id)}/run`, {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({model, redo: !!redo}), signal: trAbort.signal});
+    if (!r.ok) throw new Error(tr((await r.json().catch(() => ({}))).detail || r.statusText));
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", last = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      const lines = buf.split("\n"); buf = lines.pop();
+      for (const line of lines) {
+        if (!line) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "status") a.status = ev.text;
+        else if (ev.type === "seg") a.vi[ev.key] = ev.text;
+        else if (ev.type === "done") { a.done = !ev.missing; a.seconds = ev.seconds; }
+        else if (ev.type === "error") a.err = ev.text;
+      }
+      if (Date.now() - last > 250) { last = Date.now(); paintTr(); }  // vẽ lại tối đa 4 lần/giây cho mượt
+    }
+  } catch (e) { if (e.name !== "AbortError") a.err = e.message; }
+  if (!a.seconds) a.seconds = Math.round((Date.now() - t0) / 100) / 10;
+  trBusy = false; trAbort = null; paintTr(); loadTrList();
+}
+$("trRun").onclick = () => trRun($("trRun").textContent === t("trRedo"));
+$("trStop").onclick = () => { if (trAbort) trAbort.abort(); };
+$("trBi").onclick = () => { store.set("trBi", store.get("trBi") === "1" ? "0" : "1"); paintTr(); };
+$("trExport").onclick = () => { if (trArt) location.href = `/api/translate/${encodeURIComponent(trArt.id)}/export`; };
+$("trDel").onclick = () => { if (trArt) trDelete(trArt.id, (trArt.vi || {}).title || trArt.title); };
+loadLlm();
+
 applyLang();
-if (store.get("view") === "chat") setView("chat"); else setView("bench");
+setView(["chat", "tr"].includes(store.get("view")) ? store.get("view") : "bench");
 (async () => {
   mods = await api("/api/modules");
   fillModules();

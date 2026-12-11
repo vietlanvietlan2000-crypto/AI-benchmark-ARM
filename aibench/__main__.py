@@ -1,6 +1,6 @@
 """Dòng lệnh.
 
-  python -m aibench serve                       # mở giao diện web
+  python -m aibench serve [--open]              # mở giao diện web (--open: mở trình duyệt khi đã sẵn sàng)
   python -m aibench models                      # liệt kê model của runtime (Ollama / LM Studio)
   python -m aibench modules                     # liệt kê module và tham số
   python -m aibench run gpu_benchmark -p model=gpt-oss:20b -p runs=3
@@ -42,6 +42,65 @@ async def _run(module_id: str, pairs: list[str]) -> None:
     print(f"\nĐã lưu: results/{rec['id']}.json")
 
 
+def _say(text: str) -> None:
+    print(text, flush=True)
+
+
+def _already_running(url: str) -> bool:
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(url + "/api/modules", timeout=2) as r:
+            return r.status == 200
+    except OSError:
+        return False
+
+
+def _serve(host: str, port: int, open_browser: bool) -> None:
+    """Khởi động giao diện web theo từng bước, có báo tiến trình; chỉ mở trình duyệt khi máy chủ đã nhận kết nối
+    (trước đây run.bat mở trình duyệt ngay nên lần đầu chạy hay gặp trang "không kết nối được")."""
+    import socket
+    import threading
+    import time
+    import webbrowser
+
+    url = f"http://{host}:{port}"
+    if _already_running(url):
+        _say(f"  ✓ AI Bench Spark đang chạy sẵn / already running: {url}")
+        if open_browser:
+            webbrowser.open(url)
+        return
+    with socket.socket() as sk:
+        if sk.connect_ex((host, port)) == 0:
+            sys.exit(f"  ✗ Cổng {port} đang bị chương trình khác dùng / port {port} is used by another program.")
+
+    t0 = time.perf_counter()
+    _say("  [2/3] Đang nạp các thành phần của ứng dụng… / Loading app components…")
+    import uvicorn
+
+    from . import server
+    _say(f"        ✓ xong / done ({time.perf_counter() - t0:.1f} s)")
+
+    _say("  [3/3] Đang khởi động máy chủ web… / Starting the web server…")
+    srv = uvicorn.Server(uvicorn.Config(server.app, host=host, port=port, log_level="warning"))
+
+    def when_ready() -> None:
+        while not srv.started:
+            if srv.should_exit:
+                return
+            time.sleep(0.1)
+        _say(f"        ✓ xong / done\n\n  ✓ AI Bench Spark đã sẵn sàng / is ready: {url}")
+        _say("    Giữ cửa sổ này mở trong khi dùng app; đóng cửa sổ để tắt app.")
+        _say("    Keep this window open while using the app; close it to stop the app.\n")
+        if open_browser:
+            webbrowser.open(url)
+
+    threading.Thread(target=when_ready, daemon=True).start()
+    srv.run()
+    if not srv.started:
+        sys.exit(f"  ✗ Không khởi động được máy chủ web tại {url} / could not start the web server.")
+
+
 def main() -> None:
     for stream in (sys.stdout, sys.stderr):  # console Windows mặc định không phải UTF-8
         if hasattr(stream, "reconfigure"):
@@ -51,6 +110,7 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("serve", help="Mở giao diện web")
     s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--open", action="store_true", help="Mở trình duyệt khi máy chủ đã sẵn sàng")
     s.add_argument("--port", type=int, default=8770)  # khác cổng 8765 của AI Bench để chạy song song được
     sub.add_parser("models", help="Liệt kê model của runtime đang dùng")
     sub.add_parser("modules", help="Liệt kê module")
@@ -64,10 +124,7 @@ def main() -> None:
     a = ap.parse_args()
 
     if a.cmd == "serve":
-        import uvicorn
-
-        print(f"AI Bench Spark: http://{a.host}:{a.port}")
-        uvicorn.run("aibench.server:app", host=a.host, port=a.port, log_level="warning")
+        _serve(a.host, a.port, a.open)
     elif a.cmd == "setup":
         from .setup import main as setup_main
 

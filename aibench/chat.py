@@ -13,7 +13,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response, StreamingResponse
 
-from . import pages, rag, websearch
+from . import llmcloud, pages, rag, websearch
 from . import runtime as rt
 from .gpu import gpu_info
 
@@ -23,6 +23,7 @@ indexing: dict[str, Any] = {"running": False, "stage": "", "done": 0, "total": 0
 _index: rag.Index | None = None
 
 CTX_WANT = 16384  # ngữ cảnh khi chatbot tự nạp model (đủ để đọc trọn tài liệu vài trang)
+CLOUD_CTX = 131072  # model cloud: ngữ cảnh coi như 128K (các model cloud hiện nay đều từ 128K trở lên)
 EMBED_CTX = 4096  # ngữ cảnh của model embedding: mỗi đoạn tài liệu chỉ dài khoảng 1.200 ký tự
 
 
@@ -394,9 +395,9 @@ async def _route(model: str, history: list[dict[str, Any]], question: str, use_d
     convo = "\n".join(f"{'Người dùng' if m['role'] == 'user' else 'Trợ lý'}: {m['content'][:600]}" for m in history[-4:])
     messages = [{"role": "system", "content": ROUTER.format(docs=_catalog() if use_docs else "", sources=sources)},
                 {"role": "user", "content": (f"HỘI THOẠI TRƯỚC:\n{convo}\n\n" if convo else "") + f"TIN NHẮN CUỐI: {question}"}]
-    lm = rt.client()
+    lm, name = llmcloud.client_for(model)
     try:
-        text, _ = await lm.complete(model, messages, max_tokens=600, temperature=0, think=False,
+        text, _ = await lm.complete(name, messages, max_tokens=600, temperature=0, think=False,
                                     fmt="json" if lm.name == "Ollama" else None, timeout=120)
         m = re.search(r"\{.*\}", text, re.S)
         obj = json.loads(m.group()) if m else {}
@@ -417,14 +418,23 @@ async def ask(body: dict[str, Any]) -> StreamingResponse:
     if not model or not msgs or msgs[-1]["role"] != "user":
         raise HTTPException(400, "Thiếu model hoặc câu hỏi")
     use_docs, use_web = bool(body.get("use_docs", True)), bool(body.get("use_web"))
+    cloud = llmcloud.is_cloud(model)
+    if cloud:
+        try:
+            llmcloud.provider(llmcloud.split(model)[0])
+        except RuntimeError as e:
+            raise HTTPException(400, str(e)) from e
 
     async def gen() -> AsyncIterator[str]:
         def ev(**k: Any) -> str:
             return json.dumps(k, ensure_ascii=False) + "\n"
 
         try:
-            yield ev(type="status", text="Đang nạp model…")
-            ctx = await _prepare_model(model)
+            if cloud:  # model cloud: không nạp gì lên GPU; ngữ cảnh rộng nên chỉ còn giới hạn ~40.000 ký tự nguồn tham khảo
+                ctx = CLOUD_CTX
+            else:
+                yield ev(type="status", text="Đang nạp model…")
+                ctx = await _prepare_model(model)
             history, question = msgs[-7:-1], msgs[-1]["content"]
             prev = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
             used = sum(len(m["content"]) for m in history) + len(question)
@@ -493,9 +503,9 @@ async def ask(body: dict[str, Any]) -> StreamingResponse:
                 # Trả lời từ nguồn: giới hạn suy nghĩ + trả lời (~1 phút) để model không bị kẹt suy nghĩ cả chục nghìn token.
                 max_tokens = ANSWER_MAX_TOKENS if not quick and (docs_on or web_on) else -1
                 thinking, wrote, finish, used_ctx = False, False, None, 0
-                lm = rt.client()
+                lm, name = llmcloud.client_for(model)
                 try:
-                    async for e in lm.stream(model, messages, max_tokens=max_tokens, temperature=0.6 if chatting else 0.2,
+                    async for e in lm.stream(name, messages, max_tokens=max_tokens, temperature=0.6 if chatting else 0.2,
                                              think=False if quick else None):
                         if e.get("text"):
                             wrote = True

@@ -632,8 +632,8 @@ def finish() -> None:
     if yes(L("Tạo lối tắt \"AI Bench Spark\" ngoài Desktop?", "Create an \"AI Bench Spark\" shortcut on the Desktop?")):
         (ok if make_shortcut() else warn)(L("Lối tắt ngoài Desktop", "Desktop shortcut"))
     ok(L(f"AI Bench Spark đã cài tại: {ROOT}", f"AI Bench Spark is installed in: {ROOT}"))
-    info(L("Mở ứng dụng: bấm đúp run.bat (hoặc lối tắt AI Bench Spark), rồi vào http://127.0.0.1:8770",
-           "To start: double-click run.bat (or the AI Bench Spark shortcut), then open http://127.0.0.1:8770"))
+    info(L("Mở ứng dụng: bấm đúp run.bat (hoặc lối tắt AI Bench Spark); trình duyệt tự mở http://127.0.0.1:8770 khi app đã sẵn sàng",
+           "To start: double-click run.bat (or the AI Bench Spark shortcut); the browser opens http://127.0.0.1:8770 once the app is ready"))
     info(L("Chạy lại trình cài đặt bất cứ lúc nào: uv run python -m aibench setup", "Re-run this setup any time: uv run python -m aibench setup"))
     if not YES and yes(L("Mở AI Bench Spark ngay bây giờ?", "Start AI Bench Spark now?")):
         os.startfile(ROOT / "run.bat")  # noqa: S606

@@ -23,3 +23,8 @@ Tai_lieu/Vi du/*
 !Tai_lieu/Vi du/San pham/
 !Tai_lieu/Vi du/Ke toan/
 runtime.json
+
+# Khóa API của các dịch vụ model cloud (chatbot, dịch tin)
+llm_cloud.json
+# Bài báo đã dịch (có ảnh tải về) là dữ liệu của từng máy
+translations/
