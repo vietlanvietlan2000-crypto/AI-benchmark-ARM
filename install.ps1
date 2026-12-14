@@ -24,12 +24,27 @@
     $Branch = 'main'
     $Total  = 4
     $PyVer  = '3.12'
+    $PyOrg  = '3.12.10'   # python.org installer, used only when Smart App Control is on
 
     function Step($n, $text) { Write-Host ("`n[{0}/{1}] {2}" -f $n, $Total, $text) -ForegroundColor Cyan }
     function Ok($text)   { Write-Host "  [OK] $text" -ForegroundColor Green }
     function Note($text) { Write-Host "       $text" }
     function Warn($text) { Write-Host "  [!]  $text" -ForegroundColor Yellow }
     function Fail($text) { Write-Host "  [X]  $text" -ForegroundColor Red; throw $text }
+    function Find-SignedPython {
+        # Python from python.org is signed, so Smart App Control lets it run. AIBENCH_PYTHON = path to use instead.
+        # Python cua python.org co chu ky so nen Smart App Control cho chay. AIBENCH_PYTHON = duong dan Python muon dung.
+        $list = @()
+        if ($env:AIBENCH_PYTHON) { $list += $env:AIBENCH_PYTHON.Trim('"') }
+        foreach ($v in '312', '313', '311') {
+            $list += Join-Path $env:LOCALAPPDATA "Programs\Python\Python$v$PySuffix\python.exe"
+            $list += Join-Path $env:ProgramFiles "Python$v$PySuffix\python.exe"
+        }
+        foreach ($p in $list) {
+            if ((Test-Path $p) -and (Get-AuthenticodeSignature $p).Status -eq 'Valid') { return $p }
+        }
+        return $null
+    }
 
     Write-Host "`n  AI BENCH SPARK - installer / trinh cai dat (Ollama / LM Studio - Windows on ARM)" -ForegroundColor Cyan
     try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
@@ -47,6 +62,8 @@
     if (-not $arm -and ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64')) { $arm = $true }
     $cpu = if ($arm) { 'ARM64' } else { 'x64' }
     Ok "Windows build $build, CPU $cpu"
+    $PySuffix = if ($arm) { '-arm64' } else { '' }
+    $PyArch = if ($arm) { 'arm64' } else { 'amd64' }
     if (-not $arm) { Warn 'This PC is not ARM64. AI Bench Spark still runs, but it is designed for RTX Spark (Windows on ARM). / May khong phai ARM64, van chay duoc.' }
 
     # ---- 2. Install folder ------------------------------------------------------------------
@@ -112,14 +129,47 @@
         }
         Ok ("uv: " + (uv --version))
     }
+    # Windows 11 Smart App Control blocks the unsigned Python that uv downloads (error 0xc0e90002),
+    # so in that case use a Python signed by python.org.
+    # Smart App Control chan Python cua uv (loi 0xc0e90002) -> dung Python co chu ky so cua python.org.
+    $sac = 0
+    try { $sac = [int](Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -ErrorAction Stop).VerifiedAndReputablePolicyState } catch {}
+    $sysPy = $null
+    if (($sac -in @(1, 2)) -or $env:AIBENCH_PYTHON) {
+        if ($sac -in @(1, 2)) { Warn 'Smart App Control is on: using the signed Python from python.org. / Smart App Control dang bat: dung Python co chu ky so cua python.org.' }
+        $sysPy = Find-SignedPython
+        if (-not $sysPy) {
+            $url = "https://www.python.org/ftp/python/$PyOrg/python-$PyOrg-$PyArch.exe"
+            Note "Installing Python $PyOrg (python.org, only for this user) / Dang cai Python $PyOrg cua python.org: $url"
+            $exe = Join-Path ([IO.Path]::GetTempPath()) "python-$PyOrg-$PyArch.exe"
+            $oldProgress = $ProgressPreference; $ProgressPreference = 'SilentlyContinue'
+            Invoke-WebRequest -Uri $url -OutFile $exe -UseBasicParsing
+            $ProgressPreference = $oldProgress
+            if ((Get-AuthenticodeSignature $exe).Status -ne 'Valid') { Fail 'The Python installer has no valid signature. / File cai Python khong co chu ky hop le.' }
+            $proc = Start-Process -FilePath $exe -ArgumentList '/quiet', 'InstallAllUsers=0', 'PrependPath=0', 'Include_launcher=0', 'Include_test=0', 'Include_doc=0', 'Shortcuts=0' -Wait -PassThru
+            Remove-Item $exe -Force -ErrorAction SilentlyContinue
+            if ($proc.ExitCode -ne 0) { Fail "Python installer failed (code $($proc.ExitCode)). / Cai Python loi." }
+            $sysPy = Find-SignedPython
+            if (-not $sysPy) { Fail 'Python was installed but cannot be found. / Da cai Python nhung khong tim thay.' }
+        }
+        $sysVer = & $sysPy -c "import sys; print('%d.%d' % sys.version_info[:2])"
+        Ok "Python $sysVer (python.org): $sysPy"
+        # Remember it for run.bat and later updates. / Ghi lai de run.bat va cac lan cap nhat sau dung dung Python nay.
+        Set-Content -Path (Join-Path $dir '.python-version') -Value $sysVer -Encoding ascii
+        Set-Content -Path (Join-Path $dir 'uv.toml') -Value @('python-preference = "only-system"', 'python-downloads = "never"') -Encoding ascii
+    } else {
+        Remove-Item (Join-Path $dir 'uv.toml') -Force -ErrorAction SilentlyContinue
+    }
     # On ARM PCs use uv's native ARM64 Python, never an x64 Python that may already be installed (it would run emulated, slower).
     # May ARM: dung Python ARM64 cua uv, khong dung Python x64 co san (chay gia lap, cham hon).
-    $py = if ($arm) { "cpython-$PyVer-windows-aarch64-none" } else { "cpython-$PyVer-windows-x86_64-none" }
-    $env:UV_PYTHON = $py
-    $env:UV_PYTHON_PREFERENCE = 'only-managed'
-    Note "Downloading Python $PyVer ($cpu) and libraries (1-3 minutes) / Dang tai Python va thu vien (1-3 phut)..."
-    uv python install $py
-    if ($LASTEXITCODE -ne 0) { Fail "Could not install Python $py. / Khong cai duoc Python." }
+    if ($sysPy) { $py = $sysPy } else {
+        $py = if ($arm) { "cpython-$PyVer-windows-aarch64-none" } else { "cpython-$PyVer-windows-x86_64-none" }
+        $env:UV_PYTHON = $py
+        $env:UV_PYTHON_PREFERENCE = 'only-managed'
+        Note "Downloading Python $PyVer ($cpu) and libraries (1-3 minutes) / Dang tai Python va thu vien (1-3 phut)..."
+        uv python install $py
+        if ($LASTEXITCODE -ne 0) { Fail "Could not install Python $py. / Khong cai duoc Python." }
+    }
     # Slow or unstable network: longer timeout and up to 3 tries. / Mang cham: cho lau hon, thu toi da 3 lan.
     $env:UV_HTTP_TIMEOUT = '300'
     $synced = $false
@@ -129,7 +179,12 @@
         if ($try -lt 3) { Note "uv sync failed, retrying ($try/3) / Cai thu vien loi, dang thu lai..."; Start-Sleep -Seconds 5 }
     }
     if (-not $synced) { Fail 'uv sync failed - the real reason is in the uv lines above. / Cai thu vien loi - nguyen nhan nam o cac dong bao loi cua uv phia tren.' }
-    Ok "Python $PyVer ($cpu) and libraries installed / Da cai Python va thu vien"
+    if ($sysPy) { Ok "Python $sysVer (python.org) and libraries installed / Da cai Python va thu vien" } else { Ok "Python $PyVer ($cpu) and libraries installed / Da cai Python va thu vien" }
+    if ($sysPy) {
+        # Smart App Control may also block library DLLs: check they load. / Kiem tra thu vien nap duoc (SAC co the chan ca DLL).
+        uv run --directory $dir --no-sync python -c "import numpy, pypdfium2, lxml.etree, winrt.windows.media.ocr"
+        if ($LASTEXITCODE -ne 0) { Fail 'Smart App Control blocked some library files. Turn it off (Windows Security > App & browser control > Smart App Control > Off), then run the installer again. / Smart App Control chan mot so file thu vien: tat no di roi chay lai trinh cai dat.' }
+    }
     if ($env:AIBENCH_NO_SETUP -ne '1') {
         $setupArgs = @('run', '--directory', $dir, 'python', '-m', 'aibench', 'setup')
         if ($env:AIBENCH_RUNTIME -in @('lmstudio', 'ollama')) { $setupArgs += @('--runtime', $env:AIBENCH_RUNTIME) }
