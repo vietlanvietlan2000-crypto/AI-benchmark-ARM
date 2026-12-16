@@ -28,3 +28,8 @@ runtime.json
 llm_cloud.json
 # Bài báo đã dịch (có ảnh tải về) là dữ liệu của từng máy
 translations/
+# Video: clip/âm thanh đã tải, bản chép lời; cookie đăng nhập mạng xã hội; model Whisper; deno
+videos/
+video_cookies/
+whisper_models/
+tools/

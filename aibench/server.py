@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse
 from .core import GPU_INDEX, ROOT, list_results, load_result, modules, run_module
 from .engine import engine_status, ram_total_mb
 from .gpu import gpu_info
-from . import chat, cloud, history, llmcloud, translate
+from . import chat, cloud, history, llmcloud, translate, video
 from . import runtime as rt
 from . import setup as st
 from .lmstudio import LMStudio, lmstudio_app
@@ -40,6 +40,7 @@ app.include_router(history.router)
 app.include_router(cloud.router)
 app.include_router(llmcloud.router)
 app.include_router(translate.router)
+app.include_router(video.router)
 
 
 @app.get("/")

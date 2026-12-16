@@ -302,6 +302,38 @@ Bản dịch hiện dần từng đoạn.
 
 Mã nguồn: `aibench/translate.py` (tải trang, tách bài, dịch), `aibench/llmcloud.py` (model cloud).
 
+## Video: chép lời, tải clip, dịch
+
+Tab **Video**: dán link YouTube (video dài hoặc Shorts), TikTok, Facebook (video, reel) hoặc Instagram (reel, bài đăng) rồi bấm
+**Lấy video**. App nhận ra nền tảng ngay khi dán link, đọc tiêu đề, kênh, thời lượng, ảnh bìa và xem video có sẵn phụ đề không.
+
+- **📝 Chép lời** lấy toàn bộ lời nói trong video:
+  - Video có sẵn phụ đề (phần lớn video YouTube có phụ đề tự động) thì lấy phụ đề luôn: vài giây, không tốn gì.
+  - Không có phụ đề, hoặc chọn **Luôn nghe giọng nói**, thì app tải phần âm thanh rồi chuyển giọng nói thành chữ:
+    **Trên máy** bằng Whisper (faster-whisper). Trên máy Windows ARM, Whisper chạy bằng CPU (thư viện ctranslate2 cho ARM chưa có bản dùng GPU);
+    chọn model small hoặc base cho nhanh. Máy x64 có GPU NVIDIA thì chạy GPU. Lần đầu app tự tải model Whisper (large-v3-turbo 1,6 GB; small 0,5 GB) vào `whisper_models/`.
+    Chép lời xong app nhả model ngay để trả VRAM cho LM Studio / Ollama.
+    **Cloud** bằng API chép lời của OpenAI (whisper-1) hoặc Groq (whisper-large-v3-turbo), dùng khóa đã nhập ở ⚙ Model cloud.
+    Âm thanh được cắt từng đoạn 20 phút trước khi gửi; tính phí theo phút âm thanh.
+  - Chọn **Ngôn ngữ nói trong video** nếu Whisper nhận sai ngôn ngữ.
+- Bản chép lời xem được ở hai kiểu: **⏱ Có mốc thời gian** (bấm mốc để tua tới đoạn đó) hoặc **📄 Lời thô** (gộp thành đoạn văn
+  để lấy kịch bản). Ô **Từ … đến …** chỉ lấy lời trong một khoảng thời gian (gõ `1:30` hoặc bấm ◷ để lấy thời điểm đang phát).
+  **📋 Copy** chép đúng phần đang xem vào clipboard; **.txt** / **.srt** lưu thành file.
+- **⬇ Tải clip**: chọn chất lượng (tốt nhất, 1080p, 720p, 480p hoặc chỉ âm thanh MP3). App tải và ghép hình + tiếng thành file
+  `.mp4` (ưu tiên H.264 + AAC để mở được ở mọi trình phát), lưu ở `videos/<mã video>/` và trình duyệt lưu một bản vào thư mục
+  Tải xuống. Có trình phát ngay trong app; dòng đang nói được tô sáng theo video.
+- **Dịch sang** 14 ngôn ngữ (Việt, Anh, Trung, Nhật, Hàn, Pháp, Đức, Tây Ban Nha, Bồ Đào Nha, Nga, Thái, Indonesia, Hindi, Ả Rập)
+  bằng model **Trên máy / Cloud** như Dịch tin. Xem **Bản gốc**, **Bản dịch** hoặc **Song ngữ**; Copy và .txt/.srt lấy theo kiểu
+  đang xem.
+- Video cần đăng nhập (Instagram, Facebook hay đòi): bấm **🍪 Cookie**, nạp file `cookies.txt` xuất từ trình duyệt bằng tiện ích
+  "Get cookies.txt LOCALLY". File lưu ở `video_cookies/` trên máy, không đưa lên GitHub; nên dùng tài khoản phụ.
+- YouTube cần bộ chạy JavaScript **deno** để lấy link video: bản x86 cài deno kèm app; máy Windows ARM tự tải deno bản ARM64
+  chính thức (có kiểm tra SHA-256) vào `tools/` ở lần đầu lấy video YouTube.
+- Chỉ tải video công khai hoặc video bạn có quyền xem; dùng lại nội dung của người khác cần tôn trọng bản quyền và điều khoản
+  của từng nền tảng.
+
+Mã nguồn: `aibench/video.py` (yt-dlp, faster-whisper, API chép lời cloud, dịch).
+
 ## Cấu trúc
 
 ```
@@ -311,6 +343,7 @@ aibench/
   ollama.py            Gọi Ollama: hỏi đáp (stream, đo TTFT/tok/s), embedding, nạp/gỡ model, danh sách model
   llmcloud.py          Model cloud (chuẩn OpenAI + Claude), khóa API lưu ở llm_cloud.json
   translate.py         Dịch tin: tải bài báo, tách thân bài + ảnh, dịch sang tiếng Việt
+  video.py             Video: lấy video YouTube/TikTok/Facebook/Instagram, chép lời (phụ đề / Whisper / cloud), tải clip, dịch
   lmstudio.py          Gọi LM Studio, cùng các hàm với ollama.py (nạp/gỡ model qua lệnh lms)
   engine.py            Model đang chạy bằng GPU / tràn sang CPU / chỉ CPU (Ollama /api/ps); RAM của máy
   gpu.py               Lấy mẫu GPU bằng nvidia-smi (%, bộ nhớ, nhiệt độ, công suất); bộ nhớ chung → RAM

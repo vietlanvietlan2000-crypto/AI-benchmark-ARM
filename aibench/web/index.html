@@ -399,6 +399,51 @@
   #trDoc .tblwrap { overflow-x: auto; } #trDoc table { border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
   #trDoc td { border: 1px solid var(--line); padding: 4px 8px; }
   h3 { font-size: 13px; margin: 18px 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  #vdView { position: relative; z-index: 1; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; padding: 16px 24px; max-width: 1500px; margin: 0 auto; }
+  #vdView[hidden] { display: none; }
+  @media (max-width: 900px) { #vdView { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+  #vdView select, #vdView .vdrange input { box-sizing: border-box; }
+  #vdView .card > select { width: 100%; }
+  .vdplat { margin-top: 8px; min-height: 22px; font-size: 12.5px; }
+  .vdchip { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); font-size: 12px; font-weight: 600; }
+  .vdchip.youtube { border-color: #ef4444; } .vdchip.tiktok { border-color: #06b6d4; } .vdchip.facebook { border-color: #3b82f6; } .vdchip.instagram { border-color: #d946ef; }
+  #vdHead { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; }
+  #vdHead .media { flex: 0 1 480px; min-width: 240px; }
+  #vdHead .media video, #vdHead .media img { width: 100%; max-height: 420px; object-fit: contain; background: #000; border-radius: 8px; display: block; }
+  #vdHead .media audio { width: 100%; }
+  #vdHead .meta { flex: 1 1 240px; min-width: 0; }
+  #vdHead .meta h1 { font-size: 19px; line-height: 1.35; margin: 0 0 6px; }
+  #vdHead .meta .help a { color: inherit; }
+  #vdHead .desc { margin-top: 8px; font-size: 12.5px; color: var(--muted); max-height: 110px; overflow: auto; white-space: pre-wrap; }
+  #vdQual { width: auto; margin: 0; }
+  #vdFiles .lcp { margin: 6px 0 0; }
+  .vdtools { gap: 6px; } .vdtools select { width: auto; margin: 0; max-width: 260px; }
+  .vdrange { display: inline-flex; gap: 4px; align-items: center; font-size: 12.5px; color: var(--muted); }
+  .vdrange input { width: 70px; margin: 0; padding: 5px 7px; }
+  .vdrange button, #vdText .ts { padding: 3px 7px; font-size: 12px; }
+  #vdText { max-height: 62vh; overflow: auto; line-height: 1.6; font-size: 15px; margin-top: 6px; }
+  #vdText .vl { display: flex; gap: 10px; padding: 3px 6px; border-radius: 6px; }
+  #vdText .vl.on { background: var(--soft); }
+  #vdText .ts { flex: 0 0 auto; border: 0; background: none; color: var(--accent); font-family: ui-monospace, Consolas, monospace; cursor: pointer; box-shadow: none; padding: 0 2px; }
+  #vdText .ts:hover { text-decoration: underline; }
+  #vdText .tx { flex: 1; min-width: 0; }
+  #vdText .vtr { display: block; color: var(--muted); font-size: 13.5px; }
+  #vdText .pend { opacity: .5; }
+  #vdText p { margin: 0 0 12px; } #vdText p.vtr { color: var(--muted); font-size: 14px; margin-top: -6px; }
+  .vdi { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .vdi:hover, .vdi.on { background: var(--soft); }
+  .vdi img, .vdi .ph { width: 64px; height: 40px; object-fit: cover; border-radius: 5px; background: var(--line); flex: 0 0 auto; }
+  .vdi .n { flex: 1; min-width: 0; } .vdi .n b { font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vdi .n div { font-size: 11.5px; color: var(--muted); }
+  .vdi button { border: 0; background: none; color: var(--muted); padding: 0 4px; cursor: pointer; box-shadow: none; }
+  .vdi button:hover { color: var(--bad); }
+  #vdCookie { position: fixed; inset: 0; z-index: 21; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #vdCookie[hidden] { display: none; }
+  #vdCookie .box { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius); width: min(620px, 100%); max-height: 100%; display: flex; flex-direction: column; }
+  #vdCookie .vh { display: flex; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  #vdCookie .vh b { flex: 1; }
+  #vdCookie .lcbody { overflow: auto; padding: 14px 18px; }
+  #vdCookie ol { padding-left: 20px; margin: 6px 0; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -408,7 +453,7 @@
     <img id="logo" src="/logo-mark.png" alt="Tech by Lân" data-full="/logo.png">
     <div><div class="name">Tech by Lân</div><div class="sub"><b>AI Bench Spark</b> · <span data-i18n="tagline"></span></div></div>
   </div>
-  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button></div>
+  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button><button id="viewVd" data-i18n="viewVd"></button></div>
   <span class="pill"><span class="dot" id="lmDot"></span><select id="rtSel" class="rtsel" data-i18n-title="rtTip"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select><span id="lmText">…</span>
     <button id="lmStart" hidden data-i18n="lmStartBtn"></button></span>
   <span class="pill" id="gpuText">GPU…</span>
@@ -559,6 +604,74 @@
     <article id="trDoc"></article>
   </div>
 </section>
+<section id="vdView" hidden>
+  <div>
+    <div class="card">
+      <h2 data-i18n="vdTitle"></h2>
+      <div class="trurl"><input id="vdUrl" data-i18n-ph="vdUrlPh"><button class="primary" id="vdGo" data-i18n="vdGo"></button></div>
+      <div class="vdplat" id="vdPlat"></div>
+      <div class="help" id="vdMsg"></div>
+      <div class="help" style="margin-top:8px"><span data-i18n="vdCookieQ"></span> <button class="cloudcfg" id="vdCookieBtn" data-i18n="vdCookieBtn"></button></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="vdAsrT"></h2>
+      <label for="vdSource" style="margin-top:0" data-i18n="vdSource"></label>
+      <select id="vdSource"><option value="auto" data-i18n="vdSrcAuto"></option><option value="asr" data-i18n="vdSrcAsr"></option></select>
+      <label data-i18n="vdEngine"></label>
+      <div class="srcrow"><div class="seg" role="group" id="vdEng"><button data-src="local" data-i18n="srcLocal"></button><button data-src="cloud" data-i18n="srcCloud"></button></div>
+        <button class="cloudcfg" data-i18n="cloudCfg"></button></div>
+      <div id="vdLocalBox"><label for="vdWhisper" style="margin-top:0" data-i18n="vdWhisper"></label><select id="vdWhisper"></select></div>
+      <div id="vdCloudBox"><label for="vdCloudSel" style="margin-top:0" data-i18n="vdCloudSel"></label><select id="vdCloudSel"></select></div>
+      <label for="vdLang" data-i18n="vdLang"></label><select id="vdLang"></select>
+      <div class="help" id="vdAsrHelp" style="margin-top:8px"></div>
+    </div>
+    <div class="card"><h2 data-i18n="vdHist"></h2><div id="vdList"></div></div>
+  </div>
+  <div>
+    <div class="card">
+      <div id="vdHead"></div>
+      <div class="trbar">
+        <button class="primary" id="vdTx"></button><button id="vdTxStop" hidden data-i18n="trStop"></button>
+        <span class="sp"></span>
+        <select id="vdQual"><option value="best" data-i18n="vdQBest"></option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="audio" data-i18n="vdQAudio"></option></select>
+        <button id="vdDl" data-i18n="vdDl"></button><button id="vdDlStop" hidden data-i18n="trStop"></button><button id="vdDel" data-i18n="trDel"></button>
+      </div>
+      <div class="bar" id="vdBarWrap" hidden><div id="vdBar"></div></div>
+      <div class="help" id="vdStatus"></div>
+      <div id="vdFiles"></div>
+    </div>
+    <div class="card" id="vdTextCard">
+      <div class="trbar vdtools">
+        <div class="seg" role="group" id="vdMode"><button data-m="ts" data-i18n="vdModeTs"></button><button data-m="raw" data-i18n="vdModeRaw"></button></div>
+        <span class="vdrange"><span data-i18n="vdFrom"></span><input id="vdFrom" placeholder="0:00"><button id="vdFromNow" data-i18n-title="vdNowTip">◷</button>
+          <span data-i18n="vdTo"></span><input id="vdTo" placeholder="–"><button id="vdToNow" data-i18n-title="vdNowTip">◷</button><button id="vdRangeClr" data-i18n-title="vdRangeClr">✕</button></span>
+        <span class="sp"></span>
+        <button id="vdCopy" data-i18n="vdCopy"></button><button id="vdSaveTxt">.txt</button><button id="vdSaveSrt">.srt</button>
+      </div>
+      <div class="trbar vdtools">
+        <span class="help" data-i18n="vdTrTo"></span><select id="vdTrLang"></select>
+        <div class="seg" role="group" id="vdSrc"><button data-src="local" data-i18n="srcLocal"></button><button data-src="cloud" data-i18n="srcCloud"></button></div>
+        <select id="vdModel"></select>
+        <button class="primary" id="vdTrRun"></button><button id="vdTrStop" hidden data-i18n="trStop"></button>
+        <span class="sp"></span>
+        <div class="seg" role="group" id="vdShow"><button data-s="orig" data-i18n="vdShowOrig"></button><button data-s="tr" data-i18n="vdShowTr"></button><button data-s="bi" data-i18n="vdShowBi"></button></div>
+      </div>
+      <div class="help" id="vdTrStatus"></div>
+      <div id="vdText"></div>
+    </div>
+  </div>
+</section>
+<div id="vdCookie" hidden><div class="box">
+  <div class="vh"><b data-i18n="vdCkTitle"></b><button id="vdCkClose">✕</button></div>
+  <div class="lcbody">
+    <p class="help" data-i18n="vdCkWhy"></p>
+    <div id="vdCkList"></div>
+    <h3 data-i18n="vdCkHow"></h3>
+    <ol><li data-i18n="vdCk1"></li><li data-i18n="vdCk2"></li><li data-i18n="vdCk3"></li><li data-i18n="vdCk4"></li></ol>
+    <p class="help" data-i18n="vdCkNote"></p>
+    <input type="file" id="vdCkFile" accept=".txt,text/plain" hidden>
+  </div>
+</div></div>
 <div id="llmCloud" hidden><div class="box">
   <div class="vh"><b data-i18n="lcTitle"></b><button id="lcClose">✕</button></div>
   <div class="lcbody">
@@ -674,6 +787,36 @@ const T = {
     trExport: "Lưu HTML", trDel: "Xóa", trDelAsk: n => `Xóa bài "${n}" cùng ảnh đã tải?`, trNoModel: "Hãy chọn model dịch.",
     trDone: (m, s) => `✓ Đã dịch xong bằng ${m}${s ? ` trong ${s} giây` : ""}.`, trPartial: (a, b) => `Đã dịch ${a}/${b} đoạn. Bấm Dịch tiếp để dịch phần còn lại.`,
     trReady: (n, k) => `${n} đoạn văn, ${k} hình ảnh. Chọn model rồi bấm Dịch.`, trProg: (a, b) => `${a}/${b} đoạn`,
+    viewVd: "Video", vdTitle: "Lấy video", vdUrlPh: "Dán link YouTube, TikTok, Facebook hoặc Instagram…", vdGo: "Lấy video",
+    vdPlat: {youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", other: "Nền tảng khác"},
+    vdShort: "Video ngắn", vdLong: "Video dài", vdUnknown: "Chưa nhận ra nền tảng – app vẫn thử lấy video.",
+    vdFetching: "Đang đọc thông tin video…", vdCookieQ: "Video cần đăng nhập?", vdCookieBtn: "🍪 Cookie",
+    vdAsrT: "Chép lời", vdSource: "Lấy lời từ", vdSrcAuto: "Phụ đề có sẵn của video (nếu có), không có thì nghe giọng nói", vdSrcAsr: "Luôn nghe giọng nói (Whisper)",
+    vdEngine: "Nghe giọng nói bằng", vdWhisper: "Model Whisper", vdCloudSel: "Dịch vụ chép lời", vdLang: "Ngôn ngữ nói trong video",
+    vdLangAuto: "Tự nhận ra", vdWAuto: (g) => `Tự chọn (${g ? "large-v3-turbo, chạy GPU" : "small, chạy CPU"})`, vdWReady: " ✓ đã tải",
+    vdGpuYes: "Có GPU NVIDIA: Whisper chạy trên GPU, video 10 phút chép lời trong khoảng nửa phút. Lần đầu app tải model Whisper (0,15–1,6 GB).",
+    vdGpuNo: "Whisper chạy bằng CPU (máy không có GPU NVIDIA, hoặc thư viện Whisper chưa dùng được GPU trên loại máy này): video dài sẽ mất vài phút. Chọn model small hoặc base cho nhanh.",
+    vdCloudHelp: "Âm thanh của video được gửi tới dịch vụ cloud để chép lời, tính phí theo phút âm thanh.",
+    vdCloudNone: "Chưa có dịch vụ cloud nào chép lời được. Bấm ⚙ Model cloud và thêm khóa OpenAI hoặc Groq.",
+    vdHist: "Video đã lấy", vdEmpty: "Chưa có video nào.", vdNone: "Dán link video bên trái để bắt đầu.",
+    vdTxRun: "📝 Chép lời", vdTxRedo: "📝 Chép lời lại", vdRedoAsk: "Chép lời lại sẽ thay bản chép lời hiện có và xóa các bản dịch của nó. Tiếp tục?", vdQBest: "Chất lượng tốt nhất", vdQAudio: "Chỉ âm thanh (MP3)", vdDl: "⬇ Tải clip",
+    vdDelAsk: n => `Xóa video "${n}" cùng bản chép lời và các file đã tải?`,
+    vdFile: (q, mb) => `${q} · ${mb} MB`, vdPlay: "▶ Xem", vdSaveAs: "💾 Lưu về máy", vdReveal: "📂 Mở thư mục", vdFileDel: "Xóa file", vdFileDelAsk: n => `Xóa file ${n} khỏi máy?`,
+    vdDlProg: (p, sp, eta) => `Đang tải clip… ${p}${sp ? ` · ${sp} MB/s` : ""}${eta != null ? ` · còn ${eta} giây` : ""}`,
+    vdDlDone: n => `✓ Đã tải xong: ${n}. Trình duyệt đang lưu file vào thư mục Tải xuống.`,
+    vdModeTs: "⏱ Có mốc thời gian", vdModeRaw: "📄 Lời thô", vdFrom: "Từ", vdTo: "đến", vdNowTip: "Lấy thời điểm đang phát", vdRangeClr: "Bỏ giới hạn thời gian",
+    vdCopy: "📋 Copy", vdCopied: n => `✓ Đã copy ${n} ký tự vào clipboard.`, vdCopyFail: "Trình duyệt không cho copy tự động; hãy bôi đen rồi bấm Ctrl+C.",
+    vdTrTo: "Dịch sang", vdTrRun: "Dịch", vdTrMore: "Dịch tiếp", vdTrRedo: "Dịch lại", vdShowOrig: "Bản gốc", vdShowTr: "Bản dịch", vdShowBi: "Song ngữ",
+    vdNoText: "Chưa có bản chép lời. Bấm 📝 Chép lời.", vdNoneInRange: "Không có lời nào trong khoảng thời gian đã chọn.",
+    vdTxInfo: (n, e, s, l) => `${n} đoạn · ${e}${l ? ` · ngôn ngữ: ${l}` : ""}${s ? ` · ${s} giây` : ""}`,
+    vdTrDone: (l, m, s) => `✓ Đã dịch sang ${l} bằng ${m}${s ? ` trong ${s} giây` : ""}.`, vdTrPart: (a, b) => `Đã dịch ${a}/${b} đoạn. Bấm Dịch tiếp để dịch phần còn lại.`,
+    vdTrProg: (a, b) => `${a}/${b} đoạn`, vdAvail: (a, b) => `Phụ đề có sẵn: ${[a ? "của người đăng" : "", b ? "tự động" : ""].filter(Boolean).join(", ") || "không có (sẽ nghe giọng nói)"}`,
+    vdCkTitle: "Cookie đăng nhập", vdCkWhy: "Instagram, Facebook (và đôi khi TikTok, YouTube) chỉ cho tải một số video khi đã đăng nhập. Nạp file cookies.txt của tài khoản bạn để app tải được các video đó.",
+    vdCkSet: d => `✓ Đã nạp (${d})`, vdCkUnset: "Chưa nạp", vdCkLoad: "Nạp file", vdCkDel: "Xóa", vdCkHow: "Cách lấy file cookies.txt",
+    vdCk1: "Trên Chrome hoặc Edge, cài tiện ích \"Get cookies.txt LOCALLY\" (hoặc tiện ích tương tự xuất định dạng Netscape).",
+    vdCk2: "Mở trang của nền tảng (vd. instagram.com) và đăng nhập tài khoản.", vdCk3: "Bấm biểu tượng tiện ích → Export để lưu file cookies.txt.",
+    vdCk4: "Quay lại đây, bấm Nạp file ở dòng của nền tảng đó và chọn file vừa lưu.",
+    vdCkNote: "Cookie cho phép truy cập tài khoản của bạn: file chỉ lưu trên máy này (thư mục video_cookies), không đưa lên GitHub. Nên dùng một tài khoản phụ. Cookie hết hạn thì xuất và nạp lại.",
     chatSetup: "Chatbot", chatModel: "Model trả lời", chatUseDocs: "Tra cứu tài liệu trước khi trả lời",
     chatUseDocsHelp: "Bật: AI chỉ trả lời theo tài liệu trong thư mục bên dưới. Tắt: chat tự do với model.",
     sgOk: "  ✓ vừa máy", sgTight: "  △ vừa sát VRAM", sgNo: "  ✗ quá lớn với máy này",
@@ -849,6 +992,36 @@ const T = {
     trExport: "Save HTML", trDel: "Delete", trDelAsk: n => `Delete "${n}" and its downloaded images?`, trNoModel: "Pick a translation model.",
     trDone: (m, s) => `✓ Translated with ${m}${s ? ` in ${s} s` : ""}.`, trPartial: (a, b) => `Translated ${a}/${b} segments. Click Continue to translate the rest.`,
     trReady: (n, k) => `${n} paragraphs, ${k} images. Pick a model and click Translate.`, trProg: (a, b) => `${a}/${b} segments`,
+    viewVd: "Video", vdTitle: "Get a video", vdUrlPh: "Paste a YouTube, TikTok, Facebook or Instagram link…", vdGo: "Get video",
+    vdPlat: {youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", other: "Other platform"},
+    vdShort: "Short video", vdLong: "Long video", vdUnknown: "Platform not recognized – the app will still try.",
+    vdFetching: "Reading video information…", vdCookieQ: "Video needs a login?", vdCookieBtn: "🍪 Cookies",
+    vdAsrT: "Transcript", vdSource: "Get the words from", vdSrcAuto: "The video's own subtitles (if any), otherwise listen to the speech", vdSrcAsr: "Always listen to the speech (Whisper)",
+    vdEngine: "Speech recognition", vdWhisper: "Whisper model", vdCloudSel: "Transcription service", vdLang: "Spoken language",
+    vdLangAuto: "Detect automatically", vdWAuto: (g) => `Automatic (${g ? "large-v3-turbo on GPU" : "small on CPU"})`, vdWReady: " ✓ downloaded",
+    vdGpuYes: "NVIDIA GPU found: Whisper runs on the GPU, a 10-minute video takes about half a minute. The Whisper model (0.15–1.6 GB) downloads on first use.",
+    vdGpuNo: "Whisper runs on the CPU (no NVIDIA GPU, or the Whisper library cannot use the GPU on this kind of PC): long videos take a few minutes. Pick small or base for speed.",
+    vdCloudHelp: "The video's audio is sent to the cloud service for transcription, billed per minute of audio.",
+    vdCloudNone: "No cloud service that can transcribe yet. Click ⚙ Cloud models and add an OpenAI or Groq key.",
+    vdHist: "Videos", vdEmpty: "No videos yet.", vdNone: "Paste a video link on the left to start.",
+    vdTxRun: "📝 Transcribe", vdTxRedo: "📝 Transcribe again", vdRedoAsk: "Transcribing again replaces the current transcript and deletes its translations. Continue?", vdQBest: "Best quality", vdQAudio: "Audio only (MP3)", vdDl: "⬇ Download clip",
+    vdDelAsk: n => `Delete "${n}" with its transcript and downloaded files?`,
+    vdFile: (q, mb) => `${q} · ${mb} MB`, vdPlay: "▶ Play", vdSaveAs: "💾 Save to computer", vdReveal: "📂 Open folder", vdFileDel: "Delete file", vdFileDelAsk: n => `Delete ${n} from this computer?`,
+    vdDlProg: (p, sp, eta) => `Downloading… ${p}${sp ? ` · ${sp} MB/s` : ""}${eta != null ? ` · ${eta} s left` : ""}`,
+    vdDlDone: n => `✓ Downloaded: ${n}. The browser is saving it to your Downloads folder.`,
+    vdModeTs: "⏱ With timestamps", vdModeRaw: "📄 Plain text", vdFrom: "From", vdTo: "to", vdNowTip: "Use the current playback time", vdRangeClr: "Clear the time range",
+    vdCopy: "📋 Copy", vdCopied: n => `✓ Copied ${n} characters to the clipboard.`, vdCopyFail: "The browser blocked copying; select the text and press Ctrl+C.",
+    vdTrTo: "Translate to", vdTrRun: "Translate", vdTrMore: "Continue", vdTrRedo: "Translate again", vdShowOrig: "Original", vdShowTr: "Translation", vdShowBi: "Bilingual",
+    vdNoText: "No transcript yet. Click 📝 Transcribe.", vdNoneInRange: "Nothing is said in the chosen time range.",
+    vdTxInfo: (n, e, s, l) => `${n} lines · ${e}${l ? ` · language: ${l}` : ""}${s ? ` · ${s} s` : ""}`,
+    vdTrDone: (l, m, s) => `✓ Translated to ${l} with ${m}${s ? ` in ${s} s` : ""}.`, vdTrPart: (a, b) => `Translated ${a}/${b} lines. Click Continue for the rest.`,
+    vdTrProg: (a, b) => `${a}/${b} lines`, vdAvail: (a, b) => `Subtitles: ${[a ? "by the uploader" : "", b ? "automatic" : ""].filter(Boolean).join(", ") || "none (speech will be transcribed)"}`,
+    vdCkTitle: "Login cookies", vdCkWhy: "Instagram, Facebook (and sometimes TikTok, YouTube) only allow some videos when logged in. Load your account's cookies.txt so the app can download them.",
+    vdCkSet: d => `✓ Loaded (${d})`, vdCkUnset: "Not loaded", vdCkLoad: "Load file", vdCkDel: "Delete", vdCkHow: "How to get cookies.txt",
+    vdCk1: "In Chrome or Edge, install the \"Get cookies.txt LOCALLY\" extension (or another one that exports the Netscape format).",
+    vdCk2: "Open the platform's site (e.g. instagram.com) and log in.", vdCk3: "Click the extension icon → Export to save cookies.txt.",
+    vdCk4: "Come back here, click Load file on that platform's row and pick the saved file.",
+    vdCkNote: "Cookies give access to your account: the file stays on this computer only (video_cookies folder) and is never pushed to GitHub. A secondary account is a good idea. When cookies expire, export and load them again.",
     chatSetup: "Chatbot", chatModel: "Answering model", chatUseDocs: "Look up documents before answering",
     chatUseDocsHelp: "On: the AI answers only from the documents in the folder below. Off: free chat with the model.",
     sgOk: "  ✓ fits", sgTight: "  △ barely fits", sgNo: "  ✗ too large for this machine",
@@ -960,6 +1133,13 @@ const D = {
   "Đang lập chỉ mục tài liệu, hãy đợi xong hoặc bấm Dừng": "Documents are being indexed; wait or click Stop",
   "Đã dừng. Phần đã làm (trang đã OCR, tài liệu đã lưu) được giữ lại, bấm Cập nhật chỉ mục để làm tiếp.": "Stopped. Work done so far (OCR'd pages, stored documents) is kept; click Update index to continue.", "Tài liệu này chưa có trong chỉ mục": "This document is not in the index",
   "Không tìm được kết quả trên internet (nguồn tìm kiếm không phản hồi). Hãy thử lại sau ít giây.": "No internet results (the search source did not respond). Try again in a few seconds.",
+  "Hãy dán link video": "Paste a video link", "Đang tải clip…": "Downloading the clip…", "Đang ghép hình và tiếng…": "Merging video and audio…",
+  "Đang chuyển sang MP3…": "Converting to MP3…", "Đang xử lý file…": "Processing the file…", "Đã tải xong một phần, đang xử lý…": "Part downloaded, processing…",
+  "Đang lấy phụ đề có sẵn của video…": "Fetching the video's subtitles…", "Đang tải âm thanh…": "Downloading the audio…",
+  "Đang chuẩn bị âm thanh để gửi lên cloud…": "Preparing the audio for the cloud…", "Đang dịch…": "Translating…",
+  "Phụ đề tự động của nền tảng": "Platform's automatic subtitles", "Phụ đề của người đăng": "Uploader's subtitles",
+  "Video này không có tiếng (chỉ có hình) nên không có lời để chép.": "This video has no audio track, so there is nothing to transcribe.",
+  "Link này không phải link video được hỗ trợ.": "This is not a supported video link.", "Video chưa có bản chép lời": "The video has no transcript yet",
   "Không có dữ liệu để xuất": "Nothing to export",
   "Đang nạp model…": "Loading the model…", "Đang tìm tài liệu liên quan…": "Finding relevant documents…", "Model đang suy nghĩ…": "The model is thinking…",
   "Chưa có chỉ mục tài liệu. Hãy bấm \"Cập nhật chỉ mục\" trước.": "There is no document index yet. Click \"Update index\" first.",
@@ -1043,6 +1223,13 @@ const R = [
   [/Không có thư mục hóa đơn:/, "Invoice folder not found:"], [/Không có hóa đơn \(ảnh hoặc PDF\) nào trong/, "No invoices (images or PDF) in"], [/^Điện (\d+) ảnh \(Wh\)$/, "Energy for $1 images (Wh)"],
   [/([\d.,]+) giây/g, "$1 s"],
   [/Đang có một bài test chạy, hãy đợi hoặc huỷ nó trước/, "A test is already running — wait for it or cancel it first"],
+  [/Đang tải âm thanh… (\d+)%/, "Downloading the audio… $1%"], [/Đang tải model Whisper (\S+) \(chỉ lần đầu\)… (\d+)%/, "Downloading Whisper model $1 (first time only)… $2%"],
+  [/Đang nạp model Whisper (\S+)/, "Loading Whisper model $1"], [/Đang chép lời bằng Whisper (\S+)/, "Transcribing with Whisper $1"],
+  [/Đang chép lời trên cloud \((.+?)\)… phần (\d+)\/(\d+)/, "Transcribing in the cloud ($1)… part $2/$3"], [/GPU lỗi \((.+)\), chuyển sang chạy bằng CPU…/, "GPU error ($1), switching to the CPU…"],
+  [/Video cần đăng nhập hoặc (\S+) đang chặn tải tự động\. Nạp file cookies\.txt của \S+ \(nút 🍪 Cookie\) rồi thử lại\./, "The video needs a login or $1 is blocking automated downloads. Load $1's cookies.txt (🍪 Cookies button) and try again."],
+  [/Cookie (\S+) đã nạp có thể đã hết hạn: xuất lại file cookies\.txt rồi nạp lại \(nút 🍪 Cookie\)\./, "The loaded $1 cookies may have expired: export cookies.txt again and reload it (🍪 Cookies button)."],
+  [/ Chi tiết: /, " Details: "], [/Link này là danh sách nhiều video\. Hãy mở một video rồi dán link của riêng video đó\./, "This link is a list of videos. Open one video and paste its own link."],
+  [/File không đúng dạng cookies\.txt \(Netscape\)\..*/, "The file is not a cookies.txt (Netscape) file. Export it with \"Get cookies.txt LOCALLY\" or a similar extension, in Netscape format."],
   [/Chưa chọn model/, "No model selected"], [/Không có module này/, "Unknown module"],
   [/Không có thư mục ảnh hóa đơn:/, "Invoice image folder not found:"],
   [/Không có ảnh hóa đơn nào trong/, "No invoice images in"],
@@ -1178,6 +1365,7 @@ async function refreshStatus() {
   paintDirs();
   if (view === "chat") { fillChatModels(); paintChat(); if (!chatState || !chatState.indexing.running) loadChatState(); }
   if (view === "tr") fillTrModels();
+  if (view === "vd") fillVdModels();
   syncQuick();
 }
 // Dòng trạng thái trên thanh đầu (tách riêng để đổi ngôn ngữ là vẽ lại được ngay).
@@ -1666,7 +1854,7 @@ function applyLang() {
   $("langVi").classList.toggle("on", lang === "vi"); $("langEn").classList.toggle("on", lang === "en");
   $("logo").title = t("logoTip");
   paintTools(); paintStatus(); paintDirs(); paintChat(); paintDocs(); paintConvs(); paintConvName(); paintCloud();
-  paintLlm(); paintTr(); paintTrList();
+  paintLlm(); paintTr(); paintTrList(); vdPaintAll();
   if (mods.length) {
     const keep = formParams();  // giữ lại những gì người dùng đã nhập
     fillModules(); renderForm();
@@ -1786,6 +1974,7 @@ $("fxBtn").onclick = () => { fx.toggle(); paintTools(); };
 let view = "bench", chatMsgs = [], chatBusy = false, chatState = null, chatTimer = null;
 function setView(v) {
   view = v; store.set("view", v);
+  $("viewVd").classList.toggle("on", v === "vd"); $("vdView").hidden = v !== "vd";
   $("viewBench").classList.toggle("on", v === "bench"); $("viewChat").classList.toggle("on", v === "chat");
   $("viewTr").classList.toggle("on", v === "tr");
   $("chatView").hidden = v !== "chat"; $("trView").hidden = v !== "tr";
@@ -1793,10 +1982,12 @@ function setView(v) {
   $("compare").hidden = v !== "bench" || !cmpOpen;
   if (v === "chat") { fillChatModels(); loadChatState(); }
   if (v === "tr") { fillTrModels(); loadTrList(); paintTr(); }
+  if (v === "vd") { vdLoadOpts(); fillVdModels(); vdLoadList(); vdPaint(); }
 }
 $("viewBench").onclick = () => setView("bench");
 $("viewChat").onclick = () => setView("chat");
 $("viewTr").onclick = () => setView("tr");
+$("viewVd").onclick = () => setView("vd");
 // ----- Model nào vừa máy này (Chatbot) -----
 // Model trả lời và model lập chỉ mục chạy CÙNG LÚC khi hỏi đáp nên VRAM phải chứa cả hai; model OCR chạy một mình
 // (app gỡ các model khác khi OCR). Bộ nhớ ước lượng như phần Benchmark: file model +5% +0,3 GB, cộng bộ nhớ ngữ cảnh.
@@ -2370,7 +2561,7 @@ function fillCloudSel(id, key) {
 }
 async function loadLlm() {
   try { llm = await api("/api/llm-cloud"); } catch (e) { return; }
-  fillChatModels(); fillTrModels(); paintLlm();
+  fillChatModels(); fillTrModels(); fillVdModels(); vdPaintAsr(); paintLlm();
 }
 function paintLlm() {
   if (!llm.presets.length) return;
@@ -2398,7 +2589,7 @@ $("lcList").onclick = async e => {
   const p = llm.providers.find(x => x.id === del.dataset.lcdel);
   if (!confirm(t("lcDelAsk", p ? p.name : del.dataset.lcdel))) return;
   try { llm.providers = (await api("/api/llm-cloud/provider/" + encodeURIComponent(del.dataset.lcdel), {method: "DELETE"})).providers; } catch (err) { alert(err.message); }
-  fillChatModels(); fillTrModels(); paintLlm();
+  fillChatModels(); fillTrModels(); fillVdModels(); vdPaintAsr(); paintLlm();
 };
 $("lcSave").onclick = async () => {
   const id = $("lcPreset").value, m = $("lcMsg");
@@ -2409,7 +2600,7 @@ $("lcSave").onclick = async () => {
     llm.providers = r.providers; $("lcKey").value = "";
     const p = llm.providers.find(x => x.id === id);
     m.textContent = t("lcSaved", p ? p.models.length : 0);
-    fillChatModels(); fillTrModels(); paintLlm();
+    fillChatModels(); fillTrModels(); fillVdModels(); vdPaintAsr(); paintLlm();
   } catch (e) { m.className = "err"; m.textContent = e.message; }
   $("lcSave").disabled = false;
 };
@@ -2563,10 +2754,405 @@ $("trStop").onclick = () => { if (trAbort) trAbort.abort(); };
 $("trBi").onclick = () => { store.set("trBi", store.get("trBi") === "1" ? "0" : "1"); paintTr(); };
 $("trExport").onclick = () => { if (trArt) location.href = `/api/translate/${encodeURIComponent(trArt.id)}/export`; };
 $("trDel").onclick = () => { if (trArt) trDelete(trArt.id, (trArt.vi || {}).title || trArt.title); };
+// ----- Video: dán link YouTube/TikTok/Facebook/Instagram → chép lời, tải clip, dịch bản chép lời -----
+let vd = null, vdVids = [], vdOpts = null, vdBusy = "", vdAbort = null, vdDlAbort = null, vdTrAbort = null, vdSt = "", vdTrSt = "", vdPlayFile = "";
+const VD_LANG = {vi: ["Tiếng Việt", "Vietnamese"], en: ["Tiếng Anh", "English"], zh: ["Tiếng Trung", "Chinese"], ja: ["Tiếng Nhật", "Japanese"],
+  ko: ["Tiếng Hàn", "Korean"], fr: ["Tiếng Pháp", "French"], de: ["Tiếng Đức", "German"], es: ["Tiếng Tây Ban Nha", "Spanish"],
+  pt: ["Tiếng Bồ Đào Nha", "Portuguese"], ru: ["Tiếng Nga", "Russian"], th: ["Tiếng Thái", "Thai"], id: ["Tiếng Indonesia", "Indonesian"],
+  hi: ["Tiếng Hindi", "Hindi"], ar: ["Tiếng Ả Rập", "Arabic"]};
+const vdLn = c => { const x = VD_LANG[(c || "").split("-")[0]]; return x ? x[lang === "en" ? 1 : 0] : c || ""; };
+const vdTime = sec => { sec = Math.max(0, Math.floor(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = String(sec % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s2}` : `${m}:${s2}`; };
+const vdParseT = str => { str = (str || "").trim(); if (!str) return null;
+  if (/^\d+(\.\d+)?$/.test(str)) return +str;
+  const p = str.split(":").map(Number); if (p.some(isNaN) || p.length > 3) return null; return p.reduce((a, b) => a * 60 + b, 0); };
+function vdDetect(url) {
+  let u; try { u = new URL(/^https?:\/\//i.test(url) ? url : "https://" + url); } catch (e) { return null; }
+  const h = u.hostname.toLowerCase(), p = u.pathname.toLowerCase();
+  if (h === "youtu.be" || h.endsWith("youtube.com") || h.endsWith("youtube-nocookie.com")) return ["youtube", p.startsWith("/shorts/")];
+  if (h.endsWith("tiktok.com")) return ["tiktok", true];
+  if (h === "fb.watch" || h === "fb.com" || h.endsWith("facebook.com") || h.endsWith(".fb.com")) return ["facebook", p.includes("/reel")];
+  if (h.endsWith("instagram.com")) return ["instagram", /^\/(reels?|p)\//.test(p)];
+  return ["other", false];
+}
+const vdChip = (pf, short) => `<span class="vdchip ${pf}">${esc(t("vdPlat")[pf] || pf)}${short != null ? " · " + esc(t(short ? "vdShort" : "vdLong")) : ""}</span>`;
+function vdPaintPlat() {
+  const u = $("vdUrl").value.trim(), d = u ? vdDetect(u) : null;
+  $("vdPlat").innerHTML = !d ? "" : d[0] === "other" ? `${vdChip("other", null)} <span class="muted">${esc(t("vdUnknown"))}</span>` : vdChip(d[0], d[1]);
+}
+$("vdUrl").oninput = vdPaintPlat;
+$("vdUrl").onkeydown = e => { if (e.key === "Enter") $("vdGo").click(); };
+
+// ---- tùy chọn chép lời ----
+async function vdLoadOpts() {
+  try { vdOpts = await api("/api/video/options"); } catch (e) { return; }
+  vdPaintAsr(); vdPaintCookies();
+}
+const vdEng = () => store.get("vdEng") === "cloud" ? "cloud" : "local";
+function vdPaintAsr() {
+  if (!vdOpts) return;
+  document.querySelectorAll("#vdEng button").forEach(b => b.classList.toggle("on", b.dataset.src === vdEng()));
+  const cloud = vdEng() === "cloud";
+  $("vdLocalBox").hidden = cloud; $("vdCloudBox").hidden = !cloud;
+  const w = $("vdWhisper"), wcur = w.value || store.get("vdWhisper") || "auto";
+  w.innerHTML = `<option value="auto">${esc(t("vdWAuto", vdOpts.gpu))}</option>` +
+    vdOpts.whisper.map(m => `<option value="${esc(m.id)}">${esc(m.id)} (${m.mb >= 1000 ? (m.mb / 1024).toFixed(1) + " GB" : m.mb + " MB"})${m.ready ? esc(t("vdWReady")) : ""}</option>`).join("");
+  w.value = [...w.options].some(o => o.value === wcur) ? wcur : "auto";
+  const c = $("vdCloudSel"), ccur = c.value || store.get("vdCloud") || "";
+  c.innerHTML = vdOpts.cloud.length ? vdOpts.cloud.map(x => `<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.model)}</option>`).join("") : `<option value="">–</option>`;
+  if (vdOpts.cloud.some(x => x.id === ccur)) c.value = ccur;
+  const l = $("vdLang"), lcur = l.value || store.get("vdLang") || "";
+  l.innerHTML = `<option value="">${esc(t("vdLangAuto"))}</option>` + Object.keys(VD_LANG).map(k => `<option value="${k}">${esc(vdLn(k))}</option>`).join("");
+  l.value = lcur;
+  const tl = $("vdTrLang"), tcur = tl.value || store.get("vdTrLang") || (lang === "en" ? "en" : "vi");
+  tl.innerHTML = Object.keys(VD_LANG).map(k => `<option value="${k}">${esc(vdLn(k))}</option>`).join(""); tl.value = tcur;
+  const hp = $("vdAsrHelp");
+  hp.className = "help" + (cloud && !vdOpts.cloud.length ? " err" : "");
+  hp.textContent = cloud ? t(vdOpts.cloud.length ? "vdCloudHelp" : "vdCloudNone") : t(vdOpts.gpu ? "vdGpuYes" : "vdGpuNo");
+}
+document.querySelectorAll("#vdEng [data-src]").forEach(b => { b.onclick = () => {
+  store.set("vdEng", b.dataset.src); vdPaintAsr(); vdPaintBar();
+  if (b.dataset.src === "cloud" && vdOpts && !vdOpts.cloud.length) openLlm();
+}; });
+$("vdWhisper").onchange = () => store.set("vdWhisper", $("vdWhisper").value);
+$("vdCloudSel").onchange = () => store.set("vdCloud", $("vdCloudSel").value);
+$("vdLang").onchange = () => store.set("vdLang", $("vdLang").value);
+$("vdSource").value = store.get("vdSource") === "asr" ? "asr" : "auto";
+$("vdSource").onchange = () => store.set("vdSource", $("vdSource").value);
+
+// ---- model dịch (Trên máy / Cloud, như tab Dịch tin) ----
+function fillVdModels() {
+  paintSrc("vdSrc", "vd");
+  if (srcOf("vd") === "cloud") fillCloudSel("vdModel", "vdModelCloud");
+  else {
+    const el = $("vdModel");
+    if (document.activeElement !== el) {
+      const list = models.filter(isChatCand);
+      const cur = (el.value && !el.value.startsWith("cloud:") ? el.value : "") || store.get("vdModel") || (list.find(m => m.state === "loaded") || list[0] || {}).id || "";
+      el.innerHTML = list.length ? list.map(m => `<option value="${esc(m.id)}">${esc(m.id)}${m.state === "loaded" ? t("loaded") : ""}</option>`).join("")
+        : `<option value="">${esc(t("noModel"))}</option>`;
+      if (list.some(m => m.id === cur)) el.value = cur;
+    }
+  }
+  vdPaintBar();
+}
+$("vdModel").onchange = () => { store.set($("vdModel").value.startsWith("cloud:") ? "vdModelCloud" : "vdModel", $("vdModel").value); vdPaintBar(); };
+document.querySelectorAll("#vdSrc [data-src]").forEach(b => { b.onclick = () => {
+  store.set("vdSrc", b.dataset.src); fillVdModels();
+  if (b.dataset.src === "cloud" && !llm.providers.length) openLlm();
+}; });
+$("vdTrLang").onchange = () => { store.set("vdTrLang", $("vdTrLang").value); vdTrSt = ""; vdPaintBar(); vdPaintText(); };
+
+// ---- vẽ ----
+const vdMode = () => store.get("vdMode") === "raw" ? "raw" : "ts";
+const vdTrCur = () => vd && vd.tr ? vd.tr[$("vdTrLang").value] : null;
+const vdShow = () => { const s = store.get("vdShow") || "orig"; return s !== "orig" && !(vdTrCur() && Object.keys(vdTrCur().items || {}).length) ? "orig" : s; };
+function vdPaintBar() {
+  const a = vd, tx = a && a.transcript, cur = vdTrCur(), n = cur ? Object.keys(cur.items || {}).length : 0, total = tx ? tx.segments.length : 0;
+  $("vdTx").textContent = t(tx ? "vdTxRedo" : "vdTxRun");
+  $("vdTx").disabled = !a || vdBusy === "tx" || (vdEng() === "cloud" && $("vdSource").value === "asr" && !(vdOpts && vdOpts.cloud.length));
+  $("vdTxStop").hidden = vdBusy !== "tx"; $("vdDlStop").hidden = !vdDlAbort;
+  $("vdDl").disabled = !a || !!vdDlAbort; $("vdDel").disabled = !a || !!vdBusy || !!vdDlAbort; $("vdGo").disabled = vdBusy === "info";
+  const model = $("vdModel").value;
+  $("vdTrRun").textContent = t(!n || !cur || cur.model !== model ? "vdTrRun" : n >= total ? "vdTrRedo" : "vdTrMore");
+  $("vdTrRun").disabled = !tx || !model || !!vdTrAbort; $("vdTrStop").hidden = !vdTrAbort;
+  ["vdCopy", "vdSaveTxt", "vdSaveSrt"].forEach(id => { $(id).disabled = !tx; });
+  document.querySelectorAll("#vdMode button").forEach(b => b.classList.toggle("on", b.dataset.m === vdMode()));
+  document.querySelectorAll("#vdShow button").forEach(b => { b.classList.toggle("on", b.dataset.s === vdShow()); b.disabled = b.dataset.s !== "orig" && !n; });
+  const media = document.querySelector("#vdHead video, #vdHead audio");
+  $("vdFromNow").hidden = $("vdToNow").hidden = !media;
+}
+function vdPaintHead() {
+  const a = vd;
+  if (!a) { $("vdHead").innerHTML = `<p class="muted">${esc(t("vdNone"))}</p>`; $("vdFiles").innerHTML = ""; return; }
+  const files = a.files || [], play = files.find(f => f.name === vdPlayFile) || files.find(f => !f.audio) || files.find(f => f.audio);
+  const src = play ? `/api/video/${encodeURIComponent(a.id)}/file/${encodeURIComponent(play.name)}` : "";
+  const old = document.querySelector("#vdHead video, #vdHead audio");
+  if (old && src && old.getAttribute("src") === src && $("vdHead").dataset.id === a.id) { vdPaintMeta(); vdPaintFiles(); return; }  // đang phát thì không vẽ lại trình phát
+  const thumb = a.thumb ? `/api/video/${encodeURIComponent(a.id)}/thumb` : "";
+  const media = !play ? (thumb ? `<img src="${thumb}" alt="">` : "") : play.audio ? `${thumb ? `<img src="${thumb}" alt="">` : ""}<audio controls preload="metadata" src="${src}"></audio>`
+    : `<video controls preload="metadata" src="${src}"${thumb ? ` poster="${thumb}"` : ""}></video>`;
+  $("vdHead").dataset.id = a.id;
+  $("vdHead").innerHTML = `<div class="media">${media}</div><div class="meta" id="vdMeta"></div>`;
+  const m = document.querySelector("#vdHead video, #vdHead audio");
+  if (m) m.ontimeupdate = vdFollow;
+  vdPaintMeta(); vdPaintFiles();
+}
+function vdPaintMeta() {
+  const a = vd, el = $("vdMeta"); if (!el) return;
+  el.innerHTML = `<h1>${esc(a.title)}</h1><div class="help">${vdChip(a.platform, a.short)} ${a.uploader ? esc(a.uploader) + " · " : ""}${a.duration ? vdTime(a.duration) + " · " : ""}<a href="${esc(a.webpage_url)}" target="_blank" rel="noopener">${esc(t("vdPlat")[a.platform] || "link")} ↗</a></div>
+    <div class="help" style="margin-top:6px">${esc(t("vdAvail", (a.subs || []).length, (a.auto_subs || []).length))}</div>${a.description ? `<div class="desc">${esc(a.description)}</div>` : ""}`;
+}
+function vdPaintFiles() {
+  const a = vd;
+  $("vdFiles").innerHTML = (a.files || []).map(f => `<div class="lcp"><div class="n"><b>${esc(f.name)}</b><div>${esc(t("vdFile", f.quality + (f.height && f.quality !== f.height + "p" && !f.audio ? ` (${f.height}p)` : ""), fmt(Math.round(f.size / 104857.6) / 10)))}</div></div>
+    <button data-vf="play" data-n="${esc(f.name)}">${t("vdPlay")}</button><button data-vf="save" data-n="${esc(f.name)}">${t("vdSaveAs")}</button>
+    <button data-vf="reveal" data-n="${esc(f.name)}">${t("vdReveal")}</button><button data-vf="del" data-n="${esc(f.name)}" title="${esc(t("vdFileDel"))}">🗑</button></div>`).join("");
+}
+function vdPaintStatus() {
+  const st = $("vdStatus"), err = vdSt.startsWith("!");
+  st.className = "help" + (err ? " err" : ""); st.textContent = err ? vdSt.slice(1) : vdSt;
+  if (!vdSt && vd && vd.transcript) { const x = vd.transcript; st.textContent = t("vdTxInfo", x.segments.length, tr(x.engine), x.seconds, vdLn(x.lang)); }
+}
+function vdRange() { const f = vdParseT($("vdFrom").value), to = vdParseT($("vdTo").value); return [f == null ? 0 : f, to == null ? Infinity : to]; }
+function vdRows() {  // [{i, s, e, t, tr}] trong khoảng thời gian đã chọn
+  const tx = vd && vd.transcript; if (!tx) return [];
+  const [f, to] = vdRange(), items = (vdTrCur() || {}).items || {};
+  return tx.segments.map((x, i) => ({i, s: x.s, e: x.e, t: x.t, tr: items[i]})).filter(x => x.e > f && x.s < to);
+}
+function vdParas(rows) {  // gộp các dòng thành đoạn văn: ngắt khi nghỉ > 2,5 giây hoặc đoạn đã dài và hết câu
+  const out = []; let cur = null;
+  rows.forEach((r, k) => {
+    const prev = rows[k - 1];
+    const gap = prev ? r.s - prev.e : 0, len = cur ? cur.t.length : 0;
+    if (!cur || gap > 2.5 || (len > 350 && (/[.!?。！？]$/.test(prev.t) || gap > 0.6)) || len > 800) { cur = {s: r.s, t: "", tr: "", pend: false}; out.push(cur); }
+    cur.t += (cur.t ? " " : "") + r.t; cur.tr += (cur.tr ? " " : "") + (r.tr || ""); if (!r.tr) cur.pend = true;
+  });
+  return out;
+}
+function vdPaintText() {
+  vdPaintBar();
+  const box = $("vdText"), tx = vd && vd.transcript, trs = $("vdTrStatus");
+  const cur = vdTrCur(), n = cur ? Object.keys(cur.items || {}).length : 0, total = tx ? tx.segments.length : 0;
+  trs.className = "help" + (vdTrSt.startsWith("!") ? " err" : "");
+  trs.textContent = vdTrSt.startsWith("!") ? vdTrSt.slice(1) : vdTrSt || (!cur || !n ? "" : n >= total ? t("vdTrDone", vdLn($("vdTrLang").value), trModelName(cur.model), cur.seconds) : t("vdTrPart", n, total));
+  if (!vd) { box.innerHTML = ""; return; }
+  if (!tx) { box.innerHTML = vd.live ? "" : `<p class="muted">${esc(t("vdNoText"))}</p>`; if (!vd.live) return; }
+  const rows = tx ? vdRows() : (vd.live || []).map((x, i) => ({i, ...x})), show = vdShow();
+  if (!rows.length) { box.innerHTML = tx ? `<p class="muted">${esc(t("vdNoneInRange"))}</p>` : ""; return; }
+  const keep = box.scrollTop, atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  const body = r => show === "tr" ? `<span class="${r.tr ? "" : "pend"}">${esc(r.tr || r.t)}</span>`
+    : show === "bi" ? `${esc(r.t)}${r.tr ? `<span class="vtr">${esc(r.tr)}</span>` : ""}` : esc(r.t);
+  if (vdMode() === "ts") box.innerHTML = rows.map(r => `<div class="vl" data-i="${r.i}" data-s="${r.s}"><button class="ts" data-t="${r.s}">${vdTime(r.s)}</button><span class="tx">${body(r)}</span></div>`).join("");
+  else box.innerHTML = vdParas(rows).map(p => show === "tr" ? `<p class="${p.pend ? "pend" : ""}">${esc(p.tr || p.t)}</p>`
+    : show === "bi" ? `<p>${esc(p.t)}</p>${p.tr ? `<p class="vtr">${esc(p.tr)}</p>` : ""}` : `<p>${esc(p.t)}</p>`).join("");
+  box.scrollTop = vd.live && atEnd ? box.scrollHeight : keep;
+}
+function vdPaint() { vdPaintHead(); vdPaintStatus(); vdPaintText(); vdPaintList(); }
+function vdPaintAll() { if (!$("vdView")) return; vdPaintAsr(); vdPaintPlat(); vdPaint(); vdPaintCookies(); }
+function vdFollow() {  // tô dòng đang phát
+  const m = document.querySelector("#vdHead video, #vdHead audio"); if (!m || vdMode() !== "ts") return;
+  let on = null;
+  document.querySelectorAll("#vdText .vl").forEach(el => { if (+el.dataset.s <= m.currentTime + 0.2) on = el; });
+  document.querySelectorAll("#vdText .vl.on").forEach(el => { if (el !== on) el.classList.remove("on"); });
+  if (on && !on.classList.contains("on")) { on.classList.add("on"); if (!m.paused) on.scrollIntoView({block: "nearest"}); }
+}
+$("vdText").onclick = e => {
+  const b = e.target.closest(".ts"); if (!b || !vd) return;
+  const sec = +b.dataset.t, m = document.querySelector("#vdHead video, #vdHead audio");
+  if (m) { m.currentTime = sec; m.play().catch(() => {}); return; }
+  if (vd.platform === "youtube") window.open(vd.webpage_url + (vd.webpage_url.includes("?") ? "&" : "?") + "t=" + Math.floor(sec), "_blank", "noopener");
+};
+document.querySelectorAll("#vdMode [data-m]").forEach(b => { b.onclick = () => { store.set("vdMode", b.dataset.m); vdPaintText(); }; });
+document.querySelectorAll("#vdShow [data-s]").forEach(b => { b.onclick = () => { store.set("vdShow", b.dataset.s); vdPaintText(); }; });
+let vdRangeTimer = null;
+["vdFrom", "vdTo"].forEach(id => { $(id).oninput = () => { clearTimeout(vdRangeTimer); vdRangeTimer = setTimeout(vdPaintText, 250); }; });
+$("vdRangeClr").onclick = () => { $("vdFrom").value = $("vdTo").value = ""; vdPaintText(); };
+const vdNow = id => () => { const m = document.querySelector("#vdHead video, #vdHead audio"); if (m) { $(id).value = vdTime(m.currentTime); vdPaintText(); } };
+$("vdFromNow").onclick = vdNow("vdFrom"); $("vdToNow").onclick = vdNow("vdTo");
+
+// ---- copy / lưu ----
+function vdExportText() {
+  const rows = vdRows(), show = vdShow(), pick = r => show === "tr" ? r.tr || r.t : show === "bi" ? r.t + (r.tr ? "\n" + r.tr : "") : r.t;
+  if (vdMode() === "ts") return rows.map(r => `[${vdTime(r.s)}] ${pick(r)}`).join("\n");
+  return vdParas(rows).map(p => show === "tr" ? p.tr || p.t : show === "bi" ? p.t + (p.tr ? "\n" + p.tr : "") : p.t).join("\n\n");
+}
+function vdSrt() {
+  const ts = x => { const ms = Math.round(x * 1000), z = (v, n = 2) => String(v).padStart(n, "0");
+    return `${z(Math.floor(ms / 3600000))}:${z(Math.floor(ms / 60000) % 60)}:${z(Math.floor(ms / 1000) % 60)},${z(ms % 1000, 3)}`; };
+  const show = vdShow();
+  return vdRows().map((r, k) => `${k + 1}\n${ts(r.s)} --> ${ts(Math.max(r.e, r.s + 0.5))}\n${show === "tr" ? r.tr || r.t : show === "bi" ? r.t + (r.tr ? "\n" + r.tr : "") : r.t}\n`).join("\n");
+}
+function vdSaveFile(text, ext) {
+  const name = (vd.title || "video").replace(/[\\/:*?"<>|]+/g, " ").slice(0, 80).trim() + (vdShow() !== "orig" ? ` (${$("vdTrLang").value})` : "") + "." + ext;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], {type: "text/plain;charset=utf-8"})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$("vdCopy").onclick = async () => {
+  const text = vdExportText();
+  try { await navigator.clipboard.writeText(text); vdTrSt = t("vdCopied", text.length); }
+  catch (e) {  // dự phòng khi trình duyệt chặn clipboard API
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    vdTrSt = document.execCommand("copy") ? t("vdCopied", text.length) : "!" + t("vdCopyFail"); ta.remove();
+  }
+  vdPaintText(); setTimeout(() => { if (vdTrSt.includes("✓")) { vdTrSt = ""; vdPaintText(); } }, 4000);
+};
+$("vdSaveTxt").onclick = () => { if (vd && vd.transcript) vdSaveFile(vdExportText(), "txt"); };
+$("vdSaveSrt").onclick = () => { if (vd && vd.transcript) vdSaveFile(vdSrt(), "srt"); };
+
+// ---- danh sách video ----
+async function vdLoadList() { try { vdVids = await api("/api/video"); } catch (e) { vdVids = []; } vdPaintList(); }
+function vdPaintList() {
+  if (!$("vdList")) return;
+  $("vdList").innerHTML = vdVids.length ? vdVids.map(x => `<div class="vdi${vd && vd.id === x.id ? " on" : ""}" data-vd="${esc(x.id)}">
+    ${x.thumb ? `<img src="/api/video/${encodeURIComponent(x.id)}/thumb" alt="" loading="lazy">` : `<span class="ph"></span>`}
+    <div class="n"><b>${x.has_text ? "✓ " : ""}${esc(x.title)}</b><div>${esc(t("vdPlat")[x.platform] || x.platform)}${x.duration ? " · " + vdTime(x.duration) : ""}${x.files ? " · ⬇" + x.files : ""}</div></div>
+    <button data-vddel title="${esc(t("trDel"))}">🗑</button></div>`).join("") : `<div class="muted">${esc(t("vdEmpty"))}</div>`;
+}
+async function vdOpen(id) {
+  try { vd = await api("/api/video/" + encodeURIComponent(id)); } catch (e) { alert(e.message); return; }
+  vdSt = vdTrSt = ""; vdPlayFile = ""; $("vdFrom").value = $("vdTo").value = ""; vdPaint();
+}
+async function vdDelete(id, title) {
+  if (!confirm(t("vdDelAsk", title))) return;
+  try { await api("/api/video/" + encodeURIComponent(id), {method: "DELETE"}); } catch (e) { alert(e.message); return; }
+  if (vd && vd.id === id) { vd = null; vdSt = vdTrSt = ""; vdPaint(); }
+  vdLoadList();
+}
+$("vdList").onclick = e => {
+  const it = e.target.closest("[data-vd]"); if (!it) return;
+  const x = vdVids.find(v => v.id === it.dataset.vd) || {title: ""};
+  if (e.target.closest("[data-vddel]")) { if (!(vd && vd.id === x.id && (vdBusy || vdDlAbort || vdTrAbort))) vdDelete(x.id, x.title); return; }
+  if (vdBusy || vdDlAbort || vdTrAbort) return;
+  vdOpen(x.id);
+};
+$("vdDel").onclick = () => { if (vd) vdDelete(vd.id, vd.title); };
+
+// ---- đọc NDJSON từ server ----
+async function vdStream(url, body, signal, onEv) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body), signal});
+  if (!r.ok) throw new Error(tr((await r.json().catch(() => ({}))).detail || r.statusText));
+  const reader = r.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const {done, value} = await reader.read(); if (done) break;
+    buf += dec.decode(value, {stream: true});
+    const lines = buf.split("\n"); buf = lines.pop();
+    for (const line of lines) if (line) onEv(JSON.parse(line));
+  }
+}
+
+// ---- lấy video ----
+$("vdGo").onclick = async () => {
+  const u = $("vdUrl").value.trim(); if (!u || vdBusy) return;
+  const m = $("vdMsg"); m.className = "help"; m.textContent = t("vdFetching"); vdBusy = "info"; vdPaintBar();
+  try {
+    vd = await api("/api/video/info", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({url: u})});
+    m.textContent = ""; vdSt = vdTrSt = ""; vdPlayFile = ""; $("vdFrom").value = $("vdTo").value = ""; $("vdUrl").value = ""; vdPaintPlat();
+  } catch (e) { m.className = "help err"; m.textContent = e.message; }
+  vdBusy = ""; vdPaint(); vdLoadList();
+};
+
+// ---- chép lời ----
+async function vdTranscribe() {
+  const a = vd; if (!a || vdBusy) return;
+  if (a.transcript && Object.values(a.tr || {}).some(x => Object.keys(x.items || {}).length) && !confirm(t("vdRedoAsk"))) return;
+  vdBusy = "tx"; vdAbort = new AbortController(); vdSt = ""; a.live = []; const keepTx = a.transcript; a.transcript = null;
+  $("vdBarWrap").hidden = false; $("vdBar").style.width = "0%"; vdPaint();
+  let last = 0, ok = false;
+  const body = {source: $("vdSource").value, engine: vdEng(), whisper: $("vdWhisper").value, cloud: $("vdCloudSel").value, lang: $("vdLang").value};
+  try {
+    await vdStream(`/api/video/${encodeURIComponent(a.id)}/transcript`, body, vdAbort.signal, ev => {
+      if (ev.type === "status") vdSt = tr(ev.text);
+      else if (ev.type === "reset") { a.live = []; if (ev.text) vdSt = tr(ev.text); }
+      else if (ev.type === "seg") { a.live.push({s: ev.s, e: ev.e, t: ev.t}); if (ev.p != null) $("vdBar").style.width = Math.round(ev.p * 100) + "%"; }
+      else if (ev.type === "done") { a.transcript = ev.transcript; a.tr = {}; ok = true; vdSt = ""; }
+      else if (ev.type === "error") vdSt = "!" + tr(ev.text);
+      if (Date.now() - last > 300) { last = Date.now(); vdPaintStatus(); vdPaintText(); }
+    });
+  } catch (e) { if (e.name !== "AbortError") vdSt = "!" + e.message; }
+  if (!ok) a.transcript = keepTx;
+  delete a.live; vdBusy = ""; vdAbort = null; $("vdBarWrap").hidden = true;
+  if (vd === a) vdPaint();
+  vdLoadList(); vdLoadOpts();
+}
+$("vdTx").onclick = vdTranscribe;
+$("vdTxStop").onclick = () => { if (vdAbort) vdAbort.abort(); };
+
+// ---- tải clip ----
+$("vdDl").onclick = async () => {
+  const a = vd; if (!a || vdDlAbort) return;
+  vdDlAbort = new AbortController(); vdSt = t("vdDlProg", "", 0, null); $("vdBarWrap").hidden = false; $("vdBar").style.width = "0%"; vdPaintBar(); vdPaintStatus();
+  let file = null;
+  try {
+    await vdStream(`/api/video/${encodeURIComponent(a.id)}/download`, {quality: $("vdQual").value}, vdDlAbort.signal, ev => {
+      if (ev.type === "progress") {
+        const pct = ev.total ? Math.min(100, Math.round(ev.done / ev.total * 100)) : 0;
+        $("vdBar").style.width = pct + "%";
+        vdSt = t("vdDlProg", ev.total ? pct + "%" : fmt(Math.round(ev.done / 104857.6) / 10) + " MB", ev.speed ? fmt(Math.round(ev.speed / 104857.6) / 10) : 0, ev.eta);
+      } else if (ev.type === "status") vdSt = tr(ev.text);
+      else if (ev.type === "done") file = ev.file;
+      else if (ev.type === "error") vdSt = "!" + tr(ev.text);
+      if (vd === a) vdPaintStatus();
+    });
+  } catch (e) { if (e.name !== "AbortError") vdSt = "!" + e.message; else vdSt = ""; }
+  vdDlAbort = null; $("vdBarWrap").hidden = !vdBusy;
+  if (file) {
+    vdSt = t("vdDlDone", file.name);
+    if (vd === a) { a.files = (a.files || []).filter(f => f.name !== file.name).concat([file]); vdPlayFile = file.name; }
+    location.href = `/api/video/${encodeURIComponent(a.id)}/file/${encodeURIComponent(file.name)}?dl=1`;  // lưu vào thư mục Tải xuống
+  }
+  if (vd === a) vdPaint();
+  vdLoadList();
+};
+$("vdDlStop").onclick = () => { if (vdDlAbort) vdDlAbort.abort(); };
+$("vdFiles").onclick = async e => {
+  const b = e.target.closest("[data-vf]"); if (!b || !vd) return;
+  const n = b.dataset.n, base = `/api/video/${encodeURIComponent(vd.id)}`;
+  if (b.dataset.vf === "play") { vdPlayFile = n; $("vdHead").dataset.id = ""; vdPaintHead(); const m = document.querySelector("#vdHead video, #vdHead audio"); if (m) m.play().catch(() => {}); }
+  else if (b.dataset.vf === "save") location.href = `${base}/file/${encodeURIComponent(n)}?dl=1`;
+  else if (b.dataset.vf === "reveal") api(`${base}/reveal`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name: n})}).catch(err => alert(err.message));
+  else if (b.dataset.vf === "del" && confirm(t("vdFileDelAsk", n))) {
+    try { vd = await api(`${base}/file/${encodeURIComponent(n)}`, {method: "DELETE"}); } catch (err) { alert(err.message); return; }
+    $("vdHead").dataset.id = ""; vdPaint(); vdLoadList();
+  }
+};
+
+// ---- dịch bản chép lời ----
+async function vdTranslate() {
+  const a = vd, model = $("vdModel").value, target = $("vdTrLang").value;
+  if (!a || !a.transcript || !model || vdTrAbort) return;
+  const cur = (a.tr || {})[target], n = cur ? Object.keys(cur.items || {}).length : 0;
+  const redo = !!cur && cur.model === model && n >= a.transcript.segments.length;
+  a.tr = a.tr || {};
+  if (!cur || cur.model !== model || redo) a.tr[target] = {model, items: {}};
+  const it = a.tr[target]; it.seconds = 0;
+  vdTrAbort = new AbortController(); vdTrSt = ""; if (store.get("vdShow") !== "bi") store.set("vdShow", "tr"); vdPaintText();
+  let last = 0; const t0 = Date.now();
+  try {
+    await vdStream(`/api/video/${encodeURIComponent(a.id)}/translate`, {lang: target, model, redo}, vdTrAbort.signal, ev => {
+      if (ev.type === "status") vdTrSt = tr(ev.text) + " " + t("vdTrProg", Object.keys(it.items).length, a.transcript.segments.length);
+      else if (ev.type === "seg") { it.items[ev.i] = ev.text; vdTrSt = vdTrSt.replace(/\d+\/(\d+)/, `${Object.keys(it.items).length}/$1`); }
+      else if (ev.type === "done") { it.seconds = ev.seconds; vdTrSt = ""; }
+      else if (ev.type === "error") vdTrSt = "!" + tr(ev.text);
+      if (Date.now() - last > 300) { last = Date.now(); if (vd === a) vdPaintText(); }
+    });
+  } catch (e) { if (e.name !== "AbortError") vdTrSt = "!" + e.message; else vdTrSt = ""; }
+  if (!it.seconds) it.seconds = Math.round((Date.now() - t0) / 100) / 10;
+  vdTrAbort = null; if (vd === a) vdPaintText();
+}
+$("vdTrRun").onclick = vdTranslate;
+$("vdTrStop").onclick = () => { if (vdTrAbort) vdTrAbort.abort(); };
+
+// ---- cookie ----
+let vdCkFor = "";
+function vdPaintCookies() {
+  if (!vdOpts || !$("vdCkList")) return;
+  const when = u => { const d = new Date(u * 1000), z = v => String(v).padStart(2, "0"); return `${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  $("vdCkList").innerHTML = Object.entries(vdOpts.cookies).map(([p, c]) => `<div class="lcp"><div class="n"><b>${esc(t("vdPlat")[p] || p)}</b><div>${esc(c.set ? t("vdCkSet", when(c.updated)) : t("vdCkUnset"))}</div></div>
+    <button data-ck="load" data-p="${p}">${t("vdCkLoad")}</button>${c.set ? `<button data-ck="del" data-p="${p}">${t("vdCkDel")}</button>` : ""}</div>`).join("");
+}
+$("vdCookieBtn").onclick = () => { $("vdCookie").hidden = false; vdLoadOpts(); };
+$("vdCkClose").onclick = () => { $("vdCookie").hidden = true; };
+$("vdCookie").onclick = e => { if (e.target.id === "vdCookie") $("vdCookie").hidden = true; };
+$("vdCkList").onclick = async e => {
+  const b = e.target.closest("[data-ck]"); if (!b) return;
+  if (b.dataset.ck === "load") { vdCkFor = b.dataset.p; $("vdCkFile").click(); return; }
+  try { vdOpts.cookies[b.dataset.p] = await api("/api/video/cookies/" + b.dataset.p, {method: "DELETE"}); } catch (err) { alert(err.message); }
+  vdPaintCookies();
+};
+$("vdCkFile").onchange = async () => {
+  const f = $("vdCkFile").files[0]; $("vdCkFile").value = ""; if (!f || !vdCkFor) return;
+  try {
+    vdOpts.cookies[vdCkFor] = await api("/api/video/cookies/" + vdCkFor, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: await f.text()})});
+  } catch (err) { alert(err.message); }
+  vdPaintCookies();
+};
+vdPaintPlat();
 loadLlm();
 
 applyLang();
-setView(["chat", "tr"].includes(store.get("view")) ? store.get("view") : "bench");
+setView(["chat", "tr", "vd"].includes(store.get("view")) ? store.get("view") : "bench");
 (async () => {
   mods = await api("/api/modules");
   fillModules();

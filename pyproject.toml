@@ -22,4 +22,10 @@ dependencies = [
     "winrt-Windows.Media.Ocr>=3.2; sys_platform == 'win32'",
     "winrt-Windows.Storage.Streams>=3.2; sys_platform == 'win32'",
     "anthropic>=2.20.0",
+    "yt-dlp[default]>=2026.12.12",
+    "faster-whisper>=1.2.1",
+    "imageio-ffmpeg>=0.8.2",
+    "deno>=2.9.9 ; platform_machine == 'AMD64'",
+    "av<18",
+    "nvidia-cublas-cu12>=12.8,<12.9.3 ; platform_machine == 'AMD64' and sys_platform == 'win32'",
 ]
