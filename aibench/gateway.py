@@ -508,15 +508,54 @@ def tunnel_start() -> None:
             m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
             if m and t["mode"] == "quick":
                 state["tunnel_url"] = m.group(0)
-            if "Registered tunnel connection" in line or "Connection registered" in line:
-                state["tunnel_status"] = "connected"
+            if ("Registered tunnel connection" in line or "Connection registered" in line) and \
+                    state["tunnel_status"] not in ("verifying", "connected"):
+                state["tunnel_status"] = "verifying"
                 state["tunnel_error"] = ""
+                threading.Thread(target=_verify, args=(p,), name="tunnel-verify", daemon=True).start()
             elif " ERR " in line or line.startswith("ERR"):
                 state["tunnel_error"] = re.sub(r"^\S+\s+ERR\s+", "", line)[:300]
         state["tunnel_status"] = "error" if state["tunnel_status"] != "off" else "off"
         if not state["tunnel_error"]:
             state["tunnel_error"] = "cloudflared đã dừng."
     threading.Thread(target=read, name="cloudflared", daemon=True).start()
+
+
+def _dns_ready(host: str) -> bool:
+    """Tên miền đã có trên DNS công cộng chưa (hỏi qua DNS-over-HTTPS của Cloudflare, không dùng bộ nhớ DNS của máy này:
+    hỏi sớm qua DNS thường thì Windows nhớ luôn kết quả "không có" thêm vài phút)."""
+    for typ in ("A", "AAAA"):
+        try:
+            r = httpx.get("https://cloudflare-dns.com/dns-query", params={"name": host, "type": typ},
+                          headers={"Accept": "application/dns-json"}, timeout=8)
+            if r.json().get("Status") == 0 and r.json().get("Answer"):
+                return True
+        except (httpx.HTTPError, ValueError):
+            pass
+    return False
+
+
+def _verify(p: subprocess.Popen[str]) -> None:
+    """Đường hầm vừa nối: chỉ báo "Đã kết nối" (và hiện link) khi link đã mở được thật từ Internet. Link trycloudflare mới tạo
+    thường mất 10 giây – 2 phút mới có trên DNS; máy con mở sớm quá sẽ gặp lỗi DNS_PROBE_FINISHED_NXDOMAIN."""
+    deadline = time.time() + 180
+    while time.time() < deadline and state["tunnel"] is p and p.poll() is None:
+        url = state["tunnel_url"]
+        if not url:   # tên miền riêng chưa nhập địa chỉ công khai: không có gì để thử
+            if load()["tunnel"]["mode"] == "token":
+                break
+        else:
+            try:
+                host = httpx.URL(url).host
+                if _dns_ready(host):
+                    r = httpx.get(url.rstrip("/") + "/health", timeout=10)
+                    if r.status_code == 200 and r.json().get("name") == BRAND:
+                        break
+            except (httpx.HTTPError, ValueError):
+                pass
+        time.sleep(3)
+    if state["tunnel"] is p and p.poll() is None and state["tunnel_status"] == "verifying":
+        state["tunnel_status"] = "connected"
 
 
 def tunnel_stop() -> None:

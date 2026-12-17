@@ -910,7 +910,7 @@ const T = {
     gwTokenHelp: "Trên dash.cloudflare.com → Zero Trust → Networks → Tunnels: tạo tunnel, chọn Windows để lấy token; ở mục Public Hostname trỏ tên miền (vd. ai.congty.vn) tới http://localhost:<cổng ở trên>.",
     gwQuickHelp: "Link tạm dạng https://….trycloudflare.com, không cần tài khoản, nhưng đổi mỗi lần bật lại: máy con phải sửa địa chỉ. Dùng để thử hoặc dùng ngắn hạn.",
     gwTunGo: "🌐 Bật đường hầm", gwTunStop: "Tắt đường hầm", gwAuto: "Tự bật khi mở app",
-    gwTun: {off: "Đường hầm đang tắt", starting: "Đang mở đường hầm…", downloading: "Đang tải cloudflared (chỉ lần đầu)…", connected: "Đã kết nối Internet", error: "Đường hầm lỗi"},
+    gwTun: {off: "Đường hầm đang tắt", starting: "Đang mở đường hầm…", downloading: "Đang tải cloudflared (chỉ lần đầu)…", verifying: "Đã mở đường hầm, đang chờ link truy cập được từ Internet (thường 10 giây – 2 phút)…", connected: "Đã kết nối Internet", error: "Đường hầm lỗi"},
     gwTunNeedUrl: "Đã kết nối. Nhập địa chỉ công khai ở trên để app hiện đúng link cho máy con.",
     gwKeysTitle: "Khóa API", gwKeysIntro: "Mỗi máy con / người dùng nên có một khóa riêng để theo dõi và thu hồi khi cần. Khóa chỉ hiện đầy đủ một lần lúc tạo; app chỉ lưu mã băm.",
     gwKeyNamePh: "Tên khóa, vd. Máy kế toán", gwKeyCloud: "Cho dùng model cloud", gwKeyAdd: "Tạo khóa", gwKeyUpload: "Cho tải tài liệu lên", gwKeyUploadTip: "Máy con được thêm tài liệu vào kho dùng chung (Tai_lieu/Tu may con) và tự lập chỉ mục", gwWebApp: "Web app cho điện thoại (mở link này trên điện thoại, đăng nhập bằng khóa):",
@@ -1142,7 +1142,7 @@ const T = {
     gwTokenHelp: "On dash.cloudflare.com → Zero Trust → Networks → Tunnels: create a tunnel, choose Windows to get the token; under Public Hostname point your domain (e.g. ai.company.com) to http://localhost:<port above>.",
     gwQuickHelp: "A temporary https://….trycloudflare.com link needs no account but changes every restart, so clients must update the address. Good for testing or short use.",
     gwTunGo: "🌐 Start tunnel", gwTunStop: "Stop tunnel", gwAuto: "Start with the app",
-    gwTun: {off: "Tunnel is off", starting: "Opening the tunnel…", downloading: "Downloading cloudflared (first time only)…", connected: "Connected to the Internet", error: "Tunnel error"},
+    gwTun: {off: "Tunnel is off", starting: "Opening the tunnel…", downloading: "Downloading cloudflared (first time only)…", verifying: "Tunnel is up, waiting until the link is reachable from the Internet (usually 10 seconds – 2 minutes)…", connected: "Connected to the Internet", error: "Tunnel error"},
     gwTunNeedUrl: "Connected. Enter the public address above so the app shows the right link for clients.",
     gwKeysTitle: "API keys", gwKeysIntro: "Give each client machine / user its own key so you can track and revoke it. A key is shown in full only once when created; the app stores only its hash.",
     gwKeyNamePh: "Key name, e.g. Accounting PC", gwKeyCloud: "Allow cloud models", gwKeyAdd: "Create key", gwKeyUpload: "Allow document upload", gwKeyUploadTip: "The client can add documents to the shared library (Tai_lieu/Tu may con); they are indexed automatically", gwWebApp: "Phone web app (open this link on a phone and sign in with a key):",
@@ -3305,7 +3305,7 @@ async function gwCall(path, method, body) {
   } catch (e) { gwMsg = "!" + e.message; gwPaint(); return null; }
 }
 const gwWhen = u => { if (!u) return ""; const d = new Date(u * 1000), z = v => String(v).padStart(2, "0"); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
-function gwPublicUrl() { if (!gw) return ""; const t = gw.tunnel; return t.mode === "token" ? t.public_url || "" : t.url || ""; }
+function gwPublicUrl() { if (!gw) return ""; const t = gw.tunnel; return t.mode === "token" ? t.public_url || "" : t.status === "connected" ? t.url || "" : ""; }  // link tạm: chỉ hiện khi đã mở được từ Internet
 function gwBases() {
   if (!gw) return [];
   const out = [], pub = gwPublicUrl();
