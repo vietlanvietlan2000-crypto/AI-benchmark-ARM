@@ -33,8 +33,10 @@ a{color:var(--ac)}
 #app{display:flex;flex-direction:column;height:100dvh}
 header{padding:calc(var(--st) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;background:var(--p1);border-bottom:1px solid var(--ln)}
 header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header select{max-width:52vw;padding:6px 8px;font-size:13.5px}
+header select{max-width:40vw;padding:6px 8px;font-size:13.5px}
 header .ib{border:0;background:none;padding:4px 6px;font-size:20px}
+header .nw{flex:none;padding:6px 11px;font-size:13.5px;border-radius:18px;background:var(--ac);border-color:var(--ac);color:#fff;white-space:nowrap}
+header select{min-width:0;flex:0 1 auto}
 main{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none;flex-direction:column}
 .view.on{display:flex}
@@ -141,7 +143,7 @@ video{width:100%;border-radius:10px;background:#000;margin:6px 0}
     <button class="ib hide" id="hdBack">‹</button>
     <h1 id="hdTitle">Trò chuyện</h1>
     <select id="mdl" title="Model"></select>
-    <button class="ib" id="hdNew" title="Cuộc trò chuyện mới">✎</button>
+    <button class="nw" id="hdNew" title="Bắt đầu cuộc trò chuyện mới">＋ Mới</button>
   </header>
   <main>
     <!-- Trò chuyện -->
@@ -362,7 +364,8 @@ function paintChat() {
   if (view === "chat") $("hdTitle").textContent = c?.title || TITLES.chat;
 }
 function paintLast() {
-  const c = curConv(), log = $("chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
+  const c = curConv(); if (!c || !c.msgs.length) return;   // đã chuyển sang cuộc trò chuyện khác
+  const log = $("chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
   const nodes = log.querySelectorAll(".msg"), i = c.msgs.length - 1, tmp = document.createElement("div");
   tmp.innerHTML = msgHtml(c.msgs[i], i);
   if (nodes[i]) nodes[i].replaceWith(tmp.firstChild); else { if (!nodes.length) log.innerHTML = ""; log.appendChild(tmp.firstChild); }
@@ -372,7 +375,13 @@ const inp = $("inp");
 inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 140) + "px"; });
 inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } });
 $("send").onclick = () => busy ? busy.abort() : send();
-$("hdNew").onclick = () => { if (busy) return; cur = null; saveConvs(); paintChat(); inp.focus(); };
+function newChat() {
+  if (busy) busy.abort();   // đang trả lời dở thì dừng, câu trả lời dở vẫn giữ trong lịch sử
+  cur = null; saveConvs(); paintChat(); inp.value = ""; inp.style.height = "auto"; inp.focus();
+  document.querySelector(".sheet")?.remove();
+  toast("Đã mở cuộc trò chuyện mới");
+}
+$("hdNew").onclick = newChat;
 async function send() {
   const text = inp.value.trim(); if (!text || busy || !needModel()) return;
   let c = curConv();
@@ -392,7 +401,7 @@ async function send() {
       paintLast();
     }, ctrl.signal);
   } catch (e) { if (e.name !== "AbortError" && e.message !== "401") m.error = e.message; }
-  m.live = false; busy = null; $("send").textContent = "➤"; c.t = Date.now(); saveConvs(); paintLast();
+  m.live = false; busy = null; $("send").textContent = "➤"; c.t = Date.now(); saveConvs(); if (cur === c.id) paintLast();
 }
 $("chatLog").onclick = async e => {
   const cp = e.target.closest("[data-copy]");
@@ -419,8 +428,9 @@ function sheet(html) {
   return s;
 }
 $("histBtn").onclick = () => {
-  const s = sheet(`<h3 style="margin:0 0 8px">Lịch sử trò chuyện</h3>` + (convs.length ? convs.map(c => `<div class="doc"><span data-open="${c.id}" style="cursor:pointer">${esc(c.title)}<br><small class="mu">${new Date(c.t).toLocaleString("vi-VN")}</small></span><button class="sm bad" data-del="${c.id}">Xóa</button></div>`).join("") : `<p class="mu">Chưa có cuộc trò chuyện nào.</p>`));
+  const s = sheet(`<h3 style="margin:0 0 8px">Lịch sử trò chuyện</h3><button class="pri" style="width:100%;margin-bottom:8px" data-new>＋ Cuộc trò chuyện mới</button>` + (convs.length ? convs.map(c => `<div class="doc"><span data-open="${c.id}" style="cursor:pointer">${esc(c.title)}<br><small class="mu">${new Date(c.t).toLocaleString("vi-VN")}</small></span><button class="sm bad" data-del="${c.id}">Xóa</button></div>`).join("") : `<p class="mu">Chưa có cuộc trò chuyện nào.</p>`));
   s.querySelector(".in").onclick = e => {
+    if (e.target.closest("[data-new]")) return newChat();
     const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]");
     if (o && !busy) { cur = o.dataset.open; saveConvs(); paintChat(); s.remove(); }
     if (d && !busy) { convs = convs.filter(c => c.id !== d.dataset.del); if (cur === d.dataset.del) cur = null; saveConvs(); paintChat(); d.closest(".doc").remove(); }
