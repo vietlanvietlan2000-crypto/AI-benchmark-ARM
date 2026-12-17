@@ -444,6 +444,30 @@
   #vdCookie .vh b { flex: 1; }
   #vdCookie .lcbody { overflow: auto; padding: 14px 18px; }
   #vdCookie ol { padding-left: 20px; margin: 6px 0; font-size: 13px; }
+  #gwView { position: relative; z-index: 1; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; padding: 16px 24px; max-width: 1500px; margin: 0 auto; }
+  #gwView[hidden] { display: none; }
+  @media (max-width: 900px) { #gwView { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+  #gwView input[type=text], #gwView input[type=password], #gwView input[type=number], #gwView select { box-sizing: border-box; }
+  .gwrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .gwrow input[type=text], .gwrow input[type=password] { flex: 1; min-width: 160px; margin: 0; }
+  .gwrow select, .gwrow input[type=number] { margin: 0; width: auto; }
+  .gwrow label { margin: 0; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; }
+  .gwstate { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); margin: 6px 0 4px; }
+  .gwstate .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: 0 0 auto; }
+  .gwstate.on .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(21,128,61,.18); } .gwstate.warn .dot { background: var(--warn); } .gwstate.bad .dot { background: var(--bad); }
+  .gwstate .tx { flex: 1; min-width: 0; font-size: 13px; } .gwstate .tx b { display: block; font-size: 14px; }
+  .gwurl { display: flex; gap: 6px; align-items: center; margin-top: 8px; padding: 7px 10px; border: 1px dashed var(--accent); border-radius: 8px; background: var(--soft); font-family: ui-monospace, Consolas, monospace; font-size: 13px; word-break: break-all; }
+  .gwurl span { flex: 1; } .gwurl button { padding: 3px 9px; font-size: 12px; font-family: inherit; }
+  .gwnew { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; background: var(--field); font-size: 13px; }
+  .gwnew code { display: block; margin: 6px 0; padding: 6px 8px; background: var(--soft); border-radius: 6px; word-break: break-all; font-size: 12.5px; }
+  .gwkey { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; background: var(--field); font-size: 13px; }
+  .gwkey .n { flex: 1; min-width: 0; } .gwkey .n div { font-size: 11.5px; color: var(--muted); }
+  .gwkey label { margin: 0; font-weight: 500; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
+  .gwkey button { padding: 4px 9px; font-size: 12px; }
+  #gwCode { margin: 8px 0 0; padding: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; overflow: auto; font-size: 12.5px; line-height: 1.5; white-space: pre; max-height: 320px; }
+  #gwLog { width: 100%; border-collapse: collapse; font-size: 12.5px; } #gwLog th, #gwLog td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  #gwLog td.m { max-width: 220px; overflow: hidden; text-overflow: ellipsis; } #gwLog .bad { color: var(--bad); font-weight: 600; }
+  .gwlogwrap { overflow: auto; max-height: 340px; }
 </style>
 </head>
 <body>
@@ -453,7 +477,7 @@
     <img id="logo" src="/logo-mark.png" alt="Tech by Lân" data-full="/logo.png">
     <div><div class="name">Tech by Lân</div><div class="sub"><b>AI Bench Spark</b> · <span data-i18n="tagline"></span></div></div>
   </div>
-  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button><button id="viewVd" data-i18n="viewVd"></button></div>
+  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button><button id="viewVd" data-i18n="viewVd"></button><button id="viewGw" data-i18n="viewGw"></button></div>
   <span class="pill"><span class="dot" id="lmDot"></span><select id="rtSel" class="rtsel" data-i18n-title="rtTip"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select><span id="lmText">…</span>
     <button id="lmStart" hidden data-i18n="lmStartBtn"></button></span>
   <span class="pill" id="gpuText">GPU…</span>
@@ -672,6 +696,60 @@
     <input type="file" id="vdCkFile" accept=".txt,text/plain" hidden>
   </div>
 </div></div>
+<section id="gwView" hidden>
+  <div>
+    <div class="card">
+      <h2 data-i18n="gwTitle"></h2>
+      <p class="help" data-i18n="gwIntro"></p>
+      <div class="gwstate" id="gwState"><span class="dot"></span><div class="tx" id="gwStateTx"></div><button class="primary" id="gwToggle"></button></div>
+      <div class="gwrow"><label for="gwPort" data-i18n="gwPort"></label><input type="number" id="gwPort" min="1024" max="65535" style="width:96px">
+        <label for="gwPar" data-i18n="gwPar"></label><select id="gwPar"><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option></select>
+        <button id="gwSave" data-i18n="gwSave"></button></div>
+      <div class="help" data-i18n="gwParHelp" style="margin-top:6px"></div>
+      <div class="gwrow"><label><input type="checkbox" id="gwLan"> <span data-i18n="gwLan"></span></label><button id="gwFw" data-i18n="gwFw" hidden></button></div>
+      <div class="help" id="gwLanHelp" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="gwNetTitle"></h2>
+      <p class="help" data-i18n="gwNetIntro"></p>
+      <div class="seg" role="group" id="gwMode"><button data-m="quick" data-i18n="gwModeQuick"></button><button data-m="token" data-i18n="gwModeToken"></button></div>
+      <div id="gwTokenBox">
+        <label for="gwToken" data-i18n="gwToken"></label><input type="password" id="gwToken" autocomplete="off" data-i18n-ph="gwTokenPh" style="width:100%">
+        <label for="gwPublic" data-i18n="gwPublic"></label><input type="text" id="gwPublic" placeholder="https://ai.congty.vn" style="width:100%">
+        <div class="help" data-i18n="gwTokenHelp" style="margin-top:6px"></div>
+      </div>
+      <div class="help" id="gwQuickHelp" data-i18n="gwQuickHelp" style="margin-top:8px"></div>
+      <div class="gwrow"><button class="primary" id="gwTunGo" data-i18n="gwTunGo"></button><button id="gwTunStop" data-i18n="gwTunStop"></button>
+        <label><input type="checkbox" id="gwAuto"> <span data-i18n="gwAuto"></span></label></div>
+      <div class="gwstate" id="gwTun" style="margin-top:10px"><span class="dot"></span><div class="tx" id="gwTunTx"></div></div>
+      <div id="gwTunUrl"></div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h2 data-i18n="gwKeysTitle"></h2>
+      <p class="help" data-i18n="gwKeysIntro"></p>
+      <div class="gwrow"><input type="text" id="gwKeyName" data-i18n-ph="gwKeyNamePh"><label><input type="checkbox" id="gwKeyCloud"> <span data-i18n="gwKeyCloud"></span></label>
+        <button class="primary" id="gwKeyAdd" data-i18n="gwKeyAdd"></button></div>
+      <div id="gwNewKey"></div>
+      <div id="gwKeys"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="gwConnTitle"></h2>
+      <div class="gwrow"><label for="gwBase" data-i18n="gwBase"></label><select id="gwBase"></select>
+        <label for="gwModel" data-i18n="gwModel"></label><select id="gwModel"></select></div>
+      <div class="gwurl"><span id="gwBaseShow"></span><button id="gwBaseCopy" data-i18n="vdCopy"></button></div>
+      <div class="gwrow"><div class="seg" role="group" id="gwTabs"><button data-t="py">Python</button><button data-t="js">JavaScript</button><button data-t="curl">curl</button><button data-t="tools" data-i18n="gwTools"></button></div>
+        <span class="sp" style="flex:1"></span><button id="gwCodeCopy" data-i18n="vdCopy"></button></div>
+      <pre id="gwCode"></pre>
+      <div class="help" id="gwCodeHelp" style="margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2 data-i18n="gwLogTitle"></h2>
+      <div class="gwlogwrap"><table id="gwLog"></table></div>
+    </div>
+  </div>
+</section>
 <div id="llmCloud" hidden><div class="box">
   <div class="vh"><b data-i18n="lcTitle"></b><button id="lcClose">✕</button></div>
   <div class="lcbody">
@@ -817,6 +895,33 @@ const T = {
     vdCk2: "Mở trang của nền tảng (vd. instagram.com) và đăng nhập tài khoản.", vdCk3: "Bấm biểu tượng tiện ích → Export để lưu file cookies.txt.",
     vdCk4: "Quay lại đây, bấm Nạp file ở dòng của nền tảng đó và chọn file vừa lưu.",
     vdCkNote: "Cookie cho phép truy cập tài khoản của bạn: file chỉ lưu trên máy này (thư mục video_cookies), không đưa lên GitHub. Nên dùng một tài khoản phụ. Cookie hết hạn thì xuất và nạp lại.",
+    viewGw: "Máy chủ", gwTitle: "Máy chủ AI cho máy con",
+    gwIntro: "Cho các máy khác dùng model AI trên máy này qua API chuẩn OpenAI (dùng được với thư viện openai, Open WebUI, n8n, Continue…). Máy con chỉ thấy các đường /v1 và luôn phải có khóa API; giao diện quản trị này vẫn chỉ mở trên máy này.",
+    gwOn: p => `Đang chạy ở cổng ${p}`, gwOff: "Đang tắt", gwStart: "Bật", gwStop: "Tắt", gwBusy: " · đang chạy benchmark: máy con phải chờ",
+    gwPort: "Cổng", gwPar: "Chạy cùng lúc", gwSave: "Lưu", gwSaved: "✓ Đã lưu",
+    gwParHelp: "Số yêu cầu được xử lý cùng lúc; yêu cầu khác xếp hàng chờ. Máy một GPU nên để 1–2. Khi đang chạy benchmark, máy con nhận lỗi \"server_busy\" để kết quả đo không bị sai.",
+    gwLan: "Cho máy trong cùng mạng LAN kết nối thẳng", gwFw: "🛡 Mở tường lửa", gwFwOk: "✓ Tường lửa Windows đã cho phép cổng này.",
+    gwFwNo: "Tường lửa Windows chưa cho phép cổng này: bấm 🛡 Mở tường lửa rồi đồng ý hộp thoại quản trị.", gwFwAsked: "Đã mở hộp thoại quản trị của Windows, hãy bấm Yes.",
+    gwLanOff: "Không bật: chỉ máy này và đường hầm Internet bên dưới kết nối được (an toàn nhất).", gwLanUrls: u => `Máy trong mạng LAN dùng: ${u}`,
+    gwNetTitle: "Truy cập qua Internet (Cloudflare Tunnel)",
+    gwNetIntro: "Mở đường hầm HTTPS qua Cloudflare để máy con ở bất kỳ đâu kết nối được: không cần mở cổng trên router, IP của máy này không lộ ra. Lần đầu app tự tải cloudflared chính thức (~55 MB, có kiểm tra SHA-256).",
+    gwModeQuick: "Link tạm", gwModeToken: "Tên miền riêng", gwToken: "Token của tunnel", gwTokenPh: "Dán token (hoặc cả lệnh cloudflared … --token …); bỏ trống để giữ token đã lưu",
+    gwPublic: "Địa chỉ công khai đã gán cho tunnel",
+    gwTokenHelp: "Trên dash.cloudflare.com → Zero Trust → Networks → Tunnels: tạo tunnel, chọn Windows để lấy token; ở mục Public Hostname trỏ tên miền (vd. ai.congty.vn) tới http://localhost:<cổng ở trên>.",
+    gwQuickHelp: "Link tạm dạng https://….trycloudflare.com, không cần tài khoản, nhưng đổi mỗi lần bật lại: máy con phải sửa địa chỉ. Dùng để thử hoặc dùng ngắn hạn.",
+    gwTunGo: "🌐 Bật đường hầm", gwTunStop: "Tắt đường hầm", gwAuto: "Tự bật khi mở app",
+    gwTun: {off: "Đường hầm đang tắt", starting: "Đang mở đường hầm…", downloading: "Đang tải cloudflared (chỉ lần đầu)…", connected: "Đã kết nối Internet", error: "Đường hầm lỗi"},
+    gwTunNeedUrl: "Đã kết nối. Nhập địa chỉ công khai ở trên để app hiện đúng link cho máy con.",
+    gwKeysTitle: "Khóa API", gwKeysIntro: "Mỗi máy con / người dùng nên có một khóa riêng để theo dõi và thu hồi khi cần. Khóa chỉ hiện đầy đủ một lần lúc tạo; app chỉ lưu mã băm.",
+    gwKeyNamePh: "Tên khóa, vd. Máy kế toán", gwKeyCloud: "Cho dùng model cloud", gwKeyAdd: "Tạo khóa",
+    gwNewKeyT: "Khóa mới – chép ngay, sẽ không hiện lại:", gwNewKeyOk: "Đã chép, ẩn khóa", gwNoKeys: "Chưa có khóa nào. Tạo một khóa để máy con kết nối.",
+    gwKeyInfo: (c, u, n, ip) => `tạo ${c} · ${u ? `dùng lần cuối ${u}${ip ? " từ " + ip : ""} · ${n} lần` : "chưa dùng"}`,
+    gwKeyCloudTip: "Gọi model cloud tính phí trên khóa API cloud của máy này", gwKeyDel: "Thu hồi", gwKeyDelAsk: n => `Thu hồi khóa "${n}"? Máy con đang dùng khóa này sẽ không kết nối được nữa.`,
+    gwConnTitle: "Kết nối từ máy con", gwBase: "Địa chỉ", gwModel: "Model", gwTools: "Công cụ có sẵn",
+    gwBaseNet: "Internet", gwBaseLan: "Mạng LAN", gwBaseLocal: "Máy này", gwKeyPh: "<KHÓA_API>",
+    gwToolsTx: (b, k) => `Open WebUI, n8n, Continue, LibreChat, AnythingLLM, Dify… đều có kiểu kết nối "OpenAI" / "OpenAI-compatible":\n\n  Base URL : ${b}/v1\n  API key  : ${k}\n  Model    : chọn trong danh sách app trả về (GET ${b}/v1/models)\n\nModel cloud có mã dạng cloud:<dịch vụ>:<model> và chỉ dùng được với khóa đã bật "Cho dùng model cloud".\nTài liệu API: ${b}/docs`,
+    gwCodeHelp: "Các model trong danh sách là model đang có trên LM Studio / Ollama của máy này; app tự nạp model khi máy con gọi.",
+    gwLogTitle: "Yêu cầu gần đây", gwLogEmpty: "Chưa có yêu cầu nào.", gwLogH: ["Lúc", "Khóa", "IP", "Model", "Kết quả", "Thời gian", "Token"],
     chatSetup: "Chatbot", chatModel: "Model trả lời", chatUseDocs: "Tra cứu tài liệu trước khi trả lời",
     chatUseDocsHelp: "Bật: AI chỉ trả lời theo tài liệu trong thư mục bên dưới. Tắt: chat tự do với model.",
     sgOk: "  ✓ vừa máy", sgTight: "  △ vừa sát VRAM", sgNo: "  ✗ quá lớn với máy này",
@@ -1022,6 +1127,33 @@ const T = {
     vdCk2: "Open the platform's site (e.g. instagram.com) and log in.", vdCk3: "Click the extension icon → Export to save cookies.txt.",
     vdCk4: "Come back here, click Load file on that platform's row and pick the saved file.",
     vdCkNote: "Cookies give access to your account: the file stays on this computer only (video_cookies folder) and is never pushed to GitHub. A secondary account is a good idea. When cookies expire, export and load them again.",
+    viewGw: "Server", gwTitle: "AI server for client machines",
+    gwIntro: "Let other machines use the AI models on this computer through an OpenAI-compatible API (works with the openai library, Open WebUI, n8n, Continue…). Clients only see the /v1 routes and always need an API key; this admin page stays on this computer only.",
+    gwOn: p => `Running on port ${p}`, gwOff: "Stopped", gwStart: "Start", gwStop: "Stop", gwBusy: " · a benchmark is running: clients must wait",
+    gwPort: "Port", gwPar: "Parallel", gwSave: "Save", gwSaved: "✓ Saved",
+    gwParHelp: "Requests handled at the same time; others wait in line. With one GPU keep 1–2. While a benchmark runs, clients get a \"server_busy\" error so measurements stay accurate.",
+    gwLan: "Allow machines on the same LAN to connect directly", gwFw: "🛡 Open firewall", gwFwOk: "✓ Windows Firewall allows this port.",
+    gwFwNo: "Windows Firewall does not allow this port yet: click 🛡 Open firewall and accept the admin prompt.", gwFwAsked: "The Windows admin prompt is open, click Yes.",
+    gwLanOff: "Off: only this computer and the Internet tunnel below can connect (safest).", gwLanUrls: u => `LAN machines use: ${u}`,
+    gwNetTitle: "Internet access (Cloudflare Tunnel)",
+    gwNetIntro: "Opens an HTTPS tunnel through Cloudflare so clients anywhere can connect: no router port forwarding, and this computer's IP stays hidden. The first time, the app downloads the official cloudflared (~55 MB, SHA-256 checked).",
+    gwModeQuick: "Temporary link", gwModeToken: "Own domain", gwToken: "Tunnel token", gwTokenPh: "Paste the token (or the whole cloudflared … --token … command); leave empty to keep the saved one",
+    gwPublic: "Public address assigned to the tunnel",
+    gwTokenHelp: "On dash.cloudflare.com → Zero Trust → Networks → Tunnels: create a tunnel, choose Windows to get the token; under Public Hostname point your domain (e.g. ai.company.com) to http://localhost:<port above>.",
+    gwQuickHelp: "A temporary https://….trycloudflare.com link needs no account but changes every restart, so clients must update the address. Good for testing or short use.",
+    gwTunGo: "🌐 Start tunnel", gwTunStop: "Stop tunnel", gwAuto: "Start with the app",
+    gwTun: {off: "Tunnel is off", starting: "Opening the tunnel…", downloading: "Downloading cloudflared (first time only)…", connected: "Connected to the Internet", error: "Tunnel error"},
+    gwTunNeedUrl: "Connected. Enter the public address above so the app shows the right link for clients.",
+    gwKeysTitle: "API keys", gwKeysIntro: "Give each client machine / user its own key so you can track and revoke it. A key is shown in full only once when created; the app stores only its hash.",
+    gwKeyNamePh: "Key name, e.g. Accounting PC", gwKeyCloud: "Allow cloud models", gwKeyAdd: "Create key",
+    gwNewKeyT: "New key – copy it now, it will not be shown again:", gwNewKeyOk: "Copied, hide key", gwNoKeys: "No keys yet. Create one so clients can connect.",
+    gwKeyInfo: (c, u, n, ip) => `created ${c} · ${u ? `last used ${u}${ip ? " from " + ip : ""} · ${n} calls` : "never used"}`,
+    gwKeyCloudTip: "Cloud model calls are billed to this computer's cloud API keys", gwKeyDel: "Revoke", gwKeyDelAsk: n => `Revoke key "${n}"? Clients using it will no longer connect.`,
+    gwConnTitle: "Connect from a client", gwBase: "Address", gwModel: "Model", gwTools: "Ready-made tools",
+    gwBaseNet: "Internet", gwBaseLan: "LAN", gwBaseLocal: "This computer", gwKeyPh: "<API_KEY>",
+    gwToolsTx: (b, k) => `Open WebUI, n8n, Continue, LibreChat, AnythingLLM, Dify… all have an "OpenAI" / "OpenAI-compatible" connection:\n\n  Base URL : ${b}/v1\n  API key  : ${k}\n  Model    : pick from the list the app returns (GET ${b}/v1/models)\n\nCloud models have ids like cloud:<service>:<model> and only work with keys that "Allow cloud models".\nAPI docs: ${b}/docs`,
+    gwCodeHelp: "The listed models are the ones on this computer's LM Studio / Ollama; the app loads a model automatically when a client calls it.",
+    gwLogTitle: "Recent requests", gwLogEmpty: "No requests yet.", gwLogH: ["Time", "Key", "IP", "Model", "Result", "Time taken", "Tokens"],
     chatSetup: "Chatbot", chatModel: "Answering model", chatUseDocs: "Look up documents before answering",
     chatUseDocsHelp: "On: the AI answers only from the documents in the folder below. Off: free chat with the model.",
     sgOk: "  ✓ fits", sgTight: "  △ barely fits", sgNo: "  ✗ too large for this machine",
@@ -1140,6 +1272,11 @@ const D = {
   "Phụ đề tự động của nền tảng": "Platform's automatic subtitles", "Phụ đề của người đăng": "Uploader's subtitles",
   "Video này không có tiếng (chỉ có hình) nên không có lời để chép.": "This video has no audio track, so there is nothing to transcribe.",
   "Link này không phải link video được hỗ trợ.": "This is not a supported video link.", "Video chưa có bản chép lời": "The video has no transcript yet",
+  "Hãy đặt tên cho khóa (vd. tên máy con hoặc tên người dùng)": "Give the key a name (e.g. the client machine or user)",
+  "Hãy dán token của Cloudflare Tunnel trước.": "Paste the Cloudflare Tunnel token first.", "Hãy dán token của Cloudflare Tunnel (tên miền riêng).": "Paste the Cloudflare Tunnel token (own domain).",
+  "Cổng phải từ 1024 đến 65535": "The port must be between 1024 and 65535", "cloudflared đã dừng.": "cloudflared stopped.",
+  "File cloudflared tải về không khớp mã SHA-256, đã bỏ.": "The downloaded cloudflared does not match its SHA-256, discarded.",
+  "Không tìm thấy bản cloudflared cho Windows trên GitHub.": "No Windows build of cloudflared found on GitHub.",
   "Không có dữ liệu để xuất": "Nothing to export",
   "Đang nạp model…": "Loading the model…", "Đang tìm tài liệu liên quan…": "Finding relevant documents…", "Model đang suy nghĩ…": "The model is thinking…",
   "Chưa có chỉ mục tài liệu. Hãy bấm \"Cập nhật chỉ mục\" trước.": "There is no document index yet. Click \"Update index\" first.",
@@ -1230,6 +1367,7 @@ const R = [
   [/Cookie (\S+) đã nạp có thể đã hết hạn: xuất lại file cookies\.txt rồi nạp lại \(nút 🍪 Cookie\)\./, "The loaded $1 cookies may have expired: export cookies.txt again and reload it (🍪 Cookies button)."],
   [/ Chi tiết: /, " Details: "], [/Link này là danh sách nhiều video\. Hãy mở một video rồi dán link của riêng video đó\./, "This link is a list of videos. Open one video and paste its own link."],
   [/File không đúng dạng cookies\.txt \(Netscape\)\..*/, "The file is not a cookies.txt (Netscape) file. Export it with \"Get cookies.txt LOCALLY\" or a similar extension, in Netscape format."],
+  [/Cổng (\d+) đang bị chương trình khác dùng\. Hãy đổi cổng\./, "Port $1 is used by another program. Choose another port."], [/Không mở được cổng (\d+)\./, "Could not open port $1."],
   [/Chưa chọn model/, "No model selected"], [/Không có module này/, "Unknown module"],
   [/Không có thư mục ảnh hóa đơn:/, "Invoice image folder not found:"],
   [/Không có ảnh hóa đơn nào trong/, "No invoice images in"],
@@ -1366,6 +1504,7 @@ async function refreshStatus() {
   if (view === "chat") { fillChatModels(); paintChat(); if (!chatState || !chatState.indexing.running) loadChatState(); }
   if (view === "tr") fillTrModels();
   if (view === "vd") fillVdModels();
+  if (view === "gw") gwPaintConn();
   syncQuick();
 }
 // Dòng trạng thái trên thanh đầu (tách riêng để đổi ngôn ngữ là vẽ lại được ngay).
@@ -1854,7 +1993,7 @@ function applyLang() {
   $("langVi").classList.toggle("on", lang === "vi"); $("langEn").classList.toggle("on", lang === "en");
   $("logo").title = t("logoTip");
   paintTools(); paintStatus(); paintDirs(); paintChat(); paintDocs(); paintConvs(); paintConvName(); paintCloud();
-  paintLlm(); paintTr(); paintTrList(); vdPaintAll();
+  paintLlm(); paintTr(); paintTrList(); vdPaintAll(); gwPaint();
   if (mods.length) {
     const keep = formParams();  // giữ lại những gì người dùng đã nhập
     fillModules(); renderForm();
@@ -1975,6 +2114,7 @@ let view = "bench", chatMsgs = [], chatBusy = false, chatState = null, chatTimer
 function setView(v) {
   view = v; store.set("view", v);
   $("viewVd").classList.toggle("on", v === "vd"); $("vdView").hidden = v !== "vd";
+  $("viewGw").classList.toggle("on", v === "gw"); $("gwView").hidden = v !== "gw"; gwWatch(v === "gw");
   $("viewBench").classList.toggle("on", v === "bench"); $("viewChat").classList.toggle("on", v === "chat");
   $("viewTr").classList.toggle("on", v === "tr");
   $("chatView").hidden = v !== "chat"; $("trView").hidden = v !== "tr";
@@ -1988,6 +2128,7 @@ $("viewBench").onclick = () => setView("bench");
 $("viewChat").onclick = () => setView("chat");
 $("viewTr").onclick = () => setView("tr");
 $("viewVd").onclick = () => setView("vd");
+$("viewGw").onclick = () => setView("gw");
 // ----- Model nào vừa máy này (Chatbot) -----
 // Model trả lời và model lập chỉ mục chạy CÙNG LÚC khi hỏi đáp nên VRAM phải chứa cả hai; model OCR chạy một mình
 // (app gỡ các model khác khi OCR). Bộ nhớ ước lượng như phần Benchmark: file model +5% +0,3 GB, cộng bộ nhớ ngữ cảnh.
@@ -3149,10 +3290,142 @@ $("vdCkFile").onchange = async () => {
   vdPaintCookies();
 };
 vdPaintPlat();
+// ----- Máy chủ cho máy con: API chuẩn OpenAI, khóa API, Cloudflare Tunnel -----
+let gw = null, gwTimer = null, gwNew = "", gwNewId = "", gwMsg = "", gwFwAsked = false;
+const gwTab = () => store.get("gwTab") || "py";
+function gwWatch(on) {
+  clearInterval(gwTimer); gwTimer = null;
+  if (on) { gwLoad(); gwTimer = setInterval(gwLoad, 3000); }
+}
+async function gwLoad() { try { gw = await api("/api/gateway"); } catch (e) { return; } gwPaint(); }
+async function gwCall(path, method, body) {
+  try {
+    const r = await api("/api/gateway" + path, {method, headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+    gwMsg = ""; return r;
+  } catch (e) { gwMsg = "!" + e.message; gwPaint(); return null; }
+}
+const gwWhen = u => { if (!u) return ""; const d = new Date(u * 1000), z = v => String(v).padStart(2, "0"); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function gwPublicUrl() { if (!gw) return ""; const t = gw.tunnel; return t.mode === "token" ? t.public_url || "" : t.url || ""; }
+function gwBases() {
+  if (!gw) return [];
+  const out = [], pub = gwPublicUrl();
+  if (pub) out.push(["net", `${t("gwBaseNet")} · ${pub}`, pub]);
+  if (gw.lan) gw.lan_ips.forEach(ip => out.push(["lan:" + ip, `${t("gwBaseLan")} · http://${ip}:${gw.port}`, `http://${ip}:${gw.port}`]));
+  out.push(["local", `${t("gwBaseLocal")} · ${gw.local_url}`, gw.local_url]);
+  return out;
+}
+function gwPaint() {
+  if (!gw || !$("gwView")) return;
+  const st = $("gwState"), on = gw.running;
+  st.className = "gwstate" + (on ? (gw.busy ? " warn" : " on") : gw.error ? " bad" : "");
+  $("gwStateTx").innerHTML = `<b>${esc(on ? t("gwOn", gw.port) : t("gwOff"))}</b>${esc(gw.error && !on ? gw.error : on && gw.busy ? t("gwBusy").replace(/^ · /, "") : "")}`;
+  $("gwToggle").textContent = t(on ? "gwStop" : "gwStart"); $("gwToggle").className = on ? "" : "primary";
+  if (document.activeElement !== $("gwPort")) $("gwPort").value = gw.port;
+  if (document.activeElement !== $("gwPar")) $("gwPar").value = String(gw.max_parallel);
+  $("gwLan").checked = gw.lan;
+  $("gwFw").hidden = !gw.lan || gw.firewall === true;
+  const lh = $("gwLanHelp");
+  lh.className = "help" + (gw.lan && gw.firewall === false && !gwFwAsked ? " err" : "");
+  lh.textContent = !gw.lan ? t("gwLanOff") : [t("gwLanUrls", gw.lan_ips.map(ip => `http://${ip}:${gw.port}`).join(", ") || "–"),
+    gw.firewall ? t("gwFwOk") : gwFwAsked ? t("gwFwAsked") : t("gwFwNo")].join(" ");
+  // đường hầm
+  const tu = gw.tunnel;
+  document.querySelectorAll("#gwMode button").forEach(b => b.classList.toggle("on", b.dataset.m === tu.mode));
+  $("gwTokenBox").hidden = tu.mode !== "token"; $("gwQuickHelp").hidden = tu.mode !== "quick";
+  if (document.activeElement !== $("gwPublic")) $("gwPublic").value = tu.public_url || "";
+  $("gwToken").placeholder = tu.has_token ? "•••••••• (" + t("gwTokenPh").split(";").pop().trim() + ")" : t("gwTokenPh");
+  $("gwAuto").checked = tu.auto;
+  const live = tu.running || ["starting", "downloading"].includes(tu.status);
+  $("gwTunGo").hidden = live; $("gwTunStop").hidden = !live;
+  const ts = $("gwTun"), names = t("gwTun");
+  ts.className = "gwstate" + (tu.status === "connected" ? " on" : tu.status === "error" ? " bad" : live ? " warn" : "");
+  $("gwTunTx").innerHTML = `<b>${esc(names[tu.status] || tu.status)}</b>${esc(tu.status === "error" ? tr(tu.error) : tu.status === "connected" && tu.mode === "token" && !tu.public_url ? t("gwTunNeedUrl") : "")}`;
+  const pub = gwPublicUrl();
+  $("gwTunUrl").innerHTML = tu.status === "connected" && pub ? `<div class="gwurl"><span>${esc(pub)}/v1</span><button data-copy="${esc(pub)}/v1">${esc(t("vdCopy"))}</button></div>` : "";
+  // khóa
+  if (gwNew && !gw.keys.some(k => k.id === gwNewId)) gwNew = "";  // khóa vừa tạo đã bị thu hồi
+  $("gwNewKey").innerHTML = gwNew ? `<div class="gwnew">${esc(t("gwNewKeyT"))}<code>${esc(gwNew)}</code><button data-copy="${esc(gwNew)}">${esc(t("vdCopy"))}</button> <button id="gwNewHide">${esc(t("gwNewKeyOk"))}</button></div>` : "";
+  $("gwKeys").innerHTML = gw.keys.length ? gw.keys.map(k => `<div class="gwkey"><div class="n"><b>${esc(k.name)}</b> <span class="muted">${esc(k.prefix)}</span>
+      <div>${esc(t("gwKeyInfo", gwWhen(k.created), gwWhen(k.last_used), k.uses || 0, k.last_ip))}</div></div>
+      <label title="${esc(t("gwKeyCloudTip"))}"><input type="checkbox" data-kcloud="${esc(k.id)}"${k.cloud ? " checked" : ""}> ${esc(t("gwKeyCloud"))}</label>
+      <button data-kdel="${esc(k.id)}">${esc(t("gwKeyDel"))}</button></div>`).join("") : `<p class="muted" style="margin:10px 0 0">${esc(t("gwNoKeys"))}</p>`;
+  const m = gwMsg;
+  if (m) { $("gwNewKey").insertAdjacentHTML("afterbegin", `<p class="help${m.startsWith("!") ? " err" : ""}" style="margin:8px 0 0">${esc(m.replace(/^!/, ""))}</p>`); }
+  gwPaintConn(); gwPaintLog();
+}
+function gwPaintConn() {
+  if (!gw) return;
+  const bs = gwBases(), sel = $("gwBase"), cur = store.get("gwBase") || (bs[0] || [])[0];  // chưa chọn thì ưu tiên link Internet
+  if (document.activeElement !== sel) { sel.innerHTML = bs.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join(""); sel.value = bs.some(b => b[0] === cur) ? cur : (bs[0] || [""])[0]; }
+  const base = (bs.find(b => b[0] === sel.value) || bs[0] || ["", "", ""])[2];
+  const ms = $("gwModel"), mcur = ms.value || store.get("gwModel") || "", list = models.filter(isChatCand);
+  if (document.activeElement !== ms) {
+    ms.innerHTML = list.length ? list.map(x => `<option value="${esc(x.id)}">${esc(x.id)}</option>`).join("") : `<option value="ten-model">–</option>`;
+    if (list.some(x => x.id === mcur)) ms.value = mcur;
+  }
+  const model = ms.value || "ten-model", key = gwNew || t("gwKeyPh"), tab = gwTab();
+  $("gwBaseShow").textContent = base + "/v1";
+  document.querySelectorAll("#gwTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  const ask = lang === "en" ? "Hello! What can you do?" : "Xin chào! Bạn làm được gì?";
+  const code = {
+    py: `# pip install openai\nfrom openai import OpenAI\n\nclient = OpenAI(base_url="${base}/v1", api_key="${key}")\n\nr = client.chat.completions.create(\n    model="${model}",\n    messages=[{"role": "user", "content": "${ask}"}],\n)\nprint(r.choices[0].message.content)\n\n# Trả lời dần từng chữ (stream):\nfor chunk in client.chat.completions.create(model="${model}", stream=True,\n        messages=[{"role": "user", "content": "${ask}"}]):\n    print(chunk.choices[0].delta.content or "", end="", flush=True)`,
+    js: `// npm install openai\nimport OpenAI from "openai";\n\nconst client = new OpenAI({ baseURL: "${base}/v1", apiKey: "${key}" });\n\nconst r = await client.chat.completions.create({\n  model: "${model}",\n  messages: [{ role: "user", content: "${ask}" }],\n});\nconsole.log(r.choices[0].message.content);`,
+    curl: `curl ${base}/v1/chat/completions \\\n  -H "Authorization: Bearer ${key}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"model": "${model}", "messages": [{"role": "user", "content": "${ask}"}]}'\n\n# Danh sách model:\ncurl ${base}/v1/models -H "Authorization: Bearer ${key}"`,
+    tools: t("gwToolsTx", base, key),
+  }[tab];
+  $("gwCode").textContent = lang === "en" ? code.replace("# Trả lời dần từng chữ (stream):", "# Stream the answer word by word:").replace("# Danh sách model:", "# List models:") : code;
+  $("gwCodeHelp").textContent = t("gwCodeHelp");
+}
+function gwPaintLog() {
+  const rows = (gw.log || []).slice(0, 40), h = t("gwLogH");
+  $("gwLog").innerHTML = rows.length ? `<tr>${h.map(x => `<th>${esc(x)}</th>`).join("")}</tr>` + rows.map(r => `<tr><td>${esc(gwWhen(r.t))}</td><td>${esc(r.key || "–")}</td><td>${esc(r.ip || "")}</td>
+      <td class="m" title="${esc(r.model || r.path)}">${esc(r.model || r.path)}</td><td class="${r.status >= 400 ? "bad" : ""}">${r.status}</td>
+      <td>${r.ms != null ? fmt(Math.round(r.ms / 100) / 10) + " s" : ""}</td><td>${r.tokens != null ? fmt(r.tokens) : ""}</td></tr>`).join("")
+    : `<tr><td class="muted">${esc(t("gwLogEmpty"))}</td></tr>`;
+}
+async function gwCopy(text, btn) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  if (btn) { const old = btn.textContent; btn.textContent = "✓"; setTimeout(() => { btn.textContent = old; }, 1200); }
+}
+$("gwView").addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (b) gwCopy(b.dataset.copy, b); });
+$("gwToggle").onclick = async () => { const r = await gwCall("", "PUT", {enabled: !(gw && gw.running)}); if (r) { gw = r; gwPaint(); } };
+$("gwSave").onclick = async () => {
+  const r = await gwCall("", "PUT", {port: +$("gwPort").value, max_parallel: +$("gwPar").value});
+  if (r) { gw = r; gwMsg = t("gwSaved"); gwPaint(); setTimeout(() => { if (gwMsg === t("gwSaved")) { gwMsg = ""; gwPaint(); } }, 2500); }
+};
+$("gwLan").onchange = async () => { gwFwAsked = false; const r = await gwCall("", "PUT", {lan: $("gwLan").checked}); if (r) { gw = r; } gwPaint(); };
+$("gwFw").onclick = async () => { if (await gwCall("/firewall", "POST")) { gwFwAsked = true; gwPaint(); } };
+document.querySelectorAll("#gwMode [data-m]").forEach(b => { b.onclick = async () => { const r = await gwCall("", "PUT", {tunnel_mode: b.dataset.m}); if (r) { gw = r; gwPaint(); } }; });
+$("gwAuto").onchange = async () => { const r = await gwCall("", "PUT", {tunnel_auto: $("gwAuto").checked}); if (r) { gw = r; gwPaint(); } };
+$("gwPublic").onchange = async () => { const r = await gwCall("", "PUT", {public_url: $("gwPublic").value}); if (r) { gw = r; gwPaint(); } };
+$("gwToken").onchange = async () => { const v = $("gwToken").value.trim(); if (!v) return; const r = await gwCall("", "PUT", {tunnel_token: v}); $("gwToken").value = ""; if (r) { gw = r; gwPaint(); } };
+$("gwTunGo").onclick = async () => {
+  if ($("gwToken").value.trim()) { await gwCall("", "PUT", {tunnel_token: $("gwToken").value.trim()}); $("gwToken").value = ""; }
+  const r = await gwCall("/tunnel/start", "POST"); if (r) { gw = r; gwPaint(); }
+};
+$("gwTunStop").onclick = async () => { const r = await gwCall("/tunnel/stop", "POST"); if (r) { gw = r; gwPaint(); } };
+$("gwKeyAdd").onclick = async () => {
+  const r = await gwCall("/keys", "POST", {name: $("gwKeyName").value.trim(), cloud: $("gwKeyCloud").checked});
+  if (r) { gwNew = r.key; gwNewId = r.item.id; $("gwKeyName").value = ""; $("gwKeyCloud").checked = false; gwLoad(); }
+};
+$("gwKeyName").onkeydown = e => { if (e.key === "Enter") $("gwKeyAdd").click(); };
+$("gwNewKey").addEventListener("click", e => { if (e.target.id === "gwNewHide") { gwNew = ""; gwPaint(); } });
+$("gwKeys").onchange = async e => { const c = e.target.closest("[data-kcloud]"); if (c && await gwCall("/keys/" + c.dataset.kcloud, "PATCH", {cloud: c.checked})) gwLoad(); };
+$("gwKeys").onclick = async e => {
+  const d = e.target.closest("[data-kdel]"); if (!d) return;
+  const k = gw.keys.find(x => x.id === d.dataset.kdel);
+  if (k && confirm(t("gwKeyDelAsk", k.name)) && await gwCall("/keys/" + k.id, "DELETE")) gwLoad();
+};
+$("gwBase").onchange = () => { store.set("gwBase", $("gwBase").value); gwPaintConn(); };
+$("gwModel").onchange = () => { store.set("gwModel", $("gwModel").value); gwPaintConn(); };
+document.querySelectorAll("#gwTabs [data-t]").forEach(b => { b.onclick = () => { store.set("gwTab", b.dataset.t); gwPaintConn(); }; });
+$("gwBaseCopy").onclick = e => gwCopy($("gwBaseShow").textContent, e.target);
+$("gwCodeCopy").onclick = e => gwCopy($("gwCode").textContent, e.target);
 loadLlm();
 
 applyLang();
-setView(["chat", "tr", "vd"].includes(store.get("view")) ? store.get("view") : "bench");
+setView(["chat", "tr", "vd", "gw"].includes(store.get("view")) ? store.get("view") : "bench");
 (async () => {
   mods = await api("/api/modules");
   fillModules();

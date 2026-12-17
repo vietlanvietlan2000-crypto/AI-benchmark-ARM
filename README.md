@@ -334,6 +334,42 @@ Tab **Video**: dán link YouTube (video dài hoặc Shorts), TikTok, Facebook (v
 
 Mã nguồn: `aibench/video.py` (yt-dlp, faster-whisper, API chép lời cloud, dịch).
 
+## Máy chủ AI cho máy con (API chuẩn OpenAI)
+
+Tab **Máy chủ** biến máy này thành máy chủ AI: các máy khác (cùng mạng LAN hoặc ở bất kỳ đâu qua Internet) dùng model đang chạy
+trên LM Studio / Ollama của máy này qua **API chuẩn OpenAI**, nên dùng được ngay với thư viện `openai` (Python, JavaScript),
+Open WebUI, n8n, Continue, LibreChat, AnythingLLM, Dify…
+
+- **Bật** mở một cổng riêng cho máy con (mặc định 8771) chỉ có `GET /v1/models`, `POST /v1/chat/completions` (có stream) và
+  `POST /v1/embeddings`, cùng trang tài liệu API `/docs`. Giao diện quản trị (cổng 8770) vẫn chỉ mở trên máy này: máy con không
+  thấy các lệnh xóa dữ liệu, cài đặt hay khóa API cloud.
+- **Khóa API**: mỗi máy con / người dùng một khóa (`aib_…`), gửi trong header `Authorization: Bearer <khóa>`. Khóa chỉ hiện đầy đủ
+  một lần lúc tạo, app chỉ lưu mã băm; **Thu hồi** có hiệu lực ngay. Mặc định khóa chỉ dùng model trên máy; tích **Cho dùng model
+  cloud** thì khóa đó gọi được cả model cloud (`cloud:<dịch vụ>:<model>`), tính phí trên khóa cloud của máy này. Sai khóa 10 lần
+  trong 10 phút thì IP đó bị chặn 10 phút.
+- App tự nạp model với ngữ cảnh vừa VRAM khi máy con gọi (như Chatbot). **Chạy cùng lúc** giới hạn số yêu cầu xử lý song song,
+  yêu cầu khác xếp hàng. Khi đang chạy benchmark, máy con nhận lỗi `server_busy` để kết quả đo không bị sai.
+- **Truy cập qua Internet** bằng Cloudflare Tunnel: không cần mở cổng trên router, IP của máy không lộ ra. Lần đầu app tải
+  `cloudflared` chính thức từ GitHub (~55 MB, kiểm tra SHA-256) vào `tools/`.
+  - **Link tạm**: `https://….trycloudflare.com`, không cần tài khoản, nhưng đổi mỗi lần bật lại.
+  - **Tên miền riêng**: trên dash.cloudflare.com → Zero Trust → Networks → Tunnels tạo tunnel, lấy token, ở Public Hostname trỏ tên
+    miền (vd. `ai.congty.vn`) tới `http://localhost:8771`; dán token và địa chỉ công khai vào app. Địa chỉ cố định, có HTTPS.
+  - **Tự bật khi mở app** để máy chủ luôn sẵn sàng sau khi khởi động lại.
+- **Cho máy trong cùng mạng LAN kết nối thẳng** (tùy chọn): cổng máy con nghe trên mọi địa chỉ; bấm **🛡 Mở tường lửa** và đồng ý
+  hộp thoại quản trị của Windows để thêm quy tắc tường lửa (mạng Private/Domain).
+- **Kết nối từ máy con** có sẵn code mẫu Python, JavaScript, curl và cách điền cho các công cụ, đã điền địa chỉ, model và khóa vừa
+  tạo. **Yêu cầu gần đây** ghi khóa nào gọi gì, từ IP nào, mất bao lâu, bao nhiêu token (`gateway_log.jsonl`).
+- Cấu hình (mã băm khóa, token tunnel) lưu ở `gateway.json`; hai file này không đưa lên GitHub.
+
+```python
+from openai import OpenAI
+client = OpenAI(base_url="https://ai.congty.vn/v1", api_key="aib_…")
+r = client.chat.completions.create(model="gemma4:e2b", messages=[{"role": "user", "content": "Xin chào"}])
+print(r.choices[0].message.content)
+```
+
+Mã nguồn: `aibench/gateway.py`.
+
 ## Cấu trúc
 
 ```
@@ -344,6 +380,7 @@ aibench/
   llmcloud.py          Model cloud (chuẩn OpenAI + Claude), khóa API lưu ở llm_cloud.json
   translate.py         Dịch tin: tải bài báo, tách thân bài + ảnh, dịch sang tiếng Việt
   video.py             Video: lấy video YouTube/TikTok/Facebook/Instagram, chép lời (phụ đề / Whisper / cloud), tải clip, dịch
+  gateway.py           Máy chủ cho máy con: API chuẩn OpenAI có khóa, Cloudflare Tunnel ra Internet, nhật ký
   lmstudio.py          Gọi LM Studio, cùng các hàm với ollama.py (nạp/gỡ model qua lệnh lms)
   engine.py            Model đang chạy bằng GPU / tràn sang CPU / chỉ CPU (Ollama /api/ps); RAM của máy
   gpu.py               Lấy mẫu GPU bằng nvidia-smi (%, bộ nhớ, nhiệt độ, công suất); bộ nhớ chung → RAM
