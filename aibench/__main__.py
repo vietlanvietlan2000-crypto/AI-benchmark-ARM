@@ -3,6 +3,7 @@
   python -m aibench serve [--open]              # mở giao diện web (--open: mở trình duyệt khi đã sẵn sàng)
   python -m aibench models                      # liệt kê model của runtime (Ollama / LM Studio)
   python -m aibench modules                     # liệt kê module và tham số
+  python -m aibench detect [--json]             # quét máy xem đã cài LM Studio / Ollama chưa, ở đâu
   python -m aibench run gpu_benchmark -p model=gpt-oss:20b -p runs=3
 """
 from __future__ import annotations
@@ -119,6 +120,8 @@ def main() -> None:
     st.add_argument("-y", "--yes", action="store_true", help="Không hỏi, lấy lựa chọn mặc định")
     st.add_argument("--lang", choices=["vi", "en"])
     st.add_argument("--runtime", choices=["ollama", "lmstudio"], help="Runtime chạy model (không có thì hỏi)")
+    d = sub.add_parser("detect", help="Quét máy xem đã cài LM Studio / Ollama chưa (và ở đâu)")
+    d.add_argument("--json", action="store_true")
     r = sub.add_parser("run", help="Chạy 1 module từ dòng lệnh")
     r.add_argument("module")
     r.add_argument("-p", "--param", action="append", default=[], metavar="KEY=VALUE")
@@ -130,6 +133,10 @@ def main() -> None:
         from .setup import main as setup_main
 
         setup_main(a.yes, a.lang, a.runtime)
+    elif a.cmd == "detect":
+        from .detect import main as detect_main
+
+        detect_main()
     elif a.cmd == "models":
         asyncio.run(_models())
     elif a.cmd == "modules":

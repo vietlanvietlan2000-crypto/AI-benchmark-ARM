@@ -55,7 +55,12 @@ def lms_path() -> str | None:
     if exe:
         return exe
     p = LMS_HOME / "bin" / "lms.exe"
-    return str(p) if p.is_file() else None
+    if p.is_file():
+        return str(p)
+    from .detect import find_lms  # quét sâu: PATH trong registry, thư mục LM Studio cũ, kèm trong app
+
+    p = find_lms()
+    return str(p) if p else None
 
 
 def _lms_exe() -> str:
@@ -78,7 +83,9 @@ def lmstudio_app() -> Path | None:
             p = Path(base) / sub
             if base and p.is_file():
                 return p
-    return None
+    from .detect import find_lmstudio_app  # quét sâu: Apps & features, mọi ổ đĩa, tiến trình đang chạy
+
+    return find_lmstudio_app()[0]
 
 
 async def _lms(*args: str, timeout: float = 600) -> str:

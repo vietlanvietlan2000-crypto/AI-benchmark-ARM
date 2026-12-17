@@ -69,7 +69,10 @@ def ollama_exe() -> str | None:
             p = Path(base) / ("Programs/Ollama" if base == os.environ.get("LOCALAPPDATA") else "Ollama") / "ollama.exe"
             if p.is_file():
                 return str(p)
-    return None
+    from .detect import find_ollama  # quét sâu: PATH trong registry, mọi ổ đĩa, Apps & features, tiến trình đang chạy
+
+    p, _ = find_ollama()
+    return str(p) if p else None
 
 
 async def can_think(model: str) -> bool:

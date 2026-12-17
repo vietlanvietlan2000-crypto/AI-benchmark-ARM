@@ -1,6 +1,7 @@
 """Trình cài đặt từng bước. Chạy: python -m aibench setup   (install.ps1 tự gọi sau khi tải mã nguồn)
 
-  [0]   Chọn runtime              LM Studio hoặc Ollama (lưu ở runtime.json, đổi lại được trong app)
+  [0]   Chọn runtime              quét máy tìm LM Studio / Ollama có sẵn (detect.py), mặc định chọn bên đã có;
+                                  lưu ở runtime.json, đổi lại được trong app
   [1/5] Kiểm tra phần cứng      CPU ARM64 hay x64, GPU, bộ nhớ (riêng hay dùng chung), ổ đĩa
   [2/5] Kiểm tra phần mềm       driver NVIDIA, runtime đã chọn (LM Studio + lệnh lms, hoặc Ollama); thiếu thì hỏi rồi cài
   [3/5] Nơi lưu model           đổi thư mục model của runtime khi ổ đĩa sắp đầy
@@ -24,6 +25,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from . import detect
 from . import runtime as rt
 from .engine import ram_total_mb
 from .gpu import gpu_info
@@ -40,6 +42,7 @@ UNIFIED_SHARE = 0.75  # máy bộ nhớ chung: phần RAM coi như GPU dùng đ�
 STEPS = 5
 EN = False
 YES = False
+FOUND: dict[str, dict[str, Any]] = {}  # kết quả quét LM Studio / Ollama (detect.scan) lúc chọn runtime
 
 
 def L(vi: str, en: str) -> str:
@@ -231,6 +234,10 @@ def check_software() -> bool:
 
 
 def check_lmstudio() -> bool:
+    if not lmstudio_app() and not lms_exe() and server_up():
+        ok(L("Server LM Studio đang chạy (cổng 1234) – dùng luôn, không cài thêm",
+             "The LM Studio server is already running (port 1234) – using it, nothing to install"))
+        return True
     if not lmstudio_app() and not lms_exe():
         bad(L("LM Studio chưa được cài.", "LM Studio is not installed."))
         if not shutil.which("winget"):
@@ -240,6 +247,7 @@ def check_lmstudio() -> bool:
         if not yes(L("Cài LM Studio bằng winget ngay bây giờ (khoảng 500 MB)?", "Install LM Studio with winget now (about 500 MB)?")):
             return False
         code = run_live(["winget", "install", "-e", "--id", WINGET_ID, "--accept-package-agreements", "--accept-source-agreements"])
+        detect.clear_cache()
         if code != 0 or not lmstudio_app():
             bad(L("Cài LM Studio không thành công. Hãy cài tay tại https://lmstudio.ai rồi chạy lại.",
                   "LM Studio installation failed. Install it manually from https://lmstudio.ai and run setup again."))
@@ -300,6 +308,10 @@ def stop_ollama() -> None:
 
 
 def check_ollama() -> bool:
+    if not ollama_exe() and ollama_up():
+        ok(L(f"Server Ollama đang chạy ({OLLAMA_URL}) – dùng luôn, không cài thêm",
+             f"The Ollama server is already running ({OLLAMA_URL}) – using it, nothing to install"))
+        return True
     if not ollama_exe():
         bad(L("Ollama chưa được cài.", "Ollama is not installed."))
         if not shutil.which("winget"):
@@ -309,6 +321,7 @@ def check_ollama() -> bool:
         if not yes(L("Cài Ollama bằng winget ngay bây giờ (khoảng 1 GB)?", "Install Ollama with winget now (about 1 GB)?")):
             return False
         code = run_live(["winget", "install", "-e", "--id", OLLAMA_WINGET_ID, "--accept-package-agreements", "--accept-source-agreements"])
+        detect.clear_cache()
         if code != 0 or not ollama_exe():
             bad(L("Cài Ollama không thành công. Hãy cài tay tại https://ollama.com/download rồi chạy lại.",
                   "Ollama installation failed. Install it manually from https://ollama.com/download and run setup again."))
@@ -596,23 +609,48 @@ def suggest_ollama_models(hw: dict[str, Any], ready: bool, mdir: Path) -> None:
 
 
 def choose_runtime(arg: str | None) -> None:
-    """Chọn runtime chạy model và lưu vào runtime.json."""
+    """Quét máy xem đã có LM Studio / Ollama chưa, rồi chọn runtime và lưu vào runtime.json.
+    Mặc định là runtime đã có sẵn trên máy, để không phải cài thêm cái thứ hai."""
+    global FOUND
+    print()
+    info(L("Đang quét máy tìm LM Studio và Ollama đã cài sẵn...", "Scanning for an existing LM Studio or Ollama install..."))
+    FOUND = detect.scan()
+    for k in ("lmstudio", "ollama"):
+        r = FOUND[k]
+        (ok if r.get("usable") else info)(f"{rt.name(k):<9} " + detect.describe(r, EN)
+                                         + (f"  [{r['found_by']}]" if r.get("found_by") and r.get("found_by") != "PATH" else ""))
     cur = rt.current()
+    # runtime.json chưa có (lần cài đầu) thì lấy theo kết quả quét; đã có thì chỉ đổi khi runtime cũ không có trên máy
+    best = detect.suggest(FOUND, cur, prefer=rt.DEFAULT)  # bản ARM: có cả hai thì ưu tiên Ollama (chạy gốc ARM64)
+    if best and (not rt.CONFIG.exists() or not FOUND[cur].get("usable")):
+        cur = best
     if arg in rt.NAMES:
         pick = arg
     else:
-        print()
+        have = [k for k in ("lmstudio", "ollama") if FOUND[k].get("usable")]
+        if len(have) == 1:
+            info(L(f"Máy đã có {rt.name(have[0])} – nên dùng luôn, khỏi cài thêm.",
+                   f"{rt.name(have[0])} is already on this PC – use it, no extra install needed."))
+        elif len(have) == 2:
+            info(L("Máy đã có cả hai – chọn bên nào cũng không phải cài thêm.", "Both are already installed – either choice needs no install."))
         info(L("AI Bench chạy model AI qua một trong hai runtime:", "AI Bench runs AI models through one of two runtimes:"))
+        mark = {k: color("92", L("  ✓ đã có trên máy", "  ✓ already installed")) if FOUND[k].get("usable") else "" for k in FOUND}
         info(L("[1] LM Studio – có giao diện quản lý model, tải model GGUF từ Hugging Face",
-               "[1] LM Studio – app with a model manager, downloads GGUF models from Hugging Face"))
+               "[1] LM Studio – app with a model manager, downloads GGUF models from Hugging Face") + mark["lmstudio"])
         info(L("[2] Ollama    – nhẹ, chạy nền, tải model bằng lệnh ollama pull (thư viện ollama.com). Mặc định của bản ARM.",
-               "[2] Ollama    – lightweight background service, models via ollama pull (ollama.com library). Default on ARM."))
+               "[2] Ollama    – lightweight background service, models via ollama pull (ollama.com library). Default on ARM.") + mark["ollama"])
         info(L("Với LM Studio, sau khi cài hãy xem app báo \"Chạy bằng GPU\": nếu báo chạy bằng CPU thì LM Studio chưa dùng được GPU của máy này.",
                "With LM Studio, check that the app shows \"Running on GPU\" after setup: if it says CPU, LM Studio cannot use this PC's GPU."))
         info(L("Đổi lại được bất cứ lúc nào trong app (ô chọn runtime trên thanh trạng thái).",
                "You can switch later in the app (runtime picker on the status bar)."))
         a = ask(L(f"Chọn runtime (Enter = {rt.name(cur)}):", f"Pick a runtime (Enter = {rt.name(cur)}):"), "2" if cur == "ollama" else "1")
         pick = "ollama" if a.strip().lower() in ("2", "ollama", "o") else "lmstudio"
+        if not FOUND[pick].get("usable") and any(FOUND[k].get("usable") for k in FOUND):
+            other = "ollama" if pick == "lmstudio" else "lmstudio"
+            warn(L(f"{rt.name(pick)} chưa có trên máy nên sẽ phải cài, trong khi {rt.name(other)} đã có sẵn.",
+                   f"{rt.name(pick)} is not installed and will be installed, while {rt.name(other)} is already here."))
+            if not yes(L(f"Vẫn dùng {rt.name(pick)}?", f"Use {rt.name(pick)} anyway?"), False):
+                pick = other
     rt.set_current(pick)
     ok(L(f"Runtime: {rt.name(pick)} (lưu ở {rt.CONFIG.name})", f"Runtime: {rt.name(pick)} (saved in {rt.CONFIG.name})"))
 

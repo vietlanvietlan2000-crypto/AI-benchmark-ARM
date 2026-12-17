@@ -28,7 +28,7 @@ irm https://raw.githubusercontent.com/vietlanvietlan2000-crypto/AI-benchmark-ARM
 | Bước | Việc làm |
 |---|---|
 | Tải về | Nhận biết CPU ARM64 / x64, chọn thư mục cài, tải mã nguồn, cài `uv`, **Python ARM64** và thư viện |
-| Chọn runtime | Ollama (mặc định) hoặc LM Studio, lưu ở `runtime.json` |
+| Chọn runtime | Quét máy tìm Ollama / LM Studio đã cài sẵn rồi gợi ý dùng luôn bên đã có; Ollama (mặc định) hoặc LM Studio, lưu ở `runtime.json` |
 | 1. Phần cứng | CPU, GPU, bộ nhớ (riêng hay dùng chung), dung lượng trống từng ổ |
 | 2. Phần mềm | Driver NVIDIA và runtime đã chọn (thiếu thì hỏi rồi cài bằng `winget`), mở server |
 | 3. Nơi lưu model | Đổi thư mục model của runtime sang ổ khác khi ổ hiện tại sắp đầy (Ollama: biến `OLLAMA_MODELS`) |
@@ -39,6 +39,13 @@ Chạy lại lệnh trên để cập nhật bản mới (kết quả, tài li�
 Chạy lại riêng phần kiểm tra máy và tải model: `uv run python -m aibench setup` (thêm `--lang en` để dùng tiếng Anh).
 Chọn sẵn runtime: thêm `--runtime ollama` / `--runtime lmstudio` vào lệnh setup, hoặc đặt `$env:AIBENCH_RUNTIME` trước khi cài.
 Danh sách model gợi ý: `aibench/catalog_ollama.json` (Ollama) và `aibench/catalog.json` (LM Studio). Driver NVIDIA cho Windows on ARM cần tự cài tại https://www.nvidia.com/drivers.
+
+**Nhận ra Ollama / LM Studio đã cài sẵn** (`aibench/detect.py`): để không cài runtime lần thứ hai, trình cài đặt và app
+tìm theo nhiều nguồn: PATH (cả PATH mới lưu trong registry, khi vừa cài mà cửa sổ chưa mở lại), thư mục cài mặc định và
+thư mục cùng tên ở gốc mọi ổ đĩa, danh sách *Apps & features* của Windows, file LM Studio tự ghi nơi cài, tiến trình đang
+chạy và server đang mở cổng (Ollama 11434, LM Studio 1234; có server là dùng được, kể cả chạy trong Docker / WSL / bản
+portable). Lần cài đầu, runtime mặc định là bên đã có trên máy (có cả hai thì ưu tiên Ollama); nếu chọn bên chưa có,
+trình cài đặt hỏi lại trước khi cài. Xem nhanh kết quả quét: `uv run python -m aibench detect` (thêm `--json` để xem chi tiết).
 
 **Windows on ARM – cần biết:**
 - Mọi thư viện Python đều có bản ARM64 gốc (numpy, lxml, pillow, pypdfium2, pydantic…), trừ RapidOCR (thiếu `pyclipper`)
