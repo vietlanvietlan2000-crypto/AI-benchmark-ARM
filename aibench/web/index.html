@@ -729,7 +729,7 @@
     <div class="card">
       <h2 data-i18n="gwKeysTitle"></h2>
       <p class="help" data-i18n="gwKeysIntro"></p>
-      <div class="gwrow"><input type="text" id="gwKeyName" data-i18n-ph="gwKeyNamePh"><label><input type="checkbox" id="gwKeyCloud"> <span data-i18n="gwKeyCloud"></span></label>
+      <div class="gwrow"><input type="text" id="gwKeyName" data-i18n-ph="gwKeyNamePh"><label><input type="checkbox" id="gwKeyCloud"> <span data-i18n="gwKeyCloud"></span></label><label><input type="checkbox" id="gwKeyUpload"> <span data-i18n="gwKeyUpload"></span></label>
         <button class="primary" id="gwKeyAdd" data-i18n="gwKeyAdd"></button></div>
       <div id="gwNewKey"></div>
       <div id="gwKeys"></div>
@@ -913,7 +913,7 @@ const T = {
     gwTun: {off: "Đường hầm đang tắt", starting: "Đang mở đường hầm…", downloading: "Đang tải cloudflared (chỉ lần đầu)…", connected: "Đã kết nối Internet", error: "Đường hầm lỗi"},
     gwTunNeedUrl: "Đã kết nối. Nhập địa chỉ công khai ở trên để app hiện đúng link cho máy con.",
     gwKeysTitle: "Khóa API", gwKeysIntro: "Mỗi máy con / người dùng nên có một khóa riêng để theo dõi và thu hồi khi cần. Khóa chỉ hiện đầy đủ một lần lúc tạo; app chỉ lưu mã băm.",
-    gwKeyNamePh: "Tên khóa, vd. Máy kế toán", gwKeyCloud: "Cho dùng model cloud", gwKeyAdd: "Tạo khóa",
+    gwKeyNamePh: "Tên khóa, vd. Máy kế toán", gwKeyCloud: "Cho dùng model cloud", gwKeyAdd: "Tạo khóa", gwKeyUpload: "Cho tải tài liệu lên", gwKeyUploadTip: "Máy con được thêm tài liệu vào kho dùng chung (Tai_lieu/Tu may con) và tự lập chỉ mục", gwWebApp: "Web app cho điện thoại (mở link này trên điện thoại, đăng nhập bằng khóa):",
     gwNewKeyT: "Khóa mới – chép ngay, sẽ không hiện lại:", gwNewKeyOk: "Đã chép, ẩn khóa", gwNoKeys: "Chưa có khóa nào. Tạo một khóa để máy con kết nối.",
     gwKeyInfo: (c, u, n, ip) => `tạo ${c} · ${u ? `dùng lần cuối ${u}${ip ? " từ " + ip : ""} · ${n} lần` : "chưa dùng"}`,
     gwKeyCloudTip: "Gọi model cloud tính phí trên khóa API cloud của máy này", gwKeyDel: "Thu hồi", gwKeyDelAsk: n => `Thu hồi khóa "${n}"? Máy con đang dùng khóa này sẽ không kết nối được nữa.`,
@@ -1145,7 +1145,7 @@ const T = {
     gwTun: {off: "Tunnel is off", starting: "Opening the tunnel…", downloading: "Downloading cloudflared (first time only)…", connected: "Connected to the Internet", error: "Tunnel error"},
     gwTunNeedUrl: "Connected. Enter the public address above so the app shows the right link for clients.",
     gwKeysTitle: "API keys", gwKeysIntro: "Give each client machine / user its own key so you can track and revoke it. A key is shown in full only once when created; the app stores only its hash.",
-    gwKeyNamePh: "Key name, e.g. Accounting PC", gwKeyCloud: "Allow cloud models", gwKeyAdd: "Create key",
+    gwKeyNamePh: "Key name, e.g. Accounting PC", gwKeyCloud: "Allow cloud models", gwKeyAdd: "Create key", gwKeyUpload: "Allow document upload", gwKeyUploadTip: "The client can add documents to the shared library (Tai_lieu/Tu may con); they are indexed automatically", gwWebApp: "Phone web app (open this link on a phone and sign in with a key):",
     gwNewKeyT: "New key – copy it now, it will not be shown again:", gwNewKeyOk: "Copied, hide key", gwNoKeys: "No keys yet. Create one so clients can connect.",
     gwKeyInfo: (c, u, n, ip) => `created ${c} · ${u ? `last used ${u}${ip ? " from " + ip : ""} · ${n} calls` : "never used"}`,
     gwKeyCloudTip: "Cloud model calls are billed to this computer's cloud API keys", gwKeyDel: "Revoke", gwKeyDelAsk: n => `Revoke key "${n}"? Clients using it will no longer connect.`,
@@ -3341,13 +3341,14 @@ function gwPaint() {
   ts.className = "gwstate" + (tu.status === "connected" ? " on" : tu.status === "error" ? " bad" : live ? " warn" : "");
   $("gwTunTx").innerHTML = `<b>${esc(names[tu.status] || tu.status)}</b>${esc(tu.status === "error" ? tr(tu.error) : tu.status === "connected" && tu.mode === "token" && !tu.public_url ? t("gwTunNeedUrl") : "")}`;
   const pub = gwPublicUrl();
-  $("gwTunUrl").innerHTML = tu.status === "connected" && pub ? `<div class="gwurl"><span>${esc(pub)}/v1</span><button data-copy="${esc(pub)}/v1">${esc(t("vdCopy"))}</button></div>` : "";
+  $("gwTunUrl").innerHTML = tu.status === "connected" && pub ? `<div class="gwurl"><span>${esc(pub)}/v1</span><button data-copy="${esc(pub)}/v1">${esc(t("vdCopy"))}</button></div><p class="help" style="margin:8px 0 4px">${esc(t("gwWebApp"))}</p><div class="gwurl"><span>${esc(pub)}</span><button data-copy="${esc(pub)}">${esc(t("vdCopy"))}</button></div>` : "";
   // khóa
   if (gwNew && !gw.keys.some(k => k.id === gwNewId)) gwNew = "";  // khóa vừa tạo đã bị thu hồi
   $("gwNewKey").innerHTML = gwNew ? `<div class="gwnew">${esc(t("gwNewKeyT"))}<code>${esc(gwNew)}</code><button data-copy="${esc(gwNew)}">${esc(t("vdCopy"))}</button> <button id="gwNewHide">${esc(t("gwNewKeyOk"))}</button></div>` : "";
   $("gwKeys").innerHTML = gw.keys.length ? gw.keys.map(k => `<div class="gwkey"><div class="n"><b>${esc(k.name)}</b> <span class="muted">${esc(k.prefix)}</span>
       <div>${esc(t("gwKeyInfo", gwWhen(k.created), gwWhen(k.last_used), k.uses || 0, k.last_ip))}</div></div>
       <label title="${esc(t("gwKeyCloudTip"))}"><input type="checkbox" data-kcloud="${esc(k.id)}"${k.cloud ? " checked" : ""}> ${esc(t("gwKeyCloud"))}</label>
+      <label title="${esc(t("gwKeyUploadTip"))}"><input type="checkbox" data-kupload="${esc(k.id)}"${k.upload ? " checked" : ""}> ${esc(t("gwKeyUpload"))}</label>
       <button data-kdel="${esc(k.id)}">${esc(t("gwKeyDel"))}</button></div>`).join("") : `<p class="muted" style="margin:10px 0 0">${esc(t("gwNoKeys"))}</p>`;
   const m = gwMsg;
   if (m) { $("gwNewKey").insertAdjacentHTML("afterbegin", `<p class="help${m.startsWith("!") ? " err" : ""}" style="margin:8px 0 0">${esc(m.replace(/^!/, ""))}</p>`); }
@@ -3406,12 +3407,16 @@ $("gwTunGo").onclick = async () => {
 };
 $("gwTunStop").onclick = async () => { const r = await gwCall("/tunnel/stop", "POST"); if (r) { gw = r; gwPaint(); } };
 $("gwKeyAdd").onclick = async () => {
-  const r = await gwCall("/keys", "POST", {name: $("gwKeyName").value.trim(), cloud: $("gwKeyCloud").checked});
-  if (r) { gwNew = r.key; gwNewId = r.item.id; $("gwKeyName").value = ""; $("gwKeyCloud").checked = false; gwLoad(); }
+  const r = await gwCall("/keys", "POST", {name: $("gwKeyName").value.trim(), cloud: $("gwKeyCloud").checked, upload: $("gwKeyUpload").checked});
+  if (r) { gwNew = r.key; gwNewId = r.item.id; $("gwKeyName").value = ""; $("gwKeyCloud").checked = false; $("gwKeyUpload").checked = false; gwLoad(); }
 };
 $("gwKeyName").onkeydown = e => { if (e.key === "Enter") $("gwKeyAdd").click(); };
 $("gwNewKey").addEventListener("click", e => { if (e.target.id === "gwNewHide") { gwNew = ""; gwPaint(); } });
-$("gwKeys").onchange = async e => { const c = e.target.closest("[data-kcloud]"); if (c && await gwCall("/keys/" + c.dataset.kcloud, "PATCH", {cloud: c.checked})) gwLoad(); };
+$("gwKeys").onchange = async e => {
+  const c = e.target.closest("[data-kcloud]"), u = e.target.closest("[data-kupload]");
+  if (c && await gwCall("/keys/" + c.dataset.kcloud, "PATCH", {cloud: c.checked})) gwLoad();
+  if (u && await gwCall("/keys/" + u.dataset.kupload, "PATCH", {upload: u.checked})) gwLoad();
+};
 $("gwKeys").onclick = async e => {
   const d = e.target.closest("[data-kdel]"); if (!d) return;
   const k = gw.keys.find(x => x.id === d.dataset.kdel);

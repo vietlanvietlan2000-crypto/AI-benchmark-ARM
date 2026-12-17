@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Bench">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<title>AI Bench</title>
+<style>
+:root{--bg:#0f1115;--p1:#171a21;--p2:#1f232c;--ln:#2a2f3a;--tx:#e6e8ee;--mu:#8b93a5;--ac:#4f8cff;--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f0b44c;--user:#24324d;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--p2);border:1px solid var(--ln);border-radius:10px;padding:9px 14px;cursor:pointer}
+button:active{opacity:.75}
+button:disabled{opacity:.45}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.sm{padding:5px 10px;font-size:13.5px}
+button.bad{color:var(--bad)}
+input,select,textarea{background:var(--p2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;outline:none;min-width:0}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+a{color:var(--ac)}
+.hide{display:none!important}
+.mu{color:var(--mu)}.err{color:var(--bad);white-space:pre-wrap}.okc{color:var(--ok)}
+/* khung */
+#app{display:flex;flex-direction:column;height:100dvh}
+header{padding:calc(var(--st) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;background:var(--p1);border-bottom:1px solid var(--ln)}
+header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header select{max-width:52vw;padding:6px 8px;font-size:13.5px}
+header .ib{border:0;background:none;padding:4px 6px;font-size:20px}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px}
+nav{display:flex;background:var(--p1);border-top:1px solid var(--ln);padding-bottom:var(--sb)}
+nav button{flex:1;border:0;background:none;border-radius:0;padding:8px 0 6px;color:var(--mu);font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button .i{font-size:21px;line-height:1.1}
+nav button.on{color:var(--tx)}
+/* chat */
+.msg{margin:0 0 14px;display:flex}
+.msg.u{justify-content:flex-end}
+.msg.u .b{background:var(--user);border-radius:16px 16px 4px 16px;padding:9px 13px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.a .b{width:100%;overflow-wrap:anywhere}
+.st{color:var(--mu);font-size:13.5px}
+.meta{color:var(--mu);font-size:12.5px;margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.src{background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:3px 8px;font-size:12.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src b{color:var(--ac)}
+sup.cite{background:#22345a;color:#9cc1ff;border-radius:5px;padding:0 4px;font-size:11px;margin:0 1px;cursor:pointer}
+.composer{padding:8px 10px;background:var(--bg);border-top:1px solid var(--ln)}
+.tog{display:flex;gap:6px;margin-bottom:7px;overflow-x:auto}
+.tog button{padding:4px 10px;font-size:13px;border-radius:20px;white-space:nowrap}
+.tog button.on{background:#1d2a44;border-color:var(--ac);color:#cfe0ff}
+.crow{display:flex;gap:8px;align-items:flex-end}
+.crow textarea{flex:1;resize:none;max-height:140px;min-height:42px;border-radius:20px;padding:10px 14px}
+.crow button{border-radius:50%;width:42px;height:42px;padding:0;font-size:18px;flex:none}
+.empty{color:var(--mu);text-align:center;margin-top:14vh;padding:0 20px}
+.empty .big{font-size:20px;color:var(--tx);margin-bottom:6px}
+/* markdown */
+.md p{margin:0 0 9px}.md>:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3,.md h4{margin:12px 0 6px;line-height:1.3;font-size:16px}
+.md ul,.md ol{margin:0 0 9px;padding-left:22px}
+.md code{background:var(--p2);padding:1px 5px;border-radius:5px;font:13px ui-monospace,Consolas,monospace}
+.md pre{background:#0b0d11;border:1px solid var(--ln);border-radius:9px;padding:10px;overflow-x:auto;margin:0 0 9px}
+.md pre code{background:none;padding:0}
+.md blockquote{margin:0 0 9px;border-left:3px solid var(--ln);padding-left:10px;color:var(--mu)}
+.tw{overflow-x:auto;margin:0 0 9px}
+.md table{border-collapse:collapse;font-size:13.5px}
+.md th,.md td{border:1px solid var(--ln);padding:5px 8px;text-align:left;vertical-align:top}
+.md th{background:var(--p2)}
+.md hr{border:0;border-top:1px solid var(--ln);margin:10px 0}
+/* thẻ, danh sách */
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:15px}
+.row{display:flex;gap:8px;align-items:center}
+.row>input{flex:1}
+.item{display:flex;gap:10px;padding:10px;border-radius:12px;background:var(--p1);border:1px solid var(--ln);margin-bottom:8px;align-items:center}
+.item img{width:84px;height:52px;object-fit:cover;border-radius:7px;flex:none;background:var(--p2)}
+.item .t{flex:1;min-width:0}
+.item .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:14px}
+.item .t small{color:var(--mu)}
+.badge{font-size:11.5px;border-radius:6px;padding:1px 6px;background:var(--p2);color:var(--mu);white-space:nowrap}
+.badge.ok{color:var(--ok)}
+.back{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.prog{height:6px;background:var(--p2);border-radius:4px;overflow:hidden;margin:8px 0}
+.prog i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+.art h2.tt{font-size:19px;line-height:1.35;margin:4px 0 6px}
+.art p,.art li{margin:0 0 10px}
+.art img{max-width:100%;height:auto;border-radius:8px;display:block;margin:8px auto}
+.art .cap{color:var(--mu);font-size:13px;text-align:center;font-style:italic}
+.art blockquote{border-left:3px solid var(--ln);margin:0 0 10px;padding-left:10px;color:#c6cbd6}
+.art table{border-collapse:collapse;font-size:13px}.art td{border:1px solid var(--ln);padding:4px 6px}
+.seg{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #1d2129}
+.seg .tm{color:var(--mu);font-size:12px;min-width:44px;font-variant-numeric:tabular-nums;padding-top:2px}
+.seg .tr{color:#9cc1ff;margin-top:2px}
+video{width:100%;border-radius:10px;background:#000;margin:6px 0}
+.file{display:flex;gap:8px;align-items:center;padding:6px 0}
+.file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.doc{padding:8px 0;border-bottom:1px solid #1d2129;display:flex;gap:8px;align-items:center}
+.doc span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+/* hộp nổi */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;z-index:20}
+.sheet .in{background:var(--p1);border-radius:16px 16px 0 0;width:100%;max-height:82vh;overflow:auto;padding:16px 16px calc(16px + var(--sb))}
+.sheet pre{white-space:pre-wrap;font:inherit;margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(80px + var(--sb));transform:translateX(-50%);background:#2b3240;border:1px solid var(--ln);padding:8px 14px;border-radius:10px;
+  opacity:0;transition:.2s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+/* đăng nhập */
+#login{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:460px;margin:0 auto}
+#login img{width:84px;height:84px;border-radius:22px;margin:0 auto 14px;display:block}
+#login h2{text-align:center;margin:0 0 4px}
+#login input{width:100%;margin:14px 0 10px}
+#login button{width:100%}
+.steps{color:var(--mu);font-size:13.5px;padding-left:18px}
+</style>
+</head>
+<body>
+<div id="login" class="hide">
+  <img src="/icon-192.png" alt="">
+  <h2 id="lgName">AI Bench</h2>
+  <p class="mu" style="text-align:center;margin:0">Dùng AI của máy chủ ngay trên điện thoại</p>
+  <input id="lgKey" type="password" placeholder="Dán khóa API (aib_...)" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="pri" id="lgGo">Đăng nhập</button>
+  <p class="err" id="lgErr"></p>
+  <ol class="steps">
+    <li>Xin chủ máy chủ một <b>khóa API</b> (tab Máy chủ → Tạo khóa).</li>
+    <li>Dán khóa vào ô trên, bấm Đăng nhập. Điện thoại nhớ khóa, lần sau không phải nhập lại.</li>
+    <li>Cài như app: Chrome (Android) → ⋮ → <b>Thêm vào màn hình chính</b>; Safari (iPhone) → nút Chia sẻ → <b>Thêm vào MH chính</b>.</li>
+  </ol>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <button class="ib hide" id="hdBack">‹</button>
+    <h1 id="hdTitle">Trò chuyện</h1>
+    <select id="mdl" title="Model"></select>
+    <button class="ib" id="hdNew" title="Cuộc trò chuyện mới">✎</button>
+  </header>
+  <main>
+    <!-- Trò chuyện -->
+    <section class="view on" id="v-chat">
+      <div class="scroll" id="chatLog"></div>
+      <div class="composer">
+        <div class="tog" id="chatTog">
+          <button data-k="docs">📚 Tài liệu máy chủ</button>
+          <button data-k="web">🌐 Internet</button>
+          <button id="histBtn">🕘 Lịch sử</button>
+        </div>
+        <div class="crow">
+          <textarea id="inp" rows="1" placeholder="Hỏi gì cũng được…"></textarea>
+          <button class="pri" id="send">➤</button>
+        </div>
+      </div>
+    </section>
+    <!-- Dịch tin -->
+    <section class="view" id="v-news"><div class="scroll" id="newsBox"></div></section>
+    <!-- Video -->
+    <section class="view" id="v-video"><div class="scroll" id="videoBox"></div></section>
+    <!-- Tài liệu -->
+    <section class="view" id="v-docs"><div class="scroll" id="docsBox"></div></section>
+    <!-- Khác -->
+    <section class="view" id="v-more"><div class="scroll" id="moreBox"></div></section>
+  </main>
+  <nav id="nav">
+    <button data-v="chat" class="on"><span class="i">💬</span>Trò chuyện</button>
+    <button data-v="news"><span class="i">📰</span>Dịch tin</button>
+    <button data-v="video"><span class="i">🎬</span>Video</button>
+    <button data-v="docs"><span class="i">📚</span>Tài liệu</button>
+    <button data-v="more"><span class="i">⚙️</span>Khác</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+<input type="file" id="upFile" class="hide" multiple>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = {get: (k, d) => { try { const v = localStorage.getItem("aib." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+            set: (k, v) => { try { localStorage.setItem("aib." + k, JSON.stringify(v)); } catch {} }};
+const toast = (t, ms = 2200) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), ms); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtN = n => Number(n || 0).toLocaleString("vi-VN");
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const fmtB = b => b > 1 << 30 ? (b / 2 ** 30).toFixed(1) + " GB" : b > 1 << 20 ? (b / 2 ** 20).toFixed(1) + " MB" : Math.round((b || 0) / 1024) + " KB";
+const enc = encodeURIComponent;
+let me = null, models = [], model = ls.get("model", ""), view = "chat";
+
+// ---------- gọi máy chủ ----------
+async function errOf(r) {
+  try { const j = await r.json(); return (j.error && j.error.message) || j.detail || r.statusText; } catch { return r.statusText || "Lỗi " + r.status; }
+}
+async function api(path, opt = {}) {
+  const o = {credentials: "same-origin", ...opt};
+  if (o.json !== undefined) { o.method = o.method || "POST"; o.headers = {"Content-Type": "application/json", ...(o.headers || {})}; o.body = JSON.stringify(o.json); delete o.json; }
+  let r;
+  try { r = await fetch(path, o); } catch (e) { throw new Error("Không kết nối được máy chủ. Kiểm tra mạng hoặc máy chủ đang tắt."); }
+  if (r.status === 401 && path !== "/v1/session" && path !== "/v1/me") { showLogin("Khóa không còn dùng được (có thể đã bị thu hồi). Hãy đăng nhập lại."); throw new Error("401"); }
+  if (!r.ok) throw new Error(await errOf(r));
+  return o.raw ? r : r.json();
+}
+// Đọc NDJSON (mỗi dòng 1 sự kiện)
+async function ndjson(path, body, onEv, signal) {
+  const r = await api(path, {json: body, raw: true, signal});
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+  for (;;) {
+    const {value, done} = await rd.read(); if (done) break;
+    buf += dec.decode(value, {stream: true}); let i;
+    while ((i = buf.indexOf("\n")) >= 0) { const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (ln) try { onEv(JSON.parse(ln)); } catch {} }
+  }
+  if (buf.trim()) try { onEv(JSON.parse(buf)); } catch {}
+}
+// Theo dõi một việc chạy nền trên máy chủ
+const watching = {};
+async function watchJob(job, onEv, onEnd) {
+  const id = job.id; if (watching[id]) { watching[id].onEv = onEv; watching[id].onEnd = onEnd; return; }
+  const w = watching[id] = {onEv, onEnd, n: 0};
+  for (;;) {
+    if (document.hidden) { await new Promise(r => setTimeout(r, 1500)); continue; }
+    let j;
+    try { j = await api(`/v1/jobs/${id}?since=${w.n}`); }
+    catch (e) { if (e.message === "401") return; await new Promise(r => setTimeout(r, 3000)); continue; }
+    for (const ev of j.events) w.onEv(ev);
+    w.n = j.n;
+    if (j.status !== "running") { delete watching[id]; w.onEnd && w.onEnd(j); return; }
+    await new Promise(r => setTimeout(r, 900));
+  }
+}
+async function runningJob(target, kind) {
+  try { const r = await api("/v1/jobs"); return r.data.find(j => j.target === target && j.status === "running" && (!kind || j.kind === kind)); } catch { return null; }
+}
+
+// ---------- markdown ----------
+function inline(s, cite) {
+  const codes = [];
+  s = s.replace(/`([^`\n]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  s = esc(s);
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`);
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>");
+  if (cite) s = s.replace(/\[(\d+(?:\s*[,;]\s*\d+)*)\]/g, (_, ns) => ns.split(/[,;]\s*/).map(n => `<sup class="cite" data-n="${n.trim()}">${n.trim()}</sup>`).join(""));
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[i])}</code>`);
+}
+const isList = l => /^\s*([-*+]|\d+[.)])\s+/.test(l);
+const isSep = l => /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l);
+const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+function blocks(text, cite) {
+  const L = text.split("\n"); let h = "", i = 0; const I = s => inline(s, cite);
+  while (i < L.length) {
+    const l = L[i]; let m;
+    if (!l.trim()) { i++; continue; }
+    if ((m = l.match(/^(#{1,6})\s+(.*)/))) { h += `<h3>${I(m[2])}</h3>`; i++; continue; }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { h += "<hr>"; i++; continue; }
+    if (l.includes("|") && i + 1 < L.length && isSep(L[i + 1])) {
+      const hd = cells(l); i += 2; let rows = "";
+      while (i < L.length && L[i].includes("|") && L[i].trim()) { rows += "<tr>" + cells(L[i]).map(c => `<td>${I(c)}</td>`).join("") + "</tr>"; i++; }
+      h += `<div class="tw"><table><tr>${hd.map(c => `<th>${I(c)}</th>`).join("")}</tr>${rows}</table></div>`; continue;
+    }
+    if (/^\s*>/.test(l)) { const q = []; while (i < L.length && /^\s*>/.test(L[i])) q.push(L[i++].replace(/^\s*>\s?/, "")); h += `<blockquote>${blocks(q.join("\n"), cite)}</blockquote>`; continue; }
+    if (isList(l)) {
+      const ol = /^\s*\d/.test(l), it = [];
+      while (i < L.length && (isList(L[i]) || (L[i].trim() && /^\s{2,}/.test(L[i]) && it.length))) { if (isList(L[i])) it.push(L[i].replace(/^\s*([-*+]|\d+[.)])\s+/, "")); else it[it.length - 1] += " " + L[i].trim(); i++; }
+      h += `<${ol ? "ol" : "ul"}>${it.map(x => `<li>${I(x)}</li>`).join("")}</${ol ? "ol" : "ul"}>`; continue;
+    }
+    const p = [];
+    while (i < L.length && L[i].trim() && !/^#{1,6}\s/.test(L[i]) && !isList(L[i]) && !/^\s*>/.test(L[i]) && !(L[i].includes("|") && i + 1 < L.length && isSep(L[i + 1]))) p.push(L[i++]);
+    if (!p.length) { h += `<p>${I(L[i++])}</p>`; continue; }
+    h += `<p>${p.map(I).join("<br>")}</p>`;
+  }
+  return h;
+}
+function md(src, cite) {
+  let h = "", last = 0, m; const re = /```([\w+-]*)[^\n]*\n?([\s\S]*?)(```|$)/g;
+  while ((m = re.exec(src))) {
+    h += blocks(src.slice(last, m.index), cite); last = re.lastIndex;
+    h += `<pre><code>${esc(m[2].replace(/\n$/, ""))}</code></pre>`;
+    if (!m[3]) break;
+  }
+  return h + blocks(src.slice(last), cite);
+}
+
+// ---------- đăng nhập ----------
+function showLogin(msg) {
+  $("app").classList.add("hide"); $("login").classList.remove("hide");
+  $("lgErr").textContent = msg || ""; $("lgKey").value = "";
+}
+$("lgGo").onclick = async () => {
+  const key = $("lgKey").value.trim(); if (!key) return;
+  $("lgGo").disabled = true; $("lgErr").textContent = "";
+  try { await api("/v1/session", {json: {key}}); await start(); }
+  catch (e) { $("lgErr").textContent = e.message === "401" ? "Khóa không đúng." : e.message; }
+  finally { $("lgGo").disabled = false; }
+};
+$("lgKey").onkeydown = e => { if (e.key === "Enter") $("lgGo").click(); };
+
+// ---------- điều hướng ----------
+const TITLES = {chat: "Trò chuyện", news: "Dịch tin", video: "Video", docs: "Tài liệu máy chủ", more: "Khác"};
+let backFn = null;
+function setView(v) {
+  view = v; backFn = null; $("hdBack").classList.add("hide");
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  $("hdTitle").textContent = me && v === "chat" ? (curConv()?.title || TITLES.chat) : TITLES[v];
+  $("hdNew").classList.toggle("hide", v !== "chat");
+  ({news: newsList, video: videoList, docs: docsPage, more: morePage})[v]?.();
+}
+function setBack(title, fn) { $("hdTitle").textContent = title; backFn = fn; $("hdBack").classList.remove("hide"); }
+$("hdBack").onclick = () => backFn && backFn();
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => setView(b.dataset.v));
+
+// ---------- model ----------
+function paintModels() {
+  const list = models.filter(m => m.type !== "embeddings" && !/embed/i.test(m.id));
+  $("mdl").innerHTML = list.length ? list.map(m => `<option value="${esc(m.id)}">${m.id.startsWith("cloud:") ? "☁ " + esc(m.id.split(":").slice(2).join(":")) : esc(m.id.split("/").pop())}</option>`).join("") : `<option value="">(không có model)</option>`;
+  if (!list.some(m => m.id === model)) model = (list[0] || {}).id || "";
+  $("mdl").value = model;
+}
+$("mdl").onchange = () => { model = $("mdl").value; ls.set("model", model); };
+const needModel = () => { if (!model) { toast("Máy chủ chưa có model nào"); return false; } return true; };
+
+// ---------- trò chuyện ----------
+let convs = ls.get("convs", []), cur = ls.get("cur", null), busy = null, docsOn = ls.get("docsOn", true), webOn = ls.get("webOn", false);
+const curConv = () => convs.find(c => c.id === cur);
+const saveConvs = () => { ls.set("convs", convs.slice(0, 60)); ls.set("cur", cur); };
+function paintTog() {
+  document.querySelectorAll("#chatTog [data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === "docs" ? docsOn : webOn));
+  $("inp").placeholder = docsOn ? "Hỏi về tài liệu trên máy chủ…" : webOn ? "Hỏi, AI tìm thêm trên Internet…" : "Hỏi gì cũng được…";
+}
+document.querySelectorAll("#chatTog [data-k]").forEach(b => b.onclick = () => {
+  if (b.dataset.k === "docs") docsOn = !docsOn; else webOn = !webOn;
+  ls.set("docsOn", docsOn); ls.set("webOn", webOn); paintTog();
+});
+function srcName(s) {
+  if (s.kind === "web") return s.title || s.url;
+  const n = s.doc.split("/").pop(), loc = s.loc ? ({page: " · tr.", sheet: " · sheet ", sec: " · mục "}[s.loc[0]] || " · ") + s.loc[1] : "";
+  return n + loc;
+}
+function msgHtml(m, i) {
+  if (m.role === "user") return `<div class="msg u"><div class="b">${esc(m.content)}</div></div>`;
+  let h = "";
+  if (m.content) h += `<div class="md">${md(m.content, (m.sources || []).length)}</div>`;
+  else if (m.live) h += `<div class="st">${esc(m.status || "Đang gửi…")}</div>`;
+  if (m.error) h += `<div class="err">⚠ ${esc(m.error)}</div>`;
+  const cited = new Set([...(m.content || "").matchAll(/\[(\d+(?:\s*[,;]\s*\d+)*)\]/g)].flatMap(x => x[1].split(/[,;]\s*/).map(Number)));
+  const src = (m.sources || []).filter(s => !cited.size || cited.has(s.n));
+  if (src.length && !m.live) h += `<div class="srcs">${src.map(s => `<span class="src" data-m="${i}" data-n="${s.n}"><b>${s.n}</b> ${esc(srcName(s))}</span>`).join("")}</div>`;
+  if (!m.live && m.stats) h += `<div class="meta"><span>⏱ ${m.stats.seconds} s${m.stats.tps ? " · " + m.stats.tps + " token/s" : ""}</span><button class="sm" data-copy="${i}">Copy</button></div>`;
+  else if (!m.live && m.content) h += `<div class="meta"><button class="sm" data-copy="${i}">Copy</button></div>`;
+  return `<div class="msg a"><div class="b">${h}</div></div>`;
+}
+function paintChat() {
+  const c = curConv(), log = $("chatLog");
+  log.innerHTML = c && c.msgs.length ? c.msgs.map(msgHtml).join("") :
+    `<div class="empty"><div class="big">Xin chào${me ? ", " + esc(me.name) : ""} 👋</div>Hỏi về tài liệu dùng chung trên máy chủ (bật 📚), tìm thêm trên Internet (bật 🌐), hoặc tắt cả hai để trò chuyện bình thường.</div>`;
+  log.scrollTop = log.scrollHeight;
+  if (view === "chat") $("hdTitle").textContent = c?.title || TITLES.chat;
+}
+function paintLast() {
+  const c = curConv(), log = $("chatLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 140;
+  const nodes = log.querySelectorAll(".msg"), i = c.msgs.length - 1, tmp = document.createElement("div");
+  tmp.innerHTML = msgHtml(c.msgs[i], i);
+  if (nodes[i]) nodes[i].replaceWith(tmp.firstChild); else { if (!nodes.length) log.innerHTML = ""; log.appendChild(tmp.firstChild); }
+  if (atEnd) log.scrollTop = log.scrollHeight;
+}
+const inp = $("inp");
+inp.addEventListener("input", () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 140) + "px"; });
+inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); } });
+$("send").onclick = () => busy ? busy.abort() : send();
+$("hdNew").onclick = () => { if (busy) return; cur = null; saveConvs(); paintChat(); inp.focus(); };
+async function send() {
+  const text = inp.value.trim(); if (!text || busy || !needModel()) return;
+  let c = curConv();
+  if (!c) { c = {id: uid(), title: text.slice(0, 50), msgs: [], t: Date.now()}; convs.unshift(c); cur = c.id; }
+  c.msgs.push({role: "user", content: text}); inp.value = ""; inp.style.height = "auto";
+  const m = {role: "assistant", content: "", live: true, status: "Đang gửi…"}; c.msgs.push(m);
+  convs = [c, ...convs.filter(x => x !== c)]; saveConvs(); paintChat();
+  const ctrl = new AbortController(); busy = ctrl; $("send").textContent = "■";
+  const history = c.msgs.slice(0, -1).filter(x => x.content).slice(-8).map(x => ({role: x.role, content: x.content}));
+  try {
+    await ndjson("/v1/docs/ask", {model, messages: history, use_docs: docsOn, use_web: webOn}, ev => {
+      if (ev.type === "status") m.status = ev.text;
+      else if (ev.type === "sources") m.sources = ev.sources;
+      else if (ev.type === "text") m.content += ev.text;
+      else if (ev.type === "done") m.stats = ev;
+      else if (ev.type === "error") m.error = ev.text;
+      paintLast();
+    }, ctrl.signal);
+  } catch (e) { if (e.name !== "AbortError" && e.message !== "401") m.error = e.message; }
+  m.live = false; busy = null; $("send").textContent = "➤"; c.t = Date.now(); saveConvs(); paintLast();
+}
+$("chatLog").onclick = async e => {
+  const cp = e.target.closest("[data-copy]");
+  if (cp) { copy(curConv().msgs[+cp.dataset.copy].content); return; }
+  const s = e.target.closest(".src"), ci = e.target.closest("sup.cite");
+  if (!s && !ci) return;
+  const mi = s ? +s.dataset.m : [...$("chatLog").querySelectorAll(".msg")].indexOf(ci.closest(".msg"));
+  const n = +(s || ci).dataset.n, src = (curConv().msgs[mi].sources || []).find(x => x.n === n);
+  if (src) showSource(src);
+};
+async function showSource(s) {
+  if (s.kind === "web") return sheet(`<h3 style="margin:0">${esc(s.title)}</h3><p><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></p><pre>${esc(s.text || "")}</pre>`);
+  sheet(`<h3 style="margin:0">${esc(srcName(s))}</h3><p class="mu">Đang tải đoạn được trích…</p>`);
+  try {
+    const d = await api("/v1/docs/doc?path=" + enc(s.doc)), ch = d.chunks.find(x => x.i === s.i);
+    sheet(`<h3 style="margin:0;overflow-wrap:anywhere">${esc(s.doc)}</h3>${s.loc ? `<p class="mu" style="margin:4px 0 0">${esc(srcName(s).split(" · ").pop())}</p>` : ""}<pre>${esc(ch ? ch.text : "(không thấy đoạn này)")}</pre>` +
+      (s.loc && s.loc[0] === "page" ? `<img src="/v1/docs/page?path=${enc(s.doc)}&page=${s.loc[1]}" style="width:100%;margin-top:10px;border-radius:8px;background:#fff" alt="">` : ""));
+  } catch (e) { sheet(`<p class="err">${esc(e.message)}</p>`); }
+}
+function sheet(html) {
+  let s = document.querySelector(".sheet");
+  if (!s) { s = document.createElement("div"); s.className = "sheet"; s.innerHTML = `<div class="in"></div>`; s.onclick = e => { if (e.target === s) s.remove(); }; document.body.appendChild(s); }
+  s.querySelector(".in").innerHTML = html + `<button style="width:100%;margin-top:14px" onclick="this.closest('.sheet').remove()">Đóng</button>`;
+  return s;
+}
+$("histBtn").onclick = () => {
+  const s = sheet(`<h3 style="margin:0 0 8px">Lịch sử trò chuyện</h3>` + (convs.length ? convs.map(c => `<div class="doc"><span data-open="${c.id}" style="cursor:pointer">${esc(c.title)}<br><small class="mu">${new Date(c.t).toLocaleString("vi-VN")}</small></span><button class="sm bad" data-del="${c.id}">Xóa</button></div>`).join("") : `<p class="mu">Chưa có cuộc trò chuyện nào.</p>`));
+  s.querySelector(".in").onclick = e => {
+    const o = e.target.closest("[data-open]"), d = e.target.closest("[data-del]");
+    if (o && !busy) { cur = o.dataset.open; saveConvs(); paintChat(); s.remove(); }
+    if (d && !busy) { convs = convs.filter(c => c.id !== d.dataset.del); if (cur === d.dataset.del) cur = null; saveConvs(); paintChat(); d.closest(".doc").remove(); }
+  };
+};
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast("Đã copy");
+}
+
+// ---------- dịch tin ----------
+async function newsList() {
+  const box = $("newsBox");
+  box.innerHTML = `<div class="card"><h3>Dịch bài báo từ link</h3><div class="row"><input id="nwUrl" type="url" inputmode="url" placeholder="Dán link bài báo (videocardz.com, techpowerup.com…)"><button class="pri" id="nwGo">Dịch</button></div>
+    <p class="mu" style="margin:8px 0 0;font-size:13px">Máy chủ lấy toàn bộ bài kèm ảnh rồi dịch sang tiếng Việt. Bài đã dịch dùng chung cho mọi máy con.</p><p class="err" id="nwErr"></p></div><div id="nwList"><p class="mu">Đang tải…</p></div>`;
+  $("nwGo").onclick = async () => {
+    const url = $("nwUrl").value.trim(); if (!url || !needModel()) return;
+    $("nwGo").disabled = true; $("nwErr").textContent = ""; $("nwGo").textContent = "Đang lấy bài…";
+    try { const a = await api("/v1/news", {json: {url}}); openArticle(a.id, true); }
+    catch (e) { $("nwErr").textContent = e.message; }
+    finally { const b = $("nwGo"); if (b) { b.disabled = false; b.textContent = "Dịch"; } }
+  };
+  try {
+    const list = await api("/v1/news");
+    $("nwList").innerHTML = list.length ? list.map(a => `<div class="item" data-a="${esc(a.id)}"><div class="t"><b>${esc(a.title)}</b><small>${esc(a.site || "")} · ${new Date(a.created * 1000).toLocaleDateString("vi-VN")}</small></div><span class="badge ${a.done ? "ok" : ""}">${a.done ? "Đã dịch" : "Chưa xong"}</span></div>`).join("") : `<p class="mu">Chưa có bài nào.</p>`;
+    $("nwList").onclick = e => { const it = e.target.closest("[data-a]"); if (it) openArticle(it.dataset.a); };
+  } catch (e) { if ($("nwList")) $("nwList").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function openArticle(id, autorun) {
+  const box = $("newsBox"); setBack("Bài báo", () => { setView("news"); });
+  box.innerHTML = `<p class="mu">Đang mở bài…</p>`;
+  let a;
+  try { a = await api("/v1/news/" + enc(id)); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  let orig = false;
+  const total = () => a.blocks.reduce((n, b) => n + (b.text ? 1 : b.t === "table" ? b.rows.flat().filter(c => /[A-Za-z]{3,}/.test(c)).length : 0), 0) + (a.title ? 1 : 0);
+  const paint = (st) => {
+    const vi = orig ? {} : (a.vi || {}), T = k => vi[k] || null, img = b => b.file ? `/v1/news/${enc(a.id)}/img/${enc(b.file)}` : b.url;
+    const body = a.blocks.map((b, i) => {
+      const t = esc(T("b" + i) || b.text || "");
+      return b.t === "img" ? `<img loading="lazy" src="${esc(img(b))}" alt="${esc(b.alt || "")}">` : b.t === "h" ? `<h3>${t}</h3>` : b.t === "li" ? `<ul><li>${t}</li></ul>` :
+        b.t === "quote" ? `<blockquote>${t}</blockquote>` : b.t === "cap" ? `<p class="cap">${t}</p>` :
+        b.t === "table" ? `<div class="tw"><table>${b.rows.map((r, ri) => "<tr>" + r.map((c, ci) => `<td>${esc(T(`b${i}.${ri}.${ci}`) || c)}</td>`).join("") + "</tr>").join("")}</table></div>` : `<p>${t}</p>`;
+    }).join("");
+    const done = Object.keys(a.vi || {}).length, tot = total();
+    box.innerHTML = `<div class="art"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><a href="${esc(a.url)}" target="_blank" rel="noopener" class="mu" style="font-size:13px">${esc(a.site || a.url)}</a>
+      <span class="row"><button class="sm" id="arOrig">${orig ? "Xem bản dịch" : "Xem bản gốc"}</button><a href="/v1/news/${enc(a.id)}/export"><button class="sm">Tải về</button></a></span></div>
+      ${st ? `<div class="st" style="margin-top:8px">${esc(st)}</div><div class="prog"><i style="width:${tot ? Math.round(done * 100 / tot) : 0}%"></i></div>` : ""}
+      ${!st && !a.done ? `<p><button class="pri" id="arRun">${done ? "Dịch tiếp phần còn lại" : "Dịch sang tiếng Việt"}</button></p>` : ""}
+      <h2 class="tt">${esc(T("title") || a.title)}</h2>${body}</div>`;
+    $("arOrig").onclick = () => { orig = !orig; paint(st); };
+    if ($("arRun")) $("arRun").onclick = () => run();
+  };
+  const follow = (job) => {
+    let st = "Đang dịch…"; paint(st);
+    watchJob(job, ev => {
+      if (ev.type === "seg") { a.vi = a.vi || {}; a.vi[ev.key] = ev.text; }
+      else if (ev.type === "status") st = ev.text;
+      else if (ev.type === "error") toast(ev.text, 4000);
+      if (view === "news" && $("arOrig")) paint(st);
+    }, async j => { try { a = await api("/v1/news/" + enc(a.id)); } catch {} if ($("arOrig")) paint(j.status === "error" ? "" : ""); if (j.status === "error") toast(j.error, 5000); });
+  };
+  const run = async () => {
+    if (!needModel()) return;
+    try { const j = await api(`/v1/news/${enc(a.id)}/run`, {json: {model}}); follow(j); } catch (e) { toast(e.message, 4000); }
+  };
+  paint("");
+  const j = await runningJob(a.id, "news_run");
+  if (j) follow(j); else if (autorun && !a.done) run();
+}
+
+// ---------- video ----------
+let vopts = null;
+const PLAT = {youtube: "YouTube", tiktok: "TikTok", facebook: "Facebook", instagram: "Instagram", other: "Web"};
+const LANGN = {vi: "Tiếng Việt", en: "English", zh: "中文", ja: "日本語", ko: "한국어", fr: "Français", de: "Deutsch", es: "Español", pt: "Português", ru: "Русский", th: "ไทย", id: "Indonesia", hi: "हिन्दी", ar: "العربية"};
+async function videoList() {
+  const box = $("videoBox");
+  box.innerHTML = `<div class="card"><h3>Lấy video từ link</h3><div class="row"><input id="vdUrl" type="url" inputmode="url" placeholder="YouTube, TikTok, Facebook, Instagram…"><button class="pri" id="vdGo">Lấy</button></div>
+    <p class="mu" style="margin:8px 0 0;font-size:13px">Máy chủ chép lời bằng GPU, dịch bản chép lời và tải clip về để xem trên điện thoại.</p><p class="err" id="vdErr"></p></div><div id="vdList"><p class="mu">Đang tải…</p></div>`;
+  $("vdGo").onclick = async () => {
+    const url = $("vdUrl").value.trim(); if (!url) return;
+    $("vdGo").disabled = true; $("vdErr").textContent = ""; $("vdGo").textContent = "…";
+    try { const v = await api("/v1/video", {json: {url}}); openVideo(v.id); }
+    catch (e) { $("vdErr").textContent = e.message; }
+    finally { const b = $("vdGo"); if (b) { b.disabled = false; b.textContent = "Lấy"; } }
+  };
+  try {
+    const list = await api("/v1/video");
+    $("vdList").innerHTML = list.length ? list.map(v => `<div class="item" data-v="${esc(v.id)}">${v.thumb ? `<img loading="lazy" src="/v1/video/${enc(v.id)}/thumb" alt="">` : ""}<div class="t"><b>${esc(v.title)}</b><small>${PLAT[v.platform] || v.platform} · ${fmtT(v.duration)}${v.uploader ? " · " + esc(v.uploader) : ""}</small></div>${v.has_text ? `<span class="badge ok">Có lời</span>` : ""}</div>`).join("") : `<p class="mu">Chưa có video nào.</p>`;
+    $("vdList").onclick = e => { const it = e.target.closest("[data-v]"); if (it) openVideo(it.dataset.v); };
+  } catch (e) { if ($("vdList")) $("vdList").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function openVideo(id) {
+  const box = $("videoBox"); setBack("Video", () => setView("video"));
+  box.innerHTML = `<p class="mu">Đang mở…</p>`;
+  let v;
+  try { [v, vopts] = await Promise.all([api("/v1/video/" + enc(id)), vopts ? Promise.resolve(vopts) : api("/v1/video/options")]); }
+  catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  let trLang = ls.get("trLang", "vi"), live = {ts: null, tr: null, dl: null}, liveSegs = null;
+  const paint = () => {
+    if (view !== "video" || !$("videoBox")) return;
+    const segs = liveSegs || v.transcript?.segments || [], tr = (v.tr || {})[trLang]?.items || {};
+    const files = (v.files || []).map(f => `<div class="file"><span>${f.audio ? "🎵" : "🎞"} ${esc(f.quality)} · ${fmtB(f.size)}</span>
+        ${f.audio || /mp4|webm/i.test(f.ext) ? `<button class="sm" data-play="${esc(f.name)}">Xem</button>` : ""}<a href="/v1/video/${enc(v.id)}/file/${enc(f.name)}?dl=1"><button class="sm">Tải về</button></a></div>`).join("");
+    const pg = x => x ? `<div class="st">${esc(x.text || "")}</div>${x.p != null ? `<div class="prog"><i style="width:${Math.round(x.p * 100)}%"></i></div>` : ""}` : "";
+    box.innerHTML = `${v.thumb ? `<img src="/v1/video/${enc(v.id)}/thumb" style="width:100%;border-radius:12px" alt="">` : ""}
+      <h3 style="margin:8px 0 2px;font-size:16px">${esc(v.title)}</h3>
+      <p class="mu" style="margin:0 0 10px;font-size:13px">${PLAT[v.platform] || v.platform} · ${fmtT(v.duration)}${v.uploader ? " · " + esc(v.uploader) : ""} · <a href="${esc(v.webpage_url)}" target="_blank" rel="noopener">mở link gốc</a></p>
+      <div id="player"></div>
+      <div class="card"><h3>🎞 Tải clip</h3><div class="row"><select id="vq"><option value="best">Tốt nhất</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="audio">Chỉ âm thanh (MP3)</option></select>
+        <button class="pri" id="vdDl"${live.dl ? " disabled" : ""}>Tải về máy chủ</button></div>${pg(live.dl)}${files}</div>
+      <div class="card"><h3>📝 Bản chép lời</h3>
+        ${live.ts ? pg(live.ts) : `<div class="row"><button class="pri" id="vdTs">${v.transcript ? "Chép lời lại" : "Chép lời"}</button>${v.transcript ? `<button class="sm" id="vdCopy">Copy</button>` : ""}</div>`}
+        ${v.transcript && !live.ts ? `<p class="mu" style="font-size:12.5px;margin:8px 0 0">${esc(v.transcript.engine)} · ${segs.length} dòng${v.transcript.lang ? " · " + esc(v.transcript.lang) : ""}</p>
+          <div class="row" style="margin-top:8px"><select id="vdLang">${(vopts.langs || ["vi"]).map(l => `<option value="${l}"${l === trLang ? " selected" : ""}>${LANGN[l] || l}</option>`).join("")}</select>
+          <button id="vdTr"${live.tr ? " disabled" : ""}>${Object.keys(tr).length ? "Dịch tiếp / lại" : "Dịch"}</button></div>${pg(live.tr)}` : ""}
+        <div style="margin-top:8px">${segs.map((s, i) => `<div class="seg"><span class="tm">${fmtT(s.s)}</span><div>${esc(s.t)}${tr[i] ? `<div class="tr">${esc(tr[i])}</div>` : ""}</div></div>`).join("")}</div></div>`;
+    $("vdDl").onclick = () => job("download", {quality: $("vq").value});
+    if ($("vdTs")) $("vdTs").onclick = () => job("transcript", {source: "auto", engine: "local", whisper: "auto"});
+    if ($("vdTr")) $("vdTr").onclick = () => { if (needModel()) job("translate", {lang: trLang, model, redo: false}); };
+    if ($("vdLang")) $("vdLang").onchange = e => { trLang = e.target.value; ls.set("trLang", trLang); paint(); };
+    if ($("vdCopy")) $("vdCopy").onclick = () => copy(segs.map((s, i) => tr[i] || s.t).join("\n"));
+    box.querySelectorAll("[data-play]").forEach(b => b.onclick = () => {
+      const f = v.files.find(x => x.name === b.dataset.play), src = `/v1/video/${enc(v.id)}/file/${enc(f.name)}`;
+      $("player").innerHTML = f.audio ? `<audio controls autoplay src="${src}" style="width:100%"></audio>` : `<video controls playsinline autoplay src="${src}"></video>`;
+      $("player").scrollIntoView({behavior: "smooth"});
+    });
+  };
+  const reload = async () => { try { v = await api("/v1/video/" + enc(v.id)); } catch {} };
+  const follow = (kind, j) => {
+    const slot = {download: "dl", transcript: "ts", translate: "tr"}[kind];
+    live[slot] = {text: "Đang bắt đầu…", p: null};
+    if (kind === "transcript") liveSegs = [];
+    if (kind === "translate") { v.tr = v.tr || {}; v.tr[trLang] = v.tr[trLang] || {items: {}}; }
+    paint();
+    watchJob(j, ev => {
+      const L = live[slot]; if (!L) return;
+      if (ev.type === "status") L.text = ev.text;
+      else if (ev.type === "reset") { liveSegs = []; if (ev.text) L.text = ev.text; }
+      else if (ev.type === "seg" && kind === "transcript") { liveSegs.push(ev); if (ev.p != null) L.p = ev.p; L.text = `Đang chép lời… ${liveSegs.length} dòng`; }
+      else if (ev.type === "seg" && kind === "translate") v.tr[trLang].items[ev.i] = ev.text;
+      else if (ev.type === "progress" && kind === "translate") { L.p = ev.total ? ev.done / ev.total : null; L.text = `Đang dịch… ${ev.done}/${ev.total} dòng`; }
+      else if (ev.type === "progress" && kind === "download") { L.p = ev.total ? ev.done / ev.total : null; L.text = `Đang tải… ${fmtB(ev.done)}${ev.total ? " / " + fmtB(ev.total) : ""}${ev.speed ? " · " + fmtB(ev.speed) + "/s" : ""}`; }
+      else if (ev.type === "error") toast(ev.text, 5000);
+      paint();
+    }, async jj => {
+      live[slot] = null; if (kind === "transcript") liveSegs = null;
+      await reload(); paint();
+      if (jj.status === "error") toast(jj.error, 5000); else if (jj.status === "done") toast(kind === "download" ? "Đã tải xong clip" : kind === "transcript" ? "Đã chép lời xong" : "Đã dịch xong");
+    });
+  };
+  const job = async (kind, body) => {
+    try { const j = await api(`/v1/video/${enc(v.id)}/${kind}`, {json: body}); follow(kind, j); } catch (e) { toast(e.message, 5000); }
+  };
+  paint();
+  try { const r = await api("/v1/jobs"); for (const j of r.data) if (j.target === v.id && j.status === "running") follow(j.kind.replace("video_", ""), j); } catch {}
+}
+
+// ---------- tài liệu ----------
+async function docsPage() {
+  const box = $("docsBox"); box.innerHTML = `<p class="mu">Đang tải…</p>`;
+  let st;
+  try { st = await api("/v1/docs"); } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+  const ix = st.indexing || {};
+  const groups = {};
+  for (const f of st.files) { const d = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : "(thư mục gốc)"; (groups[d] = groups[d] || []).push(f); }
+  box.innerHTML = `<div class="card"><h3>Kho tài liệu dùng chung</h3><p class="mu" style="margin:0;font-size:13.5px">${st.files.length} tài liệu · ${fmtN(st.chunks)} đoạn đã lập chỉ mục. Tài liệu chỉ lưu trên ổ cứng máy chủ.</p>
+      ${ix.running ? `<p class="st">⏳ Máy chủ đang lập chỉ mục${ix.file ? ": " + esc(ix.file) : ""}${ix.total ? ` (${ix.done}/${ix.total})` : ""}</p>` : ""}
+      ${st.can_upload ? `<p style="margin:10px 0 0"><button class="pri" id="upBtn">⬆ Tải tài liệu lên</button></p><p class="mu" style="font-size:12.5px;margin:6px 0 0">PDF, Word, Excel, ảnh chụp… Lưu vào thư mục "${esc(st.upload_dir)}" và tự lập chỉ mục.</p><div id="upSt"></div>` : `<p class="mu" style="font-size:12.5px;margin:8px 0 0">Khóa của bạn chỉ được đọc. Muốn tải tài liệu lên, nhờ chủ máy chủ cấp quyền.</p>`}
+      <p style="margin:10px 0 0"><button class="sm" id="askDocs">💬 Hỏi về tài liệu</button></p></div>` +
+    Object.entries(groups).map(([d, fs]) => `<div class="card"><h3>📁 ${esc(d)}</h3>${fs.map(f => `<div class="doc"><span>${esc(f.path.split("/").pop())}<br><small class="mu">${f.kb >= 1024 ? (f.kb / 1024).toFixed(1) + " MB" : f.kb + " KB"}${f.chunks ? " · " + f.chunks + " đoạn" : ""}${f.note ? " · " + esc(f.note) : ""}</small></span><span class="badge ${f.indexed ? "ok" : ""}" style="flex:none">${f.indexed ? "Đã lập" : "Chưa lập"}</span></div>`).join("")}</div>`).join("");
+  $("askDocs").onclick = () => { docsOn = true; ls.set("docsOn", true); paintTog(); setView("chat"); inp.focus(); };
+  if ($("upBtn")) $("upBtn").onclick = () => $("upFile").click();
+  if (ix.running) setTimeout(() => { if (view === "docs") docsPage(); }, 4000);
+}
+$("upFile").onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
+  for (const f of fs) {
+    const s = $("upSt"); if (s) s.innerHTML = `<p class="st">Đang tải lên ${esc(f.name)} (${fmtB(f.size)})…</p>`;
+    try { const r = await api("/v1/docs/upload?name=" + enc(f.name), {method: "POST", body: f, headers: {"Content-Type": "application/octet-stream"}}); toast(r.message, 3500); }
+    catch (err) { toast(`${f.name}: ${err.message}`, 5000); }
+  }
+  if (view === "docs") setTimeout(docsPage, 800);
+};
+
+// ---------- khác ----------
+function morePage() {
+  $("moreBox").innerHTML = `<div class="card"><h3>Tài khoản</h3><p style="margin:0">Khóa: <b>${esc(me.name)}</b></p><p class="mu" style="margin:4px 0 0;font-size:13.5px">Máy chủ ${esc(me.server)} · model chạy bằng ${esc(me.runtime)}<br>
+      Quyền: ${me.cloud ? "dùng model cloud" : "chỉ model trên máy chủ"} · ${me.upload ? "được tải tài liệu lên" : "chỉ đọc tài liệu"}</p>
+      <p style="margin:10px 0 0"><button class="bad" id="logout">Đăng xuất</button></p></div>
+    <div class="card"><h3>Cài như app</h3><p class="mu" style="margin:0;font-size:13.5px">Android (Chrome): ⋮ → <b>Thêm vào màn hình chính</b> / <b>Cài đặt ứng dụng</b>.<br>iPhone (Safari): nút Chia sẻ ⬆ → <b>Thêm vào MH chính</b>.</p></div>
+    <div class="card"><h3>Dữ liệu trên điện thoại</h3><p class="mu" style="margin:0;font-size:13.5px">${convs.length} cuộc trò chuyện lưu trên máy này.</p><p style="margin:10px 0 0"><button class="sm bad" id="clrHist">Xóa lịch sử trò chuyện</button></p></div>`;
+  $("logout").onclick = async () => { if (!confirm("Đăng xuất khỏi máy chủ?")) return; try { await api("/v1/session", {method: "DELETE"}); } catch {} showLogin(); };
+  $("clrHist").onclick = () => { if (!confirm("Xóa toàn bộ lịch sử trò chuyện trên điện thoại này?")) return; convs = []; cur = null; saveConvs(); paintChat(); morePage(); };
+}
+
+// ---------- khởi động ----------
+async function start() {
+  me = await api("/v1/me");
+  $("login").classList.add("hide"); $("app").classList.remove("hide");
+  try { models = (await api("/v1/models")).data; } catch (e) { toast(e.message, 4000); models = []; }
+  paintModels(); paintTog(); paintChat(); setView("chat");
+}
+(async () => {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  try { const h = await (await fetch("/health")).json(); $("lgName").textContent = h.name || "AI Bench"; document.title = h.name || "AI Bench"; } catch {}
+  try { await start(); } catch (e) { showLogin(e.message === "401" ? "" : ""); }
+})();
+</script>
+</body>
+</html>

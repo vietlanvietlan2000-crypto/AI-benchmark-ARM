@@ -25,6 +25,14 @@ _index: rag.Index | None = None
 CTX_WANT = 16384  # ngữ cảnh khi chatbot tự nạp model (đủ để đọc trọn tài liệu vài trang)
 CLOUD_CTX = 131072  # model cloud: ngữ cảnh coi như 128K (các model cloud hiện nay đều từ 128K trở lên)
 EMBED_CTX = 4096  # ngữ cảnh của model embedding: mỗi đoạn tài liệu chỉ dài khoảng 1.200 ký tự
+INDEX_PREFS = rag.DOCS.parent / "chat_index.json"  # model embedding / OCR của lần lập chỉ mục gần nhất
+
+
+def index_prefs() -> dict[str, str]:
+    try:
+        return json.loads(INDEX_PREFS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def ocr_ctx(lm: Any) -> int:
@@ -120,6 +128,11 @@ async def build_index(body: dict[str, Any]) -> dict[str, Any]:
     only = str(body.get("path") or "")  # có đường dẫn: chỉ đọc, OCR và lập chỉ mục lại riêng tài liệu này
     if not model:
         raise HTTPException(400, "Chưa chọn model embedding")
+    if not only:  # nhớ model đã chọn để máy con tải tài liệu lên thì lập chỉ mục bằng đúng các model này
+        try:
+            INDEX_PREFS.write_text(json.dumps({"embed_model": model, "ocr_model": ocr_model}), encoding="utf-8")
+        except OSError:
+            pass
     indexing.update(running=True, stage="scan", done=0, total=0, file="", error=None, cancel=False)
 
     async def prepare_ocr(m: str) -> None:

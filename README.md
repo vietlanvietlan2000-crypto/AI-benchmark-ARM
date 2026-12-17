@@ -368,7 +368,31 @@ r = client.chat.completions.create(model="gemma4:e2b", messages=[{"role": "user"
 print(r.choices[0].message.content)
 ```
 
-Mã nguồn: `aibench/gateway.py`.
+### Web app cho điện thoại và các tính năng cho máy con
+
+Mở **địa chỉ máy chủ** (vd. `https://….trycloudflare.com` hoặc `https://ai.congty.vn`) bằng trình duyệt điện thoại là vào web
+app AI Bench Spark: đăng nhập bằng khóa API (khóa giữ trong cookie HttpOnly, lần sau không phải nhập lại), rồi **Thêm vào màn hình
+chính** để dùng như app thật (Android: Chrome → ⋮; iPhone: Safari → Chia sẻ). Không cần App Store, máy chủ cập nhật là app cập nhật.
+
+- **Trò chuyện**: bật 📚 để hỏi **kho tài liệu dùng chung** trên máy chủ (có trích nguồn, chạm vào số nguồn để xem đoạn được
+  trích và ảnh trang PDF), bật 🌐 để tìm thêm trên Internet, hoặc tắt cả hai để trò chuyện bình thường. Lịch sử lưu trên điện thoại.
+- **Dịch tin**: dán link bài báo, máy chủ lấy bài kèm ảnh và dịch sang tiếng Việt; bài đã dịch dùng chung cho mọi máy con.
+- **Video**: dán link YouTube / TikTok / Facebook / Instagram; máy chủ chép lời bằng GPU, dịch bản chép lời, tải clip (xem ngay
+  trên điện thoại hoặc tải về).
+- **Tài liệu**: xem danh sách tài liệu. Khóa được tích **Cho tải tài liệu lên** (tab Máy chủ) thì tải được file lên; file lưu ở
+  `Tai_lieu/Tu may con/` trên ổ cứng máy chủ và tự lập chỉ mục bằng model embedding / OCR của lần lập chỉ mục gần nhất
+  (ghi ở `chat_index.json`). Tài liệu chỉ nằm trên máy chủ, không lưu trên máy con.
+- Việc dài (dịch bài, chép lời, dịch, tải clip) chạy **nền trên máy chủ**: điện thoại khóa màn hình hay mất sóng thì việc vẫn
+  chạy tiếp, mở lại là xem tiếp được.
+- Máy con không xóa được gì, không mở file trên máy chủ, không thấy cookie hay khóa cloud của máy chủ.
+
+API cho các tính năng này (cùng khóa, cùng cổng): `GET /v1/me`, `GET /v1/docs`, `POST /v1/docs/ask` (NDJSON từng dòng),
+`GET /v1/docs/doc?path=`, `POST /v1/docs/upload?name=` (thân yêu cầu là nội dung file), `GET|POST /v1/news`,
+`POST /v1/news/{id}/run`, `GET|POST /v1/video`, `POST /v1/video/{id}/transcript|translate|download`;
+các lệnh chạy nền trả về job, theo dõi bằng `GET /v1/jobs/{id}?since=n`, hủy bằng `DELETE /v1/jobs/{id}`.
+
+Mã nguồn: `aibench/gateway.py` (API chuẩn OpenAI, khóa, đường hầm), `aibench/remote.py` (tính năng, job, tải lên, web app),
+`aibench/web/mobile.html` (web app).
 
 **App cho máy con (không cần lập trình):** app Windows `AI Bench Client.exe` (trò chuyện, đính kèm file để hỏi, dịch, viết và tóm tắt) nằm trong thư mục `client/` của repo [AI-benchmark](https://github.com/vietlanvietlan2000-crypto/AI-benchmark/tree/main/client). App dùng chung được cho máy chủ ARM này vì API giống hệt nhau.
 
@@ -383,6 +407,7 @@ aibench/
   translate.py         Dịch tin: tải bài báo, tách thân bài + ảnh, dịch sang tiếng Việt
   video.py             Video: lấy video YouTube/TikTok/Facebook/Instagram, chép lời (phụ đề / Whisper / cloud), tải clip, dịch
   gateway.py           Máy chủ cho máy con: API chuẩn OpenAI có khóa, Cloudflare Tunnel ra Internet, nhật ký
+  remote.py            Máy chủ cho máy con: tra tài liệu, dịch tin, video, job chạy nền, tải tài liệu lên, web app điện thoại
   lmstudio.py          Gọi LM Studio, cùng các hàm với ollama.py (nạp/gỡ model qua lệnh lms)
   engine.py            Model đang chạy bằng GPU / tràn sang CPU / chỉ CPU (Ollama /api/ps); RAM của máy
   gpu.py               Lấy mẫu GPU bằng nvidia-smi (%, bộ nhớ, nhiệt độ, công suất); bộ nhớ chung → RAM

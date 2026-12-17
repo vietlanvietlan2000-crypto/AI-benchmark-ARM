@@ -78,7 +78,8 @@ def _serve(host: str, port: int, open_browser: bool) -> None:
     _say("  [2/3] Đang nạp các thành phần của ứng dụng… / Loading app components…")
     import uvicorn
 
-    from . import server
+    from . import remote, server
+    remote.MAIN = f"http://127.0.0.1:{port}"   # máy chủ cho máy con gọi các tính năng qua cổng của app chính
     _say(f"        ✓ xong / done ({time.perf_counter() - t0:.1f} s)")
 
     _say("  [3/3] Đang khởi động máy chủ web… / Starting the web server…")

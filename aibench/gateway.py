@@ -7,6 +7,7 @@
 - Ra Internet bằng Cloudflare Tunnel: app tải cloudflared chính thức (kiểm tra SHA-256) vào tools/, mở đường hầm HTTPS
   tới cổng máy con. Link tạm *.trycloudflare.com (không cần tài khoản) hoặc tên miền riêng bằng token của tunnel.
 - Khóa API chỉ lưu mã băm (SHA-256) trong gateway.json; nhật ký yêu cầu ở gateway_log.jsonl. Hai file không đưa lên GitHub.
+- Tra tài liệu, dịch tin, video, job chạy nền, tải tài liệu lên và web app cho điện thoại: xem remote.py.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ LOG = ROOT / "gateway_log.jsonl"
 TOOLS = ROOT / "tools"
 CLOUDFLARED = TOOLS / "cloudflared.exe"
 KEY_PREFIX = "aib_"
+COOKIE = "aib_key"
 FAIL_LIMIT, FAIL_WINDOW = 10, 600   # sai khóa 10 lần trong 10 phút → chặn IP đó 10 phút
 
 router = APIRouter(prefix="/api/gateway")   # quản trị: chỉ có trên giao diện của máy này
@@ -82,7 +84,7 @@ def _hash(key: str) -> str:
 
 
 def _public_key(k: dict[str, Any]) -> dict[str, Any]:
-    return {x: k.get(x) for x in ("id", "name", "prefix", "cloud", "created", "last_used", "uses", "last_ip")}
+    return {x: k.get(x) for x in ("id", "name", "prefix", "cloud", "upload", "created", "last_used", "uses", "last_ip")}
 
 
 # ---- nhật ký -----------------------------------------------------------------------------
@@ -141,6 +143,7 @@ def _auth(req: Request) -> dict[str, Any]:
         raise ApiError(429, "Sai khóa API quá nhiều lần, hãy thử lại sau ít phút.", "too_many_failed_auth", "rate_limit_error")
     h = req.headers.get("authorization", "")
     key = h[7:].strip() if h.lower().startswith("bearer ") else req.headers.get("x-api-key", "").strip()
+    key = key or req.cookies.get(COOKIE, "")   # web app trên điện thoại: khóa nằm trong cookie HttpOnly
     hit = None
     if key.startswith(KEY_PREFIX):
         hk = _hash(key)
@@ -657,7 +660,7 @@ async def create_key(body: dict[str, Any]) -> dict[str, Any]:
     with _lock:
         cfg = load()
         item = {"id": secrets.token_hex(4), "name": name, "prefix": key[:10] + "…", "hash": _hash(key), "cloud": bool(body.get("cloud")),
-                "created": time.time(), "last_used": None, "uses": 0, "last_ip": ""}
+                "upload": bool(body.get("upload")), "created": time.time(), "last_used": None, "uses": 0, "last_ip": ""}
         cfg["keys"].append(item)
         save(cfg)
     return {"key": key, "item": _public_key(item)}
@@ -670,8 +673,9 @@ async def update_key(kid: str, body: dict[str, Any]) -> dict[str, Any]:
         k = next((x for x in cfg["keys"] if x["id"] == kid), None)
         if not k:
             raise HTTPException(404, "Không có khóa này")
-        if "cloud" in body:
-            k["cloud"] = bool(body["cloud"])
+        for perm in ("cloud", "upload"):
+            if perm in body:
+                k[perm] = bool(body[perm])
         if body.get("name"):
             k["name"] = str(body["name"]).strip()[:60]
         save(cfg)
@@ -711,3 +715,6 @@ async def open_firewall() -> dict[str, Any]:
     cfg = load()
     await asyncio.to_thread(firewall_open, int(cfg["port"]))
     return {"ok": True}
+
+
+from . import remote  # noqa: E402,F401  - các tính năng cho máy con và web app điện thoại (đăng ký đường /v1/... còn lại)

@@ -36,3 +36,5 @@ tools/
 # Máy chủ cho máy con: khóa API (mã băm), token Cloudflare Tunnel, nhật ký yêu cầu
 gateway.json
 gateway_log.jsonl
+# Model embedding / OCR cua lan lap chi muc gan nhat (may chu dung khi may con tai tai lieu len)
+chat_index.json
