@@ -38,3 +38,5 @@ gateway.json
 gateway_log.jsonl
 # Model embedding / OCR cua lan lap chi muc gan nhat (may chu dung khi may con tai tai lieu len)
 chat_index.json
+# May chu cho may con: khoa nao da lay bai dich tin / video nao (moi nguoi chi thay cua minh)
+gateway_owners.json

@@ -7,7 +7,10 @@
   hay mất sóng thì việc vẫn chạy tiếp, mở lại app là xem tiếp được (GET /v1/jobs/{id}?since=n).
 - Tải tài liệu lên kho dùng chung: chỉ khóa được chủ máy chủ cấp quyền "upload". File lưu vào Tai_lieu/Tu may con/
   rồi tự lập chỉ mục bằng đúng model embedding / OCR của lần lập chỉ mục gần nhất.
-- Web app cho điện thoại (PWA) ở ngay địa chỉ gốc của cổng máy con: đăng nhập bằng khóa, khóa giữ trong cookie HttpOnly.
+- Web app (PWA, dùng trên điện thoại và máy tính) ở ngay địa chỉ gốc của cổng máy con: đăng nhập bằng khóa, khóa giữ
+  trong cookie HttpOnly.
+- Bài dịch tin và video là của riêng từng người: máy chủ ghi khóa nào đã lấy bài / video nào (gateway_owners.json), mỗi khóa
+  chỉ xem, chạy việc và tải file của mình; danh sách hiện trên web app lưu ngay trên máy người dùng. Kho tài liệu thì dùng chung.
 """
 from __future__ import annotations
 
@@ -26,7 +29,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 
 from . import llmcloud, rag
 from . import runtime as rt
-from .gateway import BRAND, COOKIE, ApiError, _auth, _client_ip, _log, _touch, api
+from .core import ROOT
+from .gateway import BRAND, COOKIE, ApiError, _auth, _client_ip, _lock, _log, _touch, api
 
 MAIN = "http://127.0.0.1:8770"   # __main__ đặt lại theo cổng thật của app chính
 WEB = Path(__file__).parent / "web"
@@ -58,6 +62,34 @@ ROUTES: list[tuple[str, str, str, set[str]]] = [
     ("POST", rf"video/(?P<id>{ID})/download", "/api/video/{id}/download", {"job"}),
 ]
 _ROUTES = [(m, re.compile(p), t, f) for m, p, t, f in ROUTES]
+OWNERS = ROOT / "gateway_owners.json"   # {"news": {mã bài: [mã khóa]}, "video": {...}}
+
+
+def _owners() -> dict[str, dict[str, list[str]]]:
+    try:
+        d = json.loads(OWNERS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        d = {}
+    d.setdefault("news", {})
+    d.setdefault("video", {})
+    return d
+
+
+def _own(kind: str, item: str, key_id: str) -> None:
+    with _lock:
+        d = _owners()
+        ids = d[kind].setdefault(item, [])
+        if key_id not in ids:
+            ids.append(key_id)
+            tmp = OWNERS.with_suffix(".tmp")
+            tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(OWNERS)
+
+
+def _owns(kind: str, item: str, key_id: str) -> bool:
+    return key_id in _owners()[kind].get(item, [])
+
+
 PASS_HEADERS = ("content-type", "content-disposition", "cache-control", "content-length", "last-modified", "etag")
 
 
@@ -86,8 +118,10 @@ def _perm(k: dict[str, Any], flags: set[str], body: dict[str, Any]) -> None:
         raise ApiError(403, "Khóa API này không được dùng dịch vụ chép lời trên cloud.", "cloud_not_allowed", "permission_error")
 
 
-async def _forward(req: Request, k: dict[str, Any], method: str, path: str, body: dict[str, Any] | None, t0: float) -> Response:
-    """Chuyển tới app chính và trả nguyên kết quả (JSON, ảnh, file video, hoặc NDJSON từng dòng)."""
+async def _forward(req: Request, k: dict[str, Any], method: str, path: str, body: dict[str, Any] | None, t0: float,
+                   own: str = "", mine: str = "") -> Response:
+    """Chuyển tới app chính và trả nguyên kết quả (JSON, ảnh, file video, hoặc NDJSON từng dòng).
+    own: ghi khóa này là chủ của bài / video vừa tạo; mine: chỉ trả các bài / video của khóa này trong danh sách."""
     url = MAIN + path + (f"?{req.url.query}" if req.url.query else "")
     http = httpx.AsyncClient(timeout=httpx.Timeout(None, connect=10))
     ip = _client_ip(req)
@@ -114,6 +148,19 @@ async def _forward(req: Request, k: dict[str, Any], method: str, path: str, body
         st["can_upload"] = bool(k.get("upload"))
         st["upload_dir"] = UPLOAD_DIR
         return JSONResponse(st)
+    if own or mine:
+        raw = await up.aread()
+        await up.aclose()
+        await http.aclose()
+        data = json.loads(raw)
+        if own and isinstance(data, dict) and data.get("id"):
+            await asyncio.to_thread(_own, own, str(data["id"]), k["id"])
+        if mine and isinstance(data, list):
+            d = (await asyncio.to_thread(_owners))[mine]
+            data = [x for x in data if k["id"] in d.get(str(x.get("id")), [])]
+        _log({"key": k["name"], "key_id": k["id"], "ip": ip, "path": req.url.path, "status": up.status_code,
+              "ms": int((time.perf_counter() - t0) * 1000)})
+        return JSONResponse(data, status_code=up.status_code)
 
     async def relay():
         try:
@@ -195,26 +242,30 @@ def _start_job(k: dict[str, Any], kind: str, target: str, path: str, body: dict[
     return _job_public(j)
 
 
+def _job_visible(j: dict[str, Any], k: dict[str, Any]) -> bool:
+    return j["key_id"] == k["id"] or _owns(j["kind"].split("_")[0], j["target"], k["id"])
+
+
 @api.get("/v1/jobs")
 async def list_jobs(req: Request) -> dict[str, Any]:
-    _auth(req)
-    return {"data": [_job_public(j) for j in sorted(JOBS.values(), key=lambda x: -x["created"])[:30]]}
+    k = _auth(req)
+    return {"data": [_job_public(j) for j in sorted(JOBS.values(), key=lambda x: -x["created"]) if _job_visible(j, k)][:30]}
 
 
 @api.get("/v1/jobs/{jid}")
 async def get_job(jid: str, req: Request, since: int = 0) -> dict[str, Any]:
-    _auth(req)
+    k = _auth(req)
     j = JOBS.get(jid)
-    if not j:
+    if not j or not _job_visible(j, k):
         raise ApiError(404, "Không có việc này (máy chủ có thể đã khởi động lại).", "job_not_found")
     return _job_public(j, since)
 
 
 @api.delete("/v1/jobs/{jid}")
 async def cancel_job(jid: str, req: Request) -> dict[str, Any]:
-    _auth(req)
-    t = TASKS.get(jid)
-    if t and not t.done():
+    k = _auth(req)
+    j, t = JOBS.get(jid), TASKS.get(jid)
+    if j and _job_visible(j, k) and t and not t.done():
         t.cancel()
     return {"ok": True}
 
@@ -347,6 +398,10 @@ async def feature(rest: str, req: Request) -> Response:
     else:
         raise ApiError(404, f"Không có đường /v1/{rest}", "not_found")
     path = target.format(**{x: quote(v, safe="") for x, v in m.groupdict().items()})
+    kind = "news" if rest.startswith("news") else "video" if rest.startswith("video") else ""
+    item = m.groupdict().get("id")
+    if kind and item and not await asyncio.to_thread(_owns, kind, item, k["id"]):   # bài / video của người khác
+        raise ApiError(404, "Không có bài này." if kind == "news" else "Không có video này.", "not_found")
     body: dict[str, Any] = {}
     if method == "POST":
         try:
@@ -358,12 +413,13 @@ async def feature(rest: str, req: Request) -> Response:
     _perm(k, flags, body)
     _touch(k["id"], _client_ip(req))
     if "job" in flags:
-        kind = rest.rsplit("/", 1)[-1]
-        j = _start_job(k, ("news_" if rest.startswith("news") else "video_") + kind, m.group("id"), path, body)
+        j = _start_job(k, f"{kind}_{rest.rsplit('/', 1)[-1]}", item, path, body)
         _log({"key": k["name"], "key_id": k["id"], "ip": _client_ip(req), "path": req.url.path, "model": body.get("model"),
               "status": 202, "ms": int((time.perf_counter() - t0) * 1000)})
         return JSONResponse(j, status_code=202)
-    return await _forward(req, k, method, path, body if method == "POST" else None, t0)
+    own = kind if kind and method == "POST" and rest in ("news", "video") else ""
+    mine = kind if kind and method == "GET" and rest in ("news", "video") else ""
+    return await _forward(req, k, method, path, body if method == "POST" else None, t0, own=own, mine=mine)
 
 
 # ---- web app cho điện thoại ----------------------------------------------------------------------

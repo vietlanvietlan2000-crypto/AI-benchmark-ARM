@@ -370,13 +370,13 @@ print(r.choices[0].message.content)
 
 ### Web app cho điện thoại và các tính năng cho máy con
 
-Mở **địa chỉ máy chủ** (vd. `https://….trycloudflare.com` hoặc `https://ai.congty.vn`) bằng trình duyệt điện thoại là vào web
+Mở **địa chỉ máy chủ** (vd. `https://….trycloudflare.com` hoặc `https://ai.congty.vn`) bằng trình duyệt điện thoại hoặc máy tính là vào web
 app AI Bench Spark: đăng nhập bằng khóa API (khóa giữ trong cookie HttpOnly, lần sau không phải nhập lại), rồi **Thêm vào màn hình
 chính** để dùng như app thật (Android: Chrome → ⋮; iPhone: Safari → Chia sẻ). Không cần App Store, máy chủ cập nhật là app cập nhật.
 
 - **Trò chuyện**: bật 📚 để hỏi **kho tài liệu dùng chung** trên máy chủ (có trích nguồn, chạm vào số nguồn để xem đoạn được
   trích và ảnh trang PDF), bật 🌐 để tìm thêm trên Internet, hoặc tắt cả hai để trò chuyện bình thường. Lịch sử lưu trên điện thoại.
-- **Dịch tin**: dán link bài báo, máy chủ lấy bài kèm ảnh và dịch sang tiếng Việt; bài đã dịch dùng chung cho mọi máy con.
+- **Dịch tin**: dán link bài báo, máy chủ lấy bài kèm ảnh và dịch sang tiếng Việt.
 - **Video**: dán link YouTube / TikTok / Facebook / Instagram; máy chủ chép lời bằng GPU, dịch bản chép lời, tải clip (xem ngay
   trên điện thoại hoặc tải về).
 - **Tài liệu**: xem danh sách tài liệu. Khóa được tích **Cho tải tài liệu lên** (tab Máy chủ) thì tải được file lên; file lưu ở
@@ -384,6 +384,7 @@ chính** để dùng như app thật (Android: Chrome → ⋮; iPhone: Safari �
   (ghi ở `chat_index.json`). Tài liệu chỉ nằm trên máy chủ, không lưu trên máy con.
 - Việc dài (dịch bài, chép lời, dịch, tải clip) chạy **nền trên máy chủ**: điện thoại khóa màn hình hay mất sóng thì việc vẫn
   chạy tiếp, mở lại là xem tiếp được.
+- **Bài dịch tin và video là của riêng từng người**: mỗi khóa chỉ thấy, chạy việc và tải file của bài / video mình đã lấy (máy chủ ghi ở `gateway_owners.json`); danh sách hiện trên web app lưu ngay trên máy / trình duyệt của người dùng. Kho tài liệu thì dùng chung.
 - Máy con không xóa được gì, không mở file trên máy chủ, không thấy cookie hay khóa cloud của máy chủ.
 
 API cho các tính năng này (cùng khóa, cùng cổng): `GET /v1/me`, `GET /v1/docs`, `POST /v1/docs/ask` (NDJSON từng dòng),
