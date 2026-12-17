@@ -370,6 +370,8 @@ print(r.choices[0].message.content)
 
 Mã nguồn: `aibench/gateway.py`.
 
+**App cho máy con (không cần lập trình):** app Windows `AI Bench Client.exe` (trò chuyện, đính kèm file để hỏi, dịch, viết và tóm tắt) nằm trong thư mục `client/` của repo [AI-benchmark](https://github.com/vietlanvietlan2000-crypto/AI-benchmark/tree/main/client). App dùng chung được cho máy chủ ARM này vì API giống hệt nhau.
+
 ## Cấu trúc
 
 ```
