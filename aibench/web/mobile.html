@@ -184,6 +184,9 @@ video,audio{width:100%;border-radius:12px;background:#000;margin:0 0 4px}
 /* ===== hộp nổi ===== */
 .sheet{position:fixed;inset:0;background:rgba(5,8,14,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:20px;animation:fade .15s}
 .sheet .in{background:var(--card);border:1px solid var(--ln);border-radius:18px;width:100%;max-width:640px;max-height:84vh;overflow:auto;padding:20px;box-shadow:var(--shadow)}
+.sheet pre mark{background:rgba(250,204,21,.75);color:#131a26;border-radius:2px;padding:0 1px}
+.pgwrap{position:relative;margin-top:12px;border-radius:10px;overflow:hidden;background:#fff;border:1px solid var(--ln)}.pgwrap img{display:block;width:100%;height:auto}
+.pgwrap .mk{position:absolute;background:rgba(255,214,0,.5);mix-blend-mode:multiply;pointer-events:none;border-radius:2px}
 .sheet pre{white-space:pre-wrap;font:inherit;margin:10px 0 0;color:var(--tx2);line-height:1.65}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 .toast{position:fixed;left:50%;bottom:calc(28px + var(--sb));transform:translateX(-50%) translateY(10px);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:12px;
@@ -709,16 +712,57 @@ $("chatLog").onclick = async e => {
   if (!s && !ci) return;
   const mi = s ? +s.dataset.m : [...$("chatLog").querySelectorAll(".msg")].indexOf(ci.closest(".msg"));
   const n = +(s || ci).dataset.n, src = (curConv().msgs[mi].sources || []).find(x => x.n === n);
-  if (src) showSource(src);
+  if (src) showSource(src, curConv().msgs[mi]);
 };
-async function showSource(s) {
-  if (s.kind === "web") return sheet(`<h3 style="margin:0 0 4px">${esc(s.title)}</h3><a href="${esc(s.url)}" target="_blank" rel="noopener" class="small">${esc(s.url)}</a><pre>${esc(s.text || "")}</pre>`);
+// Phần câu trả lời có trích nguồn số n (không có thì lấy cả câu trả lời), để tìm chỗ cần tô vàng.
+const citeText = (m, n) => {
+  const re = new RegExp("\\[[\\d,;\\s]*\\b" + n + "\\b[\\d,;\\s]*\\]"), lines = (m.content || "").split("\n"), out = [];
+  lines.forEach((line, i) => {
+    const hit = line.replace(/([.!?])\s+(?=\[\d)/g, "$1").split(/(?<=[.!?])\s+/).filter(x => re.test(x));
+    if (!hit.length) return;
+    out.push(...hit);
+    if (!/:[*\s]*(\[[\d,;\s]+\])?[*\s]*$/.test(line)) return;
+    for (let j = i + 1, some = false; j < lines.length; j++) {  // "… như sau [2]:" → lấy luôn bảng / danh sách ngay bên dưới
+      if (/\[\d+(\s*[,;]\s*\d+)*\]|^\s*```/.test(lines[j]) || (some && !lines[j].trim())) break;
+      if (lines[j].trim()) { some = true; out.push(lines[j]); }
+    }
+  });
+  return (out.length ? out.join("\n") : m.content || "").replace(/\[\d+(\s*[,;]\s*\d+)*\]/g, " ");
+};
+function markLines(text, answer) {
+  const words = s => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [], aw = new Set(words(answer));
+  return text.split("\n").map(line => {
+    const ws = words(line), lw = new Set(ws);
+    const inAns = ws.filter(w => aw.has(w)).length / (ws.length || 1), inLine = [...aw].filter(w => lw.has(w)).length / (aw.size || 1);
+    return ws.length >= 4 && !/^\s*#/.test(line) && Math.max(inAns, inLine) >= 0.75 ? `<mark>${esc(line)}</mark>` : esc(line);
+  }).join("\n");
+}
+async function paintMarks(box, s, page, answer) {  // khung tô vàng đặt theo % nên đúng ở mọi cỡ màn hình
+  const note = box.querySelector(".pgnote"), wrap = box.querySelector(".pgwrap"), img = wrap.querySelector("img");
+  try {
+    const [mk] = await Promise.all([
+      api("/v1/docs/marks", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path: s.doc, page, answer})}),
+      img.complete ? 0 : new Promise(ok => { img.onload = img.onerror = ok; })]);
+    if (!wrap.isConnected) return;
+    wrap.insertAdjacentHTML("beforeend", mk.boxes.map(([x0, y0, x1, y1]) =>
+      `<div class="mk" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%"></div>`).join(""));
+    note.textContent = !mk.boxes.length ? "Không định vị được dòng khớp trên trang này, xem đoạn chữ bên dưới."
+      : mk.approx ? "Tô dòng gần với câu trả lời nhất (AI đã diễn đạt lại)." : `${mk.boxes.length} chỗ được tô vàng`;
+    const el = wrap.querySelector(".mk");
+    if (el) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+  } catch (e) { if (note.isConnected) note.textContent = "Chưa tô vàng được: " + e.message; }
+}
+async function showSource(s, m) {
+  if (s.kind === "web") return sheet(`<h3 style="margin:0 0 4px">${esc(s.title)}</h3><a href="${esc(s.url)}" target="_blank" rel="noopener" class="small">${esc(s.url)}</a><pre>${markLines(s.text || "", citeText(m, s.n))}</pre>`);
   sheet(`<h3 style="margin:0">${esc(srcName(s))}</h3><p class="st">${DOTS} Đang tải đoạn được trích…</p>`);
   try {
     const d = await api("/v1/docs/doc?path=" + enc(s.doc)), ch = d.chunks.find(x => x.i === s.i);
-    sheet(`<span class="badge">Nguồn ${s.n}</span><h3 style="margin:8px 0 0;overflow-wrap:anywhere">${esc(s.doc.split("/").pop())}</h3>
-      <p class="mu small" style="margin:2px 0 0">${esc(s.doc.includes("/") ? s.doc.slice(0, s.doc.lastIndexOf("/")) : "")}${s.doc.includes("/") && s.loc ? " · " : ""}${s.loc ? esc(srcName(s).split(" · ").pop()) : ""}</p><pre>${esc(ch ? ch.text : "(không thấy đoạn này)")}</pre>` +
-      (s.loc && s.loc[0] === "page" ? `<img src="/v1/docs/page?path=${enc(s.doc)}&page=${s.loc[1]}" style="width:100%;margin-top:12px;border-radius:10px;background:#fff;border:1px solid var(--ln)" alt="">` : ""));
+    const page = s.loc && s.loc[0] === "page" ? s.loc[1] : /\.(pdf|jpe?g|png|webp|bmp|tiff?)$/i.test(s.doc) ? 1 : 0, answer = citeText(m, s.n);
+    const el = sheet(`<span class="badge">Nguồn ${s.n}</span><h3 style="margin:8px 0 0;overflow-wrap:anywhere">${esc(s.doc.split("/").pop())}</h3>
+      <p class="mu small" style="margin:2px 0 0">${esc(s.doc.includes("/") ? s.doc.slice(0, s.doc.lastIndexOf("/")) : "")}${s.doc.includes("/") && s.loc ? " · " : ""}${s.loc ? esc(srcName(s).split(" · ").pop()) : ""}</p>` +
+      (page ? `<p class="mu small pgnote" style="margin:8px 0 0">Đang tìm chỗ cần tô vàng…</p><div class="pgwrap"><img src="/v1/docs/page?path=${enc(s.doc)}&page=${page}" alt=""></div>` : "") +
+      `<pre>${ch ? markLines(ch.text, answer) : "(không thấy đoạn này)"}</pre>`);
+    if (page) paintMarks(el.querySelector(".in"), s, page, answer);
   } catch (e) { sheet(`<p class="err">${esc(e.message)}</p>`); }
 }
 function sheet(html) {

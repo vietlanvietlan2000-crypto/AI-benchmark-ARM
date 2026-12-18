@@ -900,6 +900,7 @@ const T = {
     pgNoBox: "Model OCR đã dùng không trả về vị trí chữ nên không tô được trên ảnh. Xem tab 📝 Văn bản.",
     pgOcrNote: "Trang scan: vị trí tô vàng ước lượng theo khối chữ mà model OCR nhận ra.",
     pgMarks: n => `${n} chỗ được tô vàng`,
+    pgApprox: "Tô dòng gần với câu trả lời nhất (AI đã diễn đạt lại)",
     viewTr: "Dịch tin", srcLocal: "💻 Trên máy", srcCloud: "☁ Cloud", cloudCfg: "⚙ Model cloud",
     chatCloudNote: "Câu hỏi và các đoạn tài liệu liên quan được gửi tới dịch vụ cloud để trả lời; việc tìm tài liệu vẫn chạy trên máy.",
     lcTitle: "Model AI trên cloud", lcAdd: "Thêm / cập nhật dịch vụ", lcProvider: "Dịch vụ", lcKey: "Khóa API",
@@ -1152,6 +1153,7 @@ const T = {
     pgNoBox: "The OCR model used does not return text positions, so nothing can be highlighted on the image. See the 📝 Text tab.",
     pgOcrNote: "Scanned page: highlight positions are estimated from the text blocks the OCR model detected.",
     pgMarks: n => `${n} highlighted spot(s)`,
+    pgApprox: "Closest lines highlighted (the AI rephrased this passage)",
     viewTr: "Translate", srcLocal: "💻 Local", srcCloud: "☁ Cloud", cloudCfg: "⚙ Cloud models",
     chatCloudNote: "The question and the relevant document passages are sent to the cloud service; document search still runs on this PC.",
     lcTitle: "Cloud AI models", lcAdd: "Add / update a service", lcProvider: "Service", lcKey: "API key",
@@ -2546,8 +2548,18 @@ function markLines(text, answer) {
 }
 // Những câu trong câu trả lời có trích dẫn nguồn số n (không có thì lấy cả câu trả lời).
 const citeText = (m, n) => {
-  const parts = (m.content || "").split(/\n|(?<=[.!?])\s+/).filter(x => new RegExp("\\[[\\d,;\\s]*\\b" + n + "\\b[\\d,;\\s]*\\]").test(x));
-  return parts.length ? parts.join(" ") : (m.content || "");
+  const re = new RegExp("\\[[\\d,;\\s]*\\b" + n + "\\b[\\d,;\\s]*\\]"), lines = (m.content || "").split("\n"), out = [];
+  lines.forEach((line, i) => {
+    const hit = line.replace(/([.!?])\s+(?=\[\d)/g, "$1").split(/(?<=[.!?])\s+/).filter(x => re.test(x));
+    if (!hit.length) return;
+    out.push(...hit);
+    if (!/:[*\s]*(\[[\d,;\s]+\])?[*\s]*$/.test(line)) return;
+    for (let j = i + 1, some = false; j < lines.length; j++) {  // "… như sau [2]:" → lấy luôn bảng / danh sách ngay bên dưới
+      if (/\[\d+(\s*[,;]\s*\d+)*\]|^\s*```/.test(lines[j]) || (some && !lines[j].trim())) break;
+      if (lines[j].trim()) { some = true; out.push(lines[j]); }
+    }
+  });
+  return (out.length ? out.join("\n") : m.content || "").replace(/\[\d+(\s*[,;]\s*\d+)*\]/g, " ");
 };
 let viewerSrc = null;
 async function openSource(mi, n) {
@@ -2569,7 +2581,7 @@ async function openSource(mi, n) {
   const hitPages = new Map();  // trang → những câu trả lời trích nguồn nằm ở trang đó
   for (const s of used) {
     const p = s.loc && s.loc[0] === "page" ? s.loc[1] : 1;
-    hitPages.set(p, ((hitPages.get(p) || "") + " " + citeText(m, s.n)).trim());
+    hitPages.set(p, ((hitPages.get(p) || "") + "\n" + citeText(m, s.n)).trim());
   }
   const first = x.loc && x.loc[0] === "page" ? x.loc[1] : 1;
   viewer = {m, n, x, used, hitPages, page: first, pages: 0, mode: paged ? "page" : "text"};
@@ -2601,7 +2613,7 @@ async function showPage(p) {
       `<div class="mk" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%"></div>`).join("");
     $("viewerBody").innerHTML = bar() + `<div class="pgwrap"><img id="pgImg" alt="" src="/api/chat/page?path=${encodeURIComponent(doc)}&page=${p}">${boxes}</div>`;
     const note = !answer ? "" : mk.source === "ocr-nobox" ? t("pgNoBox") : !mk.boxes.length ? t("pgNoMark")
-      : t("pgMarks", mk.boxes.length) + (mk.source === "ocr" ? " · " + t("pgOcrNote") : "");
+      : t(mk.approx ? "pgApprox" : "pgMarks", mk.boxes.length) + (mk.source === "ocr" ? " · " + t("pgOcrNote") : "");
     $("pgNote").textContent = note;
     $("pgImg").onload = () => {  // cuộn tới chỗ tô vàng đầu tiên
       const el = document.querySelector(".pgwrap .mk"), body = $("viewerBody");

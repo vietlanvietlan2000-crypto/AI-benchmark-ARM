@@ -240,6 +240,7 @@ mỗi câu tự xếp hạng tài liệu rồi trộn thứ hạng, nên datashe
   - Trang scan / ảnh: **Windows OCR** dò vị trí từng dòng / ô chữ trên ảnh trang (khoảng 0,2 giây mỗi trang, lưu lại để lần sau
     mở ngay), rồi tô đúng các ô khớp câu trả lời. Dùng được với mọi model OCR của Ollama.
   - Tô theo độ phủ: dòng khớp nhất trước, rồi thêm các dòng mang thêm số liệu / từ mới của câu trả lời; không tô các hàng na ná nhau.
+  - AI tóm tắt / diễn đạt lại nên không dòng nào khớp rõ: tô tối đa 3 dòng gần nhất và ghi chú rõ là gần đúng.
 - Tab **📝 Văn bản** (và Word, Excel, Markdown, txt): chữ đã trích, đoạn được trích dẫn có nền vàng.
 
 **Lịch sử trò chuyện.** Tự lưu sau mỗi câu trả lời vào `chat_history/chats.db` (không đưa lên GitHub). Cột "Lịch sử trò chuyện"
@@ -381,7 +382,7 @@ Mở **địa chỉ máy chủ** (vd. `https://….trycloudflare.com` hoặc `ht
 app AI Bench Spark: đăng nhập bằng tài khoản (tên, mật khẩu) hoặc khóa API (phiên đăng nhập giữ trong cookie HttpOnly, lần sau không phải nhập lại), rồi **Thêm vào màn hình
 chính** để dùng như app thật (Android: Chrome → ⋮; iPhone: Safari → Chia sẻ). Không cần App Store, máy chủ cập nhật là app cập nhật.
 
-- **Trò chuyện**: bật 📚 để hỏi **kho tài liệu dùng chung** trên máy chủ (có trích nguồn, chạm vào số nguồn để xem đoạn được
+- **Trò chuyện**: bật 📚 để hỏi **kho tài liệu dùng chung** trên máy chủ (có trích nguồn, chạm vào số nguồn để xem trang gốc có tô vàng và đoạn được
   trích và ảnh trang PDF), bật 🌐 để tìm thêm trên Internet, hoặc tắt cả hai để trò chuyện bình thường. Đăng nhập bằng
   tài khoản thì lịch sử lưu trên máy chủ, đổi thiết bị vẫn còn; bằng khóa API thì chỉ lưu trên máy đang dùng.
 - **Dịch tin**: dán link bài báo, máy chủ lấy bài kèm ảnh và dịch sang tiếng Việt.
@@ -422,7 +423,7 @@ mật khẩu, đăng xuất mọi thiết bị, xóa. Chỉ quản lý được 
 
 API cho các tính năng này (cùng khóa, cùng cổng): `GET /v1/me`, `POST /v1/login`, `POST /v1/password`,
 `GET|PUT|DELETE /v1/chats/{id}` (chỉ tài khoản), `GET /v1/docs`, `POST /v1/docs/ask` (NDJSON từng dòng),
-`GET /v1/docs/doc?path=`, `POST /v1/docs/upload?name=` (thân yêu cầu là nội dung file), `GET|POST /v1/news`,
+`GET /v1/docs/doc?path=`, `GET /v1/docs/page?path=&page=`, `POST /v1/docs/marks` (khung tô vàng trên trang), `POST /v1/docs/upload?name=` (thân yêu cầu là nội dung file), `GET|POST /v1/news`,
 `POST /v1/news/{id}/run`, `GET|POST /v1/video`, `POST /v1/video/{id}/transcript|translate|download`;
 các lệnh chạy nền trả về job, theo dõi bằng `GET /v1/jobs/{id}?since=n`, hủy bằng `DELETE /v1/jobs/{id}`.
 

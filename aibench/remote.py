@@ -46,6 +46,7 @@ ROUTES: list[tuple[str, str, str, set[str]]] = [
     ("POST", r"docs/ask", "/api/chat/ask", {"model"}),
     ("GET", r"docs/doc", "/api/chat/doc", {"docs"}),
     ("GET", r"docs/page", "/api/chat/page", {"docs"}),
+    ("POST", r"docs/marks", "/api/chat/marks", {"docs"}),
     ("GET", r"news", "/api/translate", set()),
     ("POST", r"news", "/api/translate/fetch", set()),
     ("GET", rf"news/(?P<id>{ID})", "/api/translate/{id}", set()),

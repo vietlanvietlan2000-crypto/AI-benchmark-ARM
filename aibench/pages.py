@@ -127,6 +127,28 @@ def _pick(lines: list[tuple[str, list[float]]], answer: str) -> list[list[float]
     return hits[:80]
 
 
+def _nearest(lines: list[list[dict[str, Any]]], answer: str) -> list[list[float]]:
+    """Không dòng nào khớp rõ (AI tóm tắt, hoặc ý rất ngắn như "ASME SA312"): lấy tối đa 3 dòng gần nhất với câu trả lời.
+    Chữ / số càng hiếm trên trang càng nặng điểm, để mã hiệu và con số thắng các từ thông dụng.
+    lines: mỗi dòng là các ô {t, b}; chỉ tô những ô có chữ / số khớp."""
+    toks = {t for t in TOK.findall(_fold(answer)) if len(t) > 1}
+    rows = []
+    for r in lines:
+        text = " ".join(c["t"] for c in r)
+        rows.append((_match(text, toks), len(set(TOK.findall(_fold(text)))), r))
+    df: dict[str, int] = {}
+    for (found, _cov), _n, _r in rows:
+        for w in found:
+            df[w] = df.get(w, 0) + 1
+    scored = []
+    for (found, cov), n, r in rows:
+        num = any(NUM.fullmatch(w) for w in found)
+        if len(found) >= 4 or len(found) >= 3 and cov >= 0.3 or num and len(found) >= 2:
+            scored.append((sum((2 if NUM.fullmatch(w) else 1) / df[w] for w in found) / max(n, 6) ** 0.5, r))
+    scored.sort(key=lambda x: -x[0])
+    return [c["b"] for v, r in scored[:3] if v >= scored[0][0] * 0.6 for c in r if _match(c["t"], toks)[0]]
+
+
 def _pdf_lines(p: Path, page: int) -> list[tuple[str, list[float]]] | None:
     """Các dòng chữ của trang PDF kèm khung; None nếu trang không có lớp chữ (trang scan)."""
     with rag.PDFIUM_LOCK:
@@ -490,12 +512,16 @@ def _pick_detected(cells: list[dict[str, Any]], answer: str) -> list[list[float]
 
 
 def marks(p: Path, page: int, answer: str) -> dict[str, Any]:
-    src, lines = "pdf", None
+    src, lines, approx = "pdf", None, False
+    answer = re.sub(r"\[\d+(?:\s*[,;]\s*\d+)*\]", " ", answer)  # số trích dẫn [12] không phải số liệu
     if kind(p) == "pdf":
         lines = _pdf_lines(p, page)
     if lines is not None:  # PDF có chữ: vị trí chính xác từ lớp chữ
         boxes = _pick(lines, answer) if answer.strip() else []
-        return {"page": page, "pages": page_count(p), "source": src, "boxes": [[round(v, 4) for v in b] for b in boxes]}
+        if not boxes and answer.strip():
+            boxes = _nearest([[{"t": t, "b": b}] for t, b in lines], answer)
+            approx = bool(boxes)
+        return {"page": page, "pages": page_count(p), "source": src, "approx": approx, "boxes": [[round(v, 4) for v in b] for b in boxes]}
     boxes: list[list[float]] = []
     src = "detect"
     if answer.strip():
@@ -509,4 +535,8 @@ def marks(p: Path, page: int, answer: str) -> dict[str, Any]:
             if not lines and cells is None:
                 src = "ocr-nobox"  # không có RapidOCR lẫn tọa độ từ model OCR: không tô được trên ảnh
             boxes = _pick(lines, answer)
-    return {"page": page, "pages": page_count(p), "source": src, "boxes": [[round(v, 4) for v in b] for b in boxes]}
+        if not boxes and cells:
+            boxes = _nearest(_rows(cells), answer)
+            approx = bool(boxes)
+            src = "detect" if boxes else src
+    return {"page": page, "pages": page_count(p), "source": src, "approx": approx, "boxes": [[round(v, 4) for v in b] for b in boxes]}
