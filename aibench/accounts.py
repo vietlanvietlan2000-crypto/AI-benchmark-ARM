@@ -4,8 +4,9 @@
   kể cả khi đăng nhập bằng tài khoản Quản trị.
 - Vai trò quyết định quyền, và quyền luôn được kiểm tra ở máy chủ (xem perms):
     admin  Quản trị   đủ mọi tính năng
-    staff  Nhân viên  trò chuyện, tài liệu, dịch tin, video; tải tài liệu lên và model cloud là tùy chọn
+    staff  Nhân viên  trò chuyện, tài liệu, dịch tin, video; tải tài liệu lên là tùy chọn
     guest  Khách      chỉ trò chuyện; hỏi đáp tài liệu là tùy chọn
+  Nhân viên và Khách không chọn được model: luôn dùng model quản trị viên đặt ở tab Tài khoản (gateway.force_model).
 - Mật khẩu chỉ lưu mã băm scrypt kèm muối riêng; phiên đăng nhập chỉ lưu mã băm SHA-256. Mật khẩu tạm do máy chủ tạo, người dùng
   phải đổi ở lần đăng nhập đầu. Nhập sai nhiều lần thì bị chặn tạm (theo IP + tài khoản, theo tài khoản, theo IP).
 - Khóa tài khoản, đổi vai trò, đặt lại mật khẩu có hiệu lực ngay với các thiết bị đang đăng nhập.
@@ -147,14 +148,14 @@ def perms(u: dict[str, Any]) -> dict[str, bool]:
     if role == "admin":
         return {"docs": True, "tools": True, "upload": True, "cloud": True}
     if role == "staff":
-        return {"docs": True, "tools": True, "upload": bool(u.get("upload")), "cloud": bool(u.get("cloud"))}
+        return {"docs": True, "tools": True, "upload": bool(u.get("upload")), "cloud": False}
     return {"docs": bool(u.get("docs")), "tools": False, "upload": False, "cloud": False}
 
 
 def as_key(u: dict[str, Any]) -> dict[str, Any]:
     """Tài khoản dưới dạng như một khóa API, để các tính năng cho máy con dùng chung một cách kiểm tra quyền."""
     return {"id": u["id"], "name": u["name"], "account": True, "username": u["username"], "role": u["role"],
-            "must_change": bool(u.get("must_change")), **perms(u)}
+            "must_change": bool(u.get("must_change")), "model_locked": u["role"] != "admin", **perms(u)}
 
 
 # ---- phiên đăng nhập ---------------------------------------------------------------------------

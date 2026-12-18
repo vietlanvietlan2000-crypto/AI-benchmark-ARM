@@ -65,6 +65,7 @@ def load() -> dict[str, Any]:
     cfg.setdefault("lan", False)
     cfg.setdefault("max_parallel", 2)
     cfg.setdefault("keys", [])
+    cfg.setdefault("user_model", "")    # model duy nhất cho tài khoản Nhân viên / Khách (quản trị viên chọn)
     t = cfg.setdefault("tunnel", {})
     t.setdefault("mode", "quick")        # quick: link tạm · token: tên miền riêng
     t.setdefault("auto", False)          # tự bật đường hầm khi mở app
@@ -180,6 +181,19 @@ def _auth(req: Request, allow_change: bool = False) -> dict[str, Any]:
     return {"docs": True, "tools": True, **hit}   # khóa API dùng được mọi tính năng; cloud và upload là quyền cấp riêng
 
 
+def force_model(k: dict[str, Any], body: dict[str, Any]) -> bool:
+    """Tài khoản Nhân viên / Khách: thay model trong yêu cầu bằng model quản trị viên đã chọn, dù máy con gửi lên model nào.
+    Trả về True nếu đã thay (model cloud do quản trị viên chọn thì không hỏi quyền cloud của từng người nữa)."""
+    if not k.get("model_locked"):
+        return False
+    model = load()["user_model"]
+    if not model:
+        raise ApiError(503, "Quản trị viên chưa chọn model cho tài khoản của bạn. Hãy báo quản trị viên chọn trong tab Tài khoản trên máy chủ.",
+                       "model_not_set", "server_error")
+    body["model"] = model
+    return True
+
+
 def _touch(key_id: str, ip: str) -> None:
     if key_id.startswith(accounts.ID_PREFIX):
         return accounts.touch(key_id, ip)
@@ -213,6 +227,9 @@ async def health() -> dict[str, Any]:
 @api.get("/v1/models")
 async def models(req: Request) -> dict[str, Any]:
     k = _auth(req)
+    if k.get("model_locked"):   # Nhân viên / Khách chỉ thấy model quản trị viên đã chọn
+        m = load()["user_model"]
+        return {"object": "list", "data": [{"id": m, "object": "model", "created": 0, "owned_by": BRAND, "type": "llm"}] if m else []}
     lm = rt.client()
     try:
         local = await lm.list_models()
@@ -364,10 +381,11 @@ async def chat_completions(req: Request) -> Response:
     t0 = time.perf_counter()
     k = _auth(req)
     body = await _body(req)
+    forced = force_model(k, body)
     model = str(body["model"])
     _touch(k["id"], _client_ip(req))
     if llmcloud.is_cloud(model):
-        if not k.get("cloud"):
+        if not forced and not k.get("cloud"):
             raise ApiError(403, "Khóa API này không được dùng model cloud. Chủ máy chủ có thể bật quyền này trong tab Máy chủ.",
                            "cloud_not_allowed", "permission_error")
         pid, name = llmcloud.split(model)
@@ -396,6 +414,8 @@ async def embeddings(req: Request) -> Response:
     from . import chat
     t0 = time.perf_counter()
     k = _auth(req)
+    if k.get("model_locked"):
+        raise ApiError(403, "Tài khoản của bạn không được chọn model.", "model_locked", "permission_error")
     body = await _body(req)
     model = str(body["model"])
     _touch(k["id"], _client_ip(req))
@@ -650,7 +670,7 @@ def _status() -> dict[str, Any]:
     port = int(state.get("port") or cfg["port"]) if running() else int(cfg["port"])
     return {
         "enabled": cfg["enabled"], "running": running(), "error": state["error"], "port": int(cfg["port"]), "lan": cfg["lan"],
-        "max_parallel": cfg["max_parallel"], "lan_ips": lan_ips(), "local_url": f"http://127.0.0.1:{port}",
+        "max_parallel": cfg["max_parallel"], "user_model": cfg["user_model"], "lan_ips": lan_ips(), "local_url": f"http://127.0.0.1:{port}",
         "firewall": firewall_has_rule(port) if cfg["lan"] else None,
         "tunnel": {"mode": t["mode"], "auto": t["auto"], "has_token": bool(t["token"]), "public_url": t["public_url"],
                    "running": tunnel_running(), "status": state["tunnel_status"],
@@ -698,6 +718,8 @@ def _apply(cfg: dict[str, Any], body: dict[str, Any]) -> tuple[dict[str, Any], b
     if "max_parallel" in body:
         cfg["max_parallel"] = max(1, min(8, int(body["max_parallel"])))
         state["sem"] = None
+    if "user_model" in body:
+        cfg["user_model"] = str(body["user_model"] or "").strip()[:200]
     t = cfg["tunnel"]
     if body.get("tunnel_mode") in ("quick", "token"):
         t["mode"] = body["tunnel_mode"]

@@ -406,8 +406,11 @@ mật khẩu, đăng xuất mọi thiết bị, xóa. Chỉ quản lý được 
 | Hỏi đáp tài liệu chung | ✓ | ✓ | Tùy chọn |
 | Dịch tin, video | ✓ | ✓ | – |
 | Tải tài liệu lên | ✓ | Tùy chọn | – |
-| Dùng model cloud | ✓ | Tùy chọn | – |
+| Tự chọn model (cả cloud) | ✓ | – | – |
 
+- **Model cho nhân viên và khách**: quản trị viên chọn một model ở đầu tab Tài khoản; Nhân viên và Khách luôn dùng model đó khi trò
+  chuyện, dịch tin, dịch video và không thấy ô chọn model. Máy chủ tự đặt model này vào yêu cầu nên máy con không đổi được. Chưa
+  chọn thì Nhân viên và Khách chưa dùng được. Khóa API vẫn tự chọn model như trước.
 - Người dùng phải đổi mật khẩu tạm ở lần đăng nhập đầu, sau đó tự đổi trong Cài đặt. Quên mật khẩu thì quản trị viên đặt lại.
 - Quyền kiểm tra ở máy chủ; đổi vai trò, khóa tài khoản có hiệu lực ngay với thiết bị đang đăng nhập.
 - Mật khẩu chỉ lưu mã băm scrypt. Trong 10 phút: sai 5 lần (cùng tài khoản, cùng IP) thì chặn IP đó với tài khoản đó, sai 20 lần từ

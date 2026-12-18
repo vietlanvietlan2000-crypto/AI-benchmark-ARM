@@ -771,6 +771,12 @@
 </section>
 <section id="acView" hidden>
   <div>
+    <div class="card" id="acModelCard">
+      <h2 data-i18n="acMdTitle"></h2>
+      <p class="help" data-i18n="acMdIntro"></p>
+      <select id="acModel" data-i18n-title="acMdTitle" style="width:100%"></select>
+      <p class="help" id="acMdNote" style="margin:8px 0 0"></p>
+    </div>
     <div class="card" id="acForm">
       <h2 data-i18n="acNewTitle"></h2>
       <p class="help" data-i18n="acNewIntro"></p>
@@ -944,9 +950,14 @@ const T = {
     viewAc: "Tài khoản", acNewTitle: "Thêm tài khoản", acNewIntro: "Người dùng đăng nhập web app bằng tên và mật khẩu. App tự tạo mật khẩu tạm; người dùng phải đổi ở lần đăng nhập đầu.",
     acName: "Họ tên", acNamePh: "vd. Nguyễn Thị Lan", acUser: "Tên đăng nhập (không dấu)", acRole: "Vai trò", acAdd: "Tạo tài khoản",
     acRoleN: {admin: "Quản trị", staff: "Nhân viên", guest: "Khách"},
-    acP: {docs: "Hỏi đáp tài liệu chung", upload: "Tải tài liệu lên", cloud: "Dùng model cloud (tốn phí)"},
+    acP: {docs: "Hỏi đáp tài liệu chung", upload: "Tải tài liệu lên"},
+    acMdTitle: "Model cho nhân viên và khách", acMdIntro: "Nhân viên và Khách không tự chọn model: trò chuyện, dịch tin và dịch video đều dùng model này. Quản trị vẫn chọn được model.",
+    acMdPick: "— Chưa chọn —", acMdLocal: "Trên máy này", acMdCloud: "Cloud (tốn phí)",
+    acMdNone: "Chưa chọn model: Nhân viên và Khách chưa trò chuyện hay dịch được.", acMdGone: "Model này hiện không có trên máy. Hãy chọn model khác hoặc đổi lại runtime.",
+    acMdPaid: "Model cloud: mọi câu hỏi của Nhân viên và Khách đều tính phí trên khóa cloud của máy này và nội dung được gửi ra dịch vụ đó.", acMdOk: "✓ Có hiệu lực ngay, kể cả với người đang đăng nhập.",
+    acMdCloudAsk: m => `Dùng model cloud "${m}" cho mọi Nhân viên và Khách? Mỗi câu hỏi đều tính phí và nội dung được gửi ra dịch vụ đó.`,
     acRolesTitle: "Vai trò được làm gì", acRolesNote: "\"Tùy chọn\" là quyền bật / tắt riêng cho từng người. Quản lý tài khoản chỉ làm được ở trang này, trên máy chủ: đăng nhập web app bằng tài khoản Quản trị cũng không thấy các nút quản lý.",
-    acRows: [["Trò chuyện", "✓", "✓", "✓"], ["Hỏi đáp tài liệu chung", "✓", "✓", "Tùy chọn"], ["Dịch tin, video", "✓", "✓", "–"], ["Tải tài liệu lên", "✓", "Tùy chọn", "–"], ["Dùng model cloud", "✓", "Tùy chọn", "–"]],
+    acRows: [["Trò chuyện", "✓", "✓", "✓"], ["Hỏi đáp tài liệu chung", "✓", "✓", "Tùy chọn"], ["Dịch tin, video", "✓", "✓", "–"], ["Tải tài liệu lên", "✓", "Tùy chọn", "–"], ["Tự chọn model (cả cloud)", "✓", "–", "–"]],
     acListTitle: "Danh sách tài khoản", acListIntro: "Đổi vai trò, quyền hoặc khóa tài khoản có hiệu lực ngay với các thiết bị đang đăng nhập.",
     acNone: "Chưa có tài khoản nào. Tạo tài khoản đầu tiên ở bên trái.", acOff: "Đang khóa", acTemp: "Chưa đổi mật khẩu tạm", acOk: "Đang hoạt động",
     acInfo: (l, ip, d) => l ? `đăng nhập lần cuối ${l}${ip ? " từ " + ip : ""} · ${d} thiết bị đang đăng nhập` : "chưa đăng nhập lần nào",
@@ -1191,9 +1202,14 @@ const T = {
     viewAc: "Accounts", acNewTitle: "Add an account", acNewIntro: "People sign in to the web app with a username and password. The app creates a temporary password; it must be changed at the first sign-in.",
     acName: "Full name", acNamePh: "e.g. Lan Nguyen", acUser: "Username (no accents)", acRole: "Role", acAdd: "Create account",
     acRoleN: {admin: "Admin", staff: "Staff", guest: "Guest"},
-    acP: {docs: "Ask the shared documents", upload: "Upload documents", cloud: "Use cloud models (paid)"},
+    acP: {docs: "Ask the shared documents", upload: "Upload documents"},
+    acMdTitle: "Model for staff and guests", acMdIntro: "Staff and Guests cannot pick a model: chat, news and video translation all use this one. Admins can still choose.",
+    acMdPick: "— Not selected —", acMdLocal: "On this computer", acMdCloud: "Cloud (paid)",
+    acMdNone: "No model selected: Staff and Guests cannot chat or translate yet.", acMdGone: "This model is not available right now. Pick another one or switch the runtime back.",
+    acMdPaid: "Cloud model: every question from Staff and Guests is billed to this computer's cloud key, and the content is sent to that service.", acMdOk: "✓ Applies at once, including to people already signed in.",
+    acMdCloudAsk: m => `Use the cloud model "${m}" for all Staff and Guests? Every question is billed and the content is sent to that service.`,
     acRolesTitle: "What each role can do", acRolesNote: "\"Optional\" is switched on or off per person. Accounts are managed only on this page, on the server: signing in to the web app as an Admin shows no management buttons.",
-    acRows: [["Chat", "✓", "✓", "✓"], ["Ask the shared documents", "✓", "✓", "Optional"], ["News, video", "✓", "✓", "–"], ["Upload documents", "✓", "Optional", "–"], ["Use cloud models", "✓", "Optional", "–"]],
+    acRows: [["Chat", "✓", "✓", "✓"], ["Ask the shared documents", "✓", "✓", "Optional"], ["News, video", "✓", "✓", "–"], ["Upload documents", "✓", "Optional", "–"], ["Pick the model (incl. cloud)", "✓", "–", "–"]],
     acListTitle: "Accounts", acListIntro: "Changing a role or permission, or disabling an account, applies at once to signed-in devices.",
     acNone: "No accounts yet. Create the first one on the left.", acOff: "Disabled", acTemp: "Temporary password", acOk: "Active",
     acInfo: (l, ip, d) => l ? `last sign-in ${l}${ip ? " from " + ip : ""} · ${d} device(s) signed in` : "never signed in",
@@ -3372,7 +3388,7 @@ $("vdCkFile").onchange = async () => {
 vdPaintPlat();
 // ----- Tài khoản web app: thêm, đổi vai trò / quyền, khóa, đặt lại mật khẩu -----
 let acUsers = [], acTimer = null, acNewMsg = "", acUserEdited = false;
-const AC_OPT = {admin: [], staff: ["upload", "cloud"], guest: ["docs"]};   // quyền bật / tắt riêng theo vai trò (xem accounts.perms)
+const AC_OPT = {admin: [], staff: ["upload"], guest: ["docs"]};   // quyền bật / tắt riêng theo vai trò (xem accounts.perms)
 function acWatch(on) { clearInterval(acTimer); acTimer = null; if (on) { acPaintForm(); acLoad(); acTimer = setInterval(acLoad, 5000); } }
 async function acLoad() {
   try { [acUsers, gw] = await Promise.all([api("/api/accounts").then(r => r.users), api("/api/gateway")]); } catch (e) { return; }
@@ -3390,7 +3406,25 @@ function acPaintForm() {
   $("acPerm").innerHTML = AC_OPT[role].map(p => `<label><input type="checkbox" data-p="${p}"${was[p] ?? (p === "docs") ? " checked" : ""}> ${esc(P[p])}</label>`).join("");
   $("acRoles").innerHTML = `<tr><th></th>${Object.values(names).map(n => `<th>${esc(n)}</th>`).join("")}</tr>` + t("acRows").map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
 }
+function acPaintModel() {
+  const el = $("acModel"), cur = gw ? gw.user_model || "" : "", local = models.filter(isChatCand), cl = cloudIds();
+  const have = !cur || local.some(m => m.id === cur) || cl.includes(cur), opt = (v, n) => `<option value="${esc(v)}">${esc(n)}</option>`;
+  if (document.activeElement !== el) {
+    el.innerHTML = opt("", t("acMdPick")) + (have ? "" : opt(cur, cur)) + `<optgroup label="${esc(t("acMdLocal"))}">${local.map(m => opt(m.id, m.id)).join("")}</optgroup>` +
+      (cl.length ? `<optgroup label="${esc(t("acMdCloud"))}">${cl.map(id => opt(id, cloudLabel(id))).join("")}</optgroup>` : "");
+    el.value = cur;
+  }
+  const bad = !cur || !have;
+  $("acMdNote").className = "help" + (gw && bad ? " err" : "");
+  $("acMdNote").textContent = !gw ? "" : t(!cur ? "acMdNone" : !have ? "acMdGone" : cur.startsWith("cloud:") ? "acMdPaid" : "acMdOk");
+}
+$("acModel").onchange = async () => {
+  const v = $("acModel").value; $("acModel").blur();
+  if (!v.startsWith("cloud:") || confirm(t("acMdCloudAsk", cloudLabel(v)))) { const r = await gwCall("", "PUT", {user_model: v}); if (r) gw = r; else $("acErr").textContent = gwMsg.replace(/^!/, ""); }
+  acPaintModel();
+};
 function acPaint() {
+  acPaintModel();
   const names = t("acRoleN"), P = t("acP");
   $("acNew").innerHTML = acNewMsg ? `<div class="gwnew">${esc(t("acMsgT"))}<pre>${esc(acNewMsg)}</pre><button class="primary" id="acCopy">${esc(t("vdCopy"))}</button> <button id="acHide">${esc(t("acMsgHide"))}</button></div>` : "";
   $("acList").innerHTML = acUsers.length ? acUsers.map(u => `<div class="acu${u.active ? "" : " off"}" data-u="${esc(u.id)}">

@@ -31,7 +31,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from . import accounts, llmcloud, rag
 from . import runtime as rt
 from .core import ROOT
-from .gateway import BRAND, COOKIE, ApiError, _auth, _client_ip, _lock, _log, _same_origin, _touch, api
+from .gateway import BRAND, COOKIE, ApiError, _auth, _client_ip, _lock, _log, _same_origin, _touch, api, force_model, load
 
 MAIN = "http://127.0.0.1:8770"   # __main__ đặt lại theo cổng thật của app chính
 WEB = Path(__file__).parent / "web"
@@ -124,11 +124,12 @@ def _err(status: int, raw: bytes) -> ApiError:
 
 
 def _perm(k: dict[str, Any], flags: set[str], body: dict[str, Any]) -> None:
+    """Kiểm tra quyền; với Nhân viên / Khách thì đặt luôn model quản trị viên đã chọn vào body."""
     if "docs" in flags and not k.get("docs"):
         raise ApiError(403, "Tài khoản của bạn không được xem kho tài liệu.", "docs_not_allowed", "permission_error")
     if "tools" in flags and not k.get("tools"):
         raise ApiError(403, "Tài khoản của bạn không được dùng Dịch tin và Video.", "tools_not_allowed", "permission_error")
-    if "model" in flags and llmcloud.is_cloud(str(body.get("model") or "")) and not k.get("cloud"):
+    if "model" in flags and not force_model(k, body) and llmcloud.is_cloud(str(body.get("model") or "")) and not k.get("cloud"):
         raise ApiError(403, "Bạn chưa được cấp quyền dùng model cloud.", "cloud_not_allowed", "permission_error")
     if "asr" in flags and body.get("engine") == "cloud" and not k.get("cloud"):
         raise ApiError(403, "Bạn chưa được cấp quyền dùng dịch vụ chép lời trên cloud.", "cloud_not_allowed", "permission_error")
@@ -379,7 +380,8 @@ async def me(req: Request) -> dict[str, Any]:
     feats = ["chat"] + (["docs"] if k["docs"] else []) + (["news", "video"] if k["tools"] else [])
     return {"id": k["id"], "name": k["name"], "cloud": bool(k.get("cloud")), "upload": bool(k.get("upload")), "server": BRAND,
             "runtime": rt.name(), "features": feats, "account": bool(k.get("account")), "username": k.get("username", ""),
-            "role": k.get("role", ""), "role_name": accounts.ROLES.get(k.get("role", ""), ""), "must_change": bool(k.get("must_change"))}
+            "role": k.get("role", ""), "role_name": accounts.ROLES.get(k.get("role", ""), ""), "must_change": bool(k.get("must_change")),
+            "model_locked": bool(k.get("model_locked")), "model": load()["user_model"] if k.get("model_locked") else ""}
 
 
 def _plain_http(req: Request) -> bool:

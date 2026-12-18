@@ -514,14 +514,18 @@ document.querySelectorAll("#snav button, #bnav button").forEach(b => b.onclick =
 $("meBox").onclick = () => setView("more");
 
 // ---------- model ----------
+const modelName = id => id.startsWith("cloud:") ? id.split(":").slice(2).join(":") : id.split("/").pop();
 function paintModels() {
+  $("mdl").classList.toggle("hide", me.model_locked);   // Nhân viên / Khách không chọn model: máy chủ luôn dùng model quản trị viên đặt
+  if (me.model_locked) { model = ""; return; }
+  model = ls.get("model", "");
   const list = models.filter(m => m.type !== "embeddings" && !/embed/i.test(m.id));
   $("mdl").innerHTML = list.length ? list.map(m => `<option value="${esc(m.id)}">${m.id.startsWith("cloud:") ? "☁ " + esc(m.id.split(":").slice(2).join(":")) : esc(m.id.split("/").pop())}</option>`).join("") : `<option value="">(chưa có model)</option>`;
   if (!list.some(m => m.id === model)) model = (list[0] || {}).id || "";
   $("mdl").value = model;
 }
 $("mdl").onchange = () => { model = $("mdl").value; ls.set("model", model); };
-const needModel = () => { if (!model) { toast("Máy chủ chưa có model nào"); return false; } return true; };
+const needModel = () => { if (me.model_locked) return true; if (!model) { toast("Máy chủ chưa có model nào"); return false; } return true; };
 
 // ---------- trò chuyện ----------
 let convs = [], cur = null, busy = null, docsOn = ls.get("docsOn", true), webOn = ls.get("webOn", false);
@@ -938,7 +942,7 @@ function pwSheet() {
 function morePage() {
   const t = ls.get("theme", "auto"), old = me.account ? ls.get("convs", [], "").filter(c => c.msgs?.length) : [];
   $("moreBox").innerHTML = `<div class="card"><div class="row"><div class="av" style="width:44px;height:44px;font-size:17px">${esc((me.name || "?")[0].toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(me.name)}</b><br><span class="mu small">${me.account ? `${esc(me.username)} · ${esc(me.role_name)}` : "Đăng nhập bằng khóa API"}</span></div><button class="bad" id="logout">Đăng xuất</button></div>
-      <p class="mu small" style="margin:12px 0 0">Máy chủ ${esc(me.server)} · ${esc(me.runtime)}<br>Quyền: ${[me.cloud ? "model cloud" : "model trên máy chủ", can("docs") ? (me.upload ? "đọc và tải tài liệu lên" : "đọc tài liệu") : "", can("news") ? "dịch tin, video" : ""].filter(Boolean).join(" · ")}</p>
+      <p class="mu small" style="margin:12px 0 0">Máy chủ ${esc(me.server)} · ${esc(me.runtime)}<br>Quyền: ${[me.model_locked ? "" : me.cloud ? "model cloud" : "model trên máy chủ", can("docs") ? (me.upload ? "đọc và tải tài liệu lên" : "đọc tài liệu") : "", can("news") ? "dịch tin, video" : "", !can("docs") && !can("news") ? "trò chuyện" : ""].filter(Boolean).join(" · ")}${me.model_locked ? `<br>Model: ${me.model ? esc(modelName(me.model)) : "chưa có"} (do quản trị viên chọn)` : ""}</p>
       ${me.account ? `<button id="chPw" style="margin-top:12px">🔑 Đổi mật khẩu</button>` : ""}</div>
     ${me.account && old.length ? `<div class="card"><h3>Lịch sử cũ trên máy này</h3><p class="sub">Có ${old.length} cuộc trò chuyện từ lúc dùng khóa API trên trình duyệt này. Nếu là của bạn, hãy chuyển vào tài khoản để xem được trên mọi thiết bị.</p><button class="pri" id="imp">Chuyển vào tài khoản của tôi</button></div>` : ""}
     <div class="card"><h3>Giao diện</h3><p class="sub">Chọn màu nền cho app.</p><span class="seg2" id="themeSeg"><button data-t="auto" class="${t === "auto" ? "on" : ""}">Tự động</button><button data-t="dark" class="${t === "dark" ? "on" : ""}">Tối</button><button data-t="light" class="${t === "light" ? "on" : ""}">Sáng</button></span></div>
