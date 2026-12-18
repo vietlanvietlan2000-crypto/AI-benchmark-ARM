@@ -359,7 +359,7 @@ Open WebUI, n8n, Continue, LibreChat, AnythingLLM, Dify…
 - **Truy cập qua Internet** bằng Cloudflare Tunnel: không cần mở cổng trên router, IP của máy không lộ ra. Lần đầu app tải
   `cloudflared` chính thức từ GitHub (~55 MB, kiểm tra SHA-256) vào `tools/`.
   - **Link tạm**: `https://….trycloudflare.com`, không cần tài khoản, nhưng đổi mỗi lần bật lại.
-  - **Tên miền riêng**: trên dash.cloudflare.com → Zero Trust → Networks → Tunnels tạo tunnel, lấy token, ở Public Hostname trỏ tên
+  - **Tên miền riêng**: trên dash.cloudflare.com → Networking → Tunnels tạo tunnel, lấy token, ở Routes → Published application trỏ tên
     miền (vd. `ai.congty.vn`) tới `http://localhost:8771`; dán token và địa chỉ công khai vào app. Địa chỉ cố định, có HTTPS.
   - **Tự bật khi mở app** để máy chủ luôn sẵn sàng sau khi khởi động lại.
 - **Cho máy trong cùng mạng LAN kết nối thẳng** (tùy chọn): cổng máy con nghe trên mọi địa chỉ; bấm **🛡 Mở tường lửa** và đồng ý
@@ -378,11 +378,12 @@ print(r.choices[0].message.content)
 ### Web app cho điện thoại và các tính năng cho máy con
 
 Mở **địa chỉ máy chủ** (vd. `https://….trycloudflare.com` hoặc `https://ai.congty.vn`) bằng trình duyệt điện thoại hoặc máy tính là vào web
-app AI Bench Spark: đăng nhập bằng khóa API (khóa giữ trong cookie HttpOnly, lần sau không phải nhập lại), rồi **Thêm vào màn hình
+app AI Bench Spark: đăng nhập bằng tài khoản (tên, mật khẩu) hoặc khóa API (phiên đăng nhập giữ trong cookie HttpOnly, lần sau không phải nhập lại), rồi **Thêm vào màn hình
 chính** để dùng như app thật (Android: Chrome → ⋮; iPhone: Safari → Chia sẻ). Không cần App Store, máy chủ cập nhật là app cập nhật.
 
 - **Trò chuyện**: bật 📚 để hỏi **kho tài liệu dùng chung** trên máy chủ (có trích nguồn, chạm vào số nguồn để xem đoạn được
-  trích và ảnh trang PDF), bật 🌐 để tìm thêm trên Internet, hoặc tắt cả hai để trò chuyện bình thường. Lịch sử lưu trên điện thoại.
+  trích và ảnh trang PDF), bật 🌐 để tìm thêm trên Internet, hoặc tắt cả hai để trò chuyện bình thường. Đăng nhập bằng
+  tài khoản thì lịch sử lưu trên máy chủ, đổi thiết bị vẫn còn; bằng khóa API thì chỉ lưu trên máy đang dùng.
 - **Dịch tin**: dán link bài báo, máy chủ lấy bài kèm ảnh và dịch sang tiếng Việt.
 - **Video**: dán link YouTube / TikTok / Facebook / Instagram; máy chủ chép lời bằng GPU, dịch bản chép lời, tải clip (xem ngay
   trên điện thoại hoặc tải về).
@@ -394,7 +395,30 @@ chính** để dùng như app thật (Android: Chrome → ⋮; iPhone: Safari �
 - **Bài dịch tin và video là của riêng từng người**: mỗi khóa chỉ thấy, chạy việc và tải file của bài / video mình đã lấy (máy chủ ghi ở `gateway_owners.json`); danh sách hiện trên web app lưu ngay trên máy / trình duyệt của người dùng. Kho tài liệu thì dùng chung.
 - Máy con không xóa được gì, không mở file trên máy chủ, không thấy cookie hay khóa cloud của máy chủ.
 
-API cho các tính năng này (cùng khóa, cùng cổng): `GET /v1/me`, `GET /v1/docs`, `POST /v1/docs/ask` (NDJSON từng dòng),
+#### Tài khoản, mật khẩu và vai trò
+
+Tab **Tài khoản** trên máy chủ: tạo tài khoản (app tự sinh mật khẩu tạm và soạn sẵn nội dung để gửi), đổi vai trò, khóa, đặt lại
+mật khẩu, đăng xuất mọi thiết bị, xóa. Chỉ quản lý được ở máy chủ; cổng máy con không có lệnh quản lý nào.
+
+| | Quản trị | Nhân viên | Khách |
+|---|---|---|---|
+| Trò chuyện | ✓ | ✓ | ✓ |
+| Hỏi đáp tài liệu chung | ✓ | ✓ | Tùy chọn |
+| Dịch tin, video | ✓ | ✓ | – |
+| Tải tài liệu lên | ✓ | Tùy chọn | – |
+| Dùng model cloud | ✓ | Tùy chọn | – |
+
+- Người dùng phải đổi mật khẩu tạm ở lần đăng nhập đầu, sau đó tự đổi trong Cài đặt. Quên mật khẩu thì quản trị viên đặt lại.
+- Quyền kiểm tra ở máy chủ; đổi vai trò, khóa tài khoản có hiệu lực ngay với thiết bị đang đăng nhập.
+- Mật khẩu chỉ lưu mã băm scrypt. Trong 10 phút: sai 5 lần (cùng tài khoản, cùng IP) thì chặn IP đó với tài khoản đó, sai 20 lần từ
+  nhiều IP thì tạm không nhận đăng nhập mới vào tài khoản. Phiên hết hạn sau 30 ngày không dùng (12 giờ nếu không chọn ghi nhớ).
+- Vào qua Internet bằng `http://` thì tự chuyển sang `https://`.
+- Lịch sử trò chuyện lưu không mã hóa trong `accounts/chats/`: app không có màn hình xem lịch sử của người khác, nhưng ai dùng được
+  máy chủ đều mở được file. Nên báo cho người dùng biết. Thư mục `accounts/` không đưa lên GitHub; hãy sao lưu thư mục này.
+- Khóa API vẫn dùng như cũ cho phần mềm (n8n, Open WebUI, AI Bench Client…).
+
+API cho các tính năng này (cùng khóa, cùng cổng): `GET /v1/me`, `POST /v1/login`, `POST /v1/password`,
+`GET|PUT|DELETE /v1/chats/{id}` (chỉ tài khoản), `GET /v1/docs`, `POST /v1/docs/ask` (NDJSON từng dòng),
 `GET /v1/docs/doc?path=`, `POST /v1/docs/upload?name=` (thân yêu cầu là nội dung file), `GET|POST /v1/news`,
 `POST /v1/news/{id}/run`, `GET|POST /v1/video`, `POST /v1/video/{id}/transcript|translate|download`;
 các lệnh chạy nền trả về job, theo dõi bằng `GET /v1/jobs/{id}?since=n`, hủy bằng `DELETE /v1/jobs/{id}`.
@@ -415,6 +439,7 @@ aibench/
   translate.py         Dịch tin: tải bài báo, tách thân bài + ảnh, dịch sang tiếng Việt
   video.py             Video: lấy video YouTube/TikTok/Facebook/Instagram, chép lời (phụ đề / Whisper / cloud), tải clip, dịch
   gateway.py           Máy chủ cho máy con: API chuẩn OpenAI có khóa, Cloudflare Tunnel ra Internet, nhật ký
+  accounts.py          Tài khoản web app: mật khẩu, vai trò, phiên đăng nhập, lịch sử trò chuyện theo tài khoản
   remote.py            Máy chủ cho máy con: tra tài liệu, dịch tin, video, job chạy nền, tải tài liệu lên, web app điện thoại
   lmstudio.py          Gọi LM Studio, cùng các hàm với ollama.py (nạp/gỡ model qua lệnh lms)
   engine.py            Model đang chạy bằng GPU / tràn sang CPU / chỉ CPU (Ollama /api/ps); RAM của máy

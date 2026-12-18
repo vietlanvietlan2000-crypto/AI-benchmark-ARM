@@ -89,7 +89,7 @@ a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 .acts{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px;color:var(--mu);font-size:12.5px}
 .acts button{background:none;border:0;padding:4px 8px;border-radius:7px;color:var(--mu);font-size:12.5px}
 .acts button:hover{background:var(--hover);color:var(--tx)}
-.acts .stat{margin-left:6px}
+.acts .stat{margin-left:6px;background:none;padding:0}
 .srcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .src{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--ln);border-radius:999px;padding:3px 11px 3px 4px;font-size:12.5px;max-width:100%;cursor:pointer;color:var(--tx2)}
 .src:hover{border-color:var(--ac)}
@@ -194,7 +194,13 @@ video,audio{width:100%;border-radius:12px;background:#000;margin:0 0 4px}
 .login .lc{width:100%;max-width:420px;background:var(--card);border:1px solid var(--ln);border-radius:22px;padding:30px 26px;box-shadow:var(--shadow)}
 .login img{width:72px;height:72px;border-radius:20px;margin:0 auto 14px;display:block;box-shadow:var(--shadow)}
 .login h2{text-align:center;margin:0 0 4px;font-size:22px}
-.login input{width:100%;margin:20px 0 12px}
+.login input:not([type=checkbox]){width:100%;margin:0 0 12px}
+.login label.fl{display:block;font-size:13px;font-weight:600;margin:0 0 5px;color:var(--tx2)}
+.login .seg2{display:flex;margin:20px 0 18px}.login .seg2 button{flex:1;padding:8px}
+.pwbox{position:relative}.pwbox input{padding-right:64px}
+.pwbox .eye{position:absolute;right:5px;top:5px;width:auto!important;padding:6px 10px!important;border:0;background:none;color:var(--mu);font-size:12.5px}
+.rem{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--tx2);margin:2px 0 16px;cursor:pointer}.rem input{width:17px;height:17px;margin:0;accent-color:var(--ac)}
+.sheet .fld{display:block;margin:12px 0 0}.sheet .fld span{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:var(--tx2)}.sheet .fld input{width:100%}
 .login button{width:100%;padding:11px}
 .steps{color:var(--mu);font-size:13px;padding-left:18px;margin:18px 0 0}
 .steps li{margin:4px 0}
@@ -234,14 +240,35 @@ video,audio{width:100%;border-radius:12px;background:#000;margin:0 0 4px}
     <img src="/icon-192.png" alt="">
     <h2 id="lgName">AI Bench</h2>
     <p class="mu" style="text-align:center;margin:0">Trợ lý AI chạy trên máy chủ của bạn</p>
-    <input id="lgKey" type="password" placeholder="Dán khóa API (aib_...)" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button class="pri" id="lgGo">Đăng nhập</button>
-    <p class="err small" id="lgErr" style="margin:10px 0 0"></p>
-    <ol class="steps">
-      <li>Xin chủ máy chủ một <b>khóa API</b> (tab Máy chủ → Tạo khóa).</li>
-      <li>Dán khóa vào ô trên rồi đăng nhập. Trình duyệt nhớ khóa, lần sau không phải nhập lại.</li>
-      <li>Trên điện thoại: <b>Thêm vào màn hình chính</b> để dùng như một app.</li>
-    </ol>
+    <div id="lgMain">
+      <div class="seg2" id="lgTabs"><button data-l="acc" type="button">Tài khoản</button><button data-l="key" type="button">Khóa API</button></div>
+      <form id="lgAcc">
+        <label class="fl" for="lgUser">Tên đăng nhập</label>
+        <input id="lgUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label class="fl" for="lgPw">Mật khẩu</label>
+        <div class="pwbox"><input id="lgPw" name="password" type="password" autocomplete="current-password"><button type="button" class="eye" data-eye="lgPw">Hiện</button></div>
+        <label class="rem"><input type="checkbox" id="lgRem" checked> Ghi nhớ đăng nhập trên máy này</label>
+        <button class="pri" id="lgAccGo">Đăng nhập</button>
+        <p class="mu small" style="text-align:center;margin:14px 0 0">Quên mật khẩu? Nhờ quản trị viên đặt lại giúp bạn.</p>
+      </form>
+      <form id="lgKeyF" class="hide">
+        <label class="fl" for="lgKey">Khóa API</label>
+        <input id="lgKey" type="password" placeholder="Dán khóa (aib_...)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="pri" id="lgGo">Đăng nhập</button>
+        <p class="mu small" style="text-align:center;margin:14px 0 0">Khóa do chủ máy chủ tạo trong tab Máy chủ.</p>
+      </form>
+    </div>
+    <form id="lgNew" class="hide" style="margin-top:18px">
+      <p class="small" style="margin:0 0 14px">Đây là lần đăng nhập đầu (hoặc mật khẩu vừa được đặt lại). Hãy đặt mật khẩu của riêng bạn để tiếp tục.</p>
+      <input class="hide" id="nwUser" name="username" autocomplete="username" tabindex="-1">
+      <label class="fl" for="nw1">Mật khẩu mới (ít nhất 8 ký tự)</label>
+      <div class="pwbox"><input id="nw1" type="password" autocomplete="new-password"><button type="button" class="eye" data-eye="nw1">Hiện</button></div>
+      <label class="fl" for="nw2">Nhập lại mật khẩu mới</label>
+      <input id="nw2" type="password" autocomplete="new-password">
+      <button class="pri" id="nwSave">Lưu mật khẩu và tiếp tục</button>
+      <button type="button" id="nwOut" style="margin-top:8px">Đăng xuất</button>
+    </form>
+    <p class="err small" id="lgErr" role="alert" style="margin:12px 0 0;text-align:center"></p>
   </div>
 </div>
 
@@ -305,8 +332,12 @@ video,audio{width:100%;border-radius:12px;background:#000;margin:0 0 4px}
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ls = {get: (k, d) => { try { const v = localStorage.getItem("aib." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-            set: (k, v) => { try { localStorage.setItem("aib." + k, JSON.stringify(v)); } catch {} }};
+// ns: dữ liệu riêng (lịch sử, danh sách bài / video) tách theo tài khoản, để hai người dùng chung một máy không thấy của nhau. Khóa API: ns rỗng.
+let ns = ""; const PRIVATE = new Set(["convs", "cur", "gone", "news", "videos"]);
+const lk = (k, n = ns) => "aib." + (n && PRIVATE.has(k) ? n + "." : "") + k;
+const ls = {get: (k, d, n) => { try { const v = localStorage.getItem(lk(k, n)); return v === null ? d : JSON.parse(v); } catch { return d; } },
+            set: (k, v, n) => { try { localStorage.setItem(lk(k, n), JSON.stringify(v)); } catch {} },
+            del: (k, n) => { try { localStorage.removeItem(lk(k, n)); } catch {} }};
 const toast = (t, ms = 2200) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), ms); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fmtN = n => Number(n || 0).toLocaleString("vi-VN");
@@ -335,8 +366,12 @@ async function api(path, opt = {}) {
   if (o.json !== undefined) { o.method = o.method || "POST"; o.headers = {"Content-Type": "application/json", ...(o.headers || {})}; o.body = JSON.stringify(o.json); delete o.json; }
   let r;
   try { r = await fetch(path, o); } catch (e) { if (e.name === "AbortError") throw e; throw new Error("Không kết nối được máy chủ. Kiểm tra mạng hoặc máy chủ đang tắt."); }
-  if (r.status === 401 && path !== "/v1/session" && path !== "/v1/me") { showLogin("Khóa không còn dùng được (có thể đã bị thu hồi). Hãy đăng nhập lại."); throw new Error("401"); }
-  if (!r.ok) throw new Error(await errOf(r));
+  if (r.status === 401 && !["/v1/session", "/v1/me", "/v1/login"].includes(path)) { showLogin(me?.account ? "Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại." : "Khóa không còn dùng được (có thể đã bị thu hồi). Hãy đăng nhập lại."); throw new Error("401"); }
+  if (!r.ok) {
+    const code = await r.clone().json().then(j => j.error?.code, () => "");
+    if (code === "password_change_required") { showNewPw(); throw new Error("401"); }
+    throw Object.assign(new Error(await errOf(r)), {status: r.status, code});
+  }
   return o.raw ? r : r.json();
 }
 async function ndjson(path, body, onEv, signal) {
@@ -419,17 +454,44 @@ function md(src, cite) {
 
 // ---------- đăng nhập ----------
 function showLogin(msg) {
-  $("app").classList.add("hide"); $("login").classList.remove("hide");
-  $("lgErr").textContent = msg || ""; $("lgKey").value = ""; setTimeout(() => $("lgKey").focus(), 50);
+  if (busy) busy.abort();
+  me = null; convs = []; cur = null; document.querySelector(".sheet")?.remove();   // người sau đăng nhập trên máy này không thấy gì của người trước
+  ["chatLog", "convList", "newsBox", "videoBox", "docsBox", "moreBox"].forEach(i => { $(i).innerHTML = ""; });
+  $("app").classList.add("hide"); $("login").classList.remove("hide"); $("lgMain").classList.remove("hide"); $("lgNew").classList.add("hide");
+  $("lgErr").textContent = msg || ""; $("lgKey").value = $("lgPw").value = ""; lgTab(ls.get("lgTab", "acc"));
 }
-$("lgGo").onclick = async () => {
-  const key = $("lgKey").value.trim(); if (!key) return;
-  $("lgGo").disabled = true; $("lgErr").textContent = "";
-  try { await api("/v1/session", {json: {key}}); await start(); }
-  catch (e) { $("lgErr").textContent = e.message === "401" ? "Khóa không đúng." : e.message; }
-  finally { $("lgGo").disabled = false; }
+function lgTab(v) {
+  ls.set("lgTab", v); $("lgAcc").classList.toggle("hide", v !== "acc"); $("lgKeyF").classList.toggle("hide", v !== "key");
+  document.querySelectorAll("#lgTabs button").forEach(b => b.classList.toggle("on", b.dataset.l === v));
+  if (wide()) setTimeout(() => $(v === "key" ? "lgKey" : $("lgUser").value ? "lgPw" : "lgUser").focus(), 50);
+}
+$("lgTabs").onclick = e => { const b = e.target.closest("[data-l]"); if (b) { $("lgErr").textContent = ""; lgTab(b.dataset.l); } };
+document.addEventListener("click", e => { const b = e.target.closest("[data-eye]"); if (!b) return; const i = $(b.dataset.eye), show = i.type === "password"; i.type = show ? "text" : "password"; b.textContent = show ? "Ẩn" : "Hiện"; });
+async function lgTry(btn, fn) {
+  $(btn).disabled = true; $("lgErr").textContent = "";
+  try { await fn(); } catch (e) { if (e.message !== "401") $("lgErr").textContent = e.message; }
+  finally { $(btn).disabled = false; }
+}
+$("lgAcc").onsubmit = e => { e.preventDefault(); const username = $("lgUser").value.trim(), password = $("lgPw").value; if (!username || !password) return; lgTry("lgAccGo", async () => { await api("/v1/login", {json: {username, password, remember: $("lgRem").checked}}); $("lgPw").value = ""; await start(); }); };
+$("lgKeyF").onsubmit = e => { e.preventDefault(); const key = $("lgKey").value.trim(); if (key) lgTry("lgGo", async () => { await api("/v1/session", {json: {key}}); await start(); }); };
+function showNewPw() {
+  $("app").classList.add("hide"); $("login").classList.remove("hide"); $("lgMain").classList.add("hide"); $("lgNew").classList.remove("hide");
+  $("lgErr").textContent = ""; $("nw1").value = $("nw2").value = ""; $("nwUser").value = me?.username || ""; setTimeout(() => $("nw1").focus(), 50);
+}
+$("lgNew").onsubmit = e => {
+  e.preventDefault(); const pw = $("nw1").value;
+  if (pw !== $("nw2").value) { $("lgErr").textContent = "Hai lần nhập mật khẩu không giống nhau."; return; }
+  lgTry("nwSave", async () => { await api("/v1/password", {json: {new: pw}}); $("nw1").value = $("nw2").value = ""; await start(); toast("Đã đặt mật khẩu mới"); });
 };
-$("lgKey").onkeydown = e => { if (e.key === "Enter") $("lgGo").click(); };
+async function logout() {
+  if (me?.account) {
+    await pushAll();   // lưu nốt lên máy chủ rồi mới xóa bản sao trên máy này
+    if (!convs.some(c => c.dirty)) { ls.del("convs"); ls.del("cur"); }
+  }
+  try { await api("/v1/session", {method: "DELETE"}); } catch {}
+  showLogin();
+}
+$("nwOut").onclick = logout;
 
 // ---------- điều hướng ----------
 const TITLES = {chat: "Trò chuyện", news: "Dịch tin", video: "Video", docs: "Tài liệu dùng chung", more: "Cài đặt"};
@@ -462,12 +524,77 @@ $("mdl").onchange = () => { model = $("mdl").value; ls.set("model", model); };
 const needModel = () => { if (!model) { toast("Máy chủ chưa có model nào"); return false; } return true; };
 
 // ---------- trò chuyện ----------
-let convs = ls.get("convs", []), cur = ls.get("cur", null), busy = null, docsOn = ls.get("docsOn", true), webOn = ls.get("webOn", false);
+let convs = [], cur = null, busy = null, docsOn = ls.get("docsOn", true), webOn = ls.get("webOn", false);
 const curConv = () => convs.find(c => c.id === cur);
-const saveConvs = () => { ls.set("convs", convs.slice(0, 80)); ls.set("cur", cur); };
+// Đăng nhập bằng tài khoản: bản chính ở máy chủ, máy này chỉ giữ nội dung các cuộc gần đây và các cuộc chưa gửi lên kịp.
+const saveConvs = () => {
+  ls.set("convs", me?.account ? convs.slice(0, 300).map((c, i) => i < 20 || c.dirty || c.stub ? c : {id: c.id, title: c.title, t: c.t, rev: c.rev, stub: true, msgs: []}) : convs.slice(0, 80));
+  ls.set("cur", cur);
+};
+
+// ---------- đồng bộ lịch sử theo tài khoản ----------
+// rev: phiên bản trên máy chủ · dirty: có thay đổi chưa gửi · stub: mới có tiêu đề, mở ra mới tải nội dung
+let syncing = null;
+function syncChats() { return me?.account ? syncing || (syncing = doSync().catch(() => {}).finally(() => { syncing = null; })) : Promise.resolve(); }
+async function doSync() {
+  const who = ns;
+  for (const id of ls.get("gone", [])) { await api("/v1/chats/" + id, {method: "DELETE"}); ls.set("gone", ls.get("gone", []).filter(x => x !== id)); }
+  const srv = (await api("/v1/chats")).data; if (ns !== who || !me) return;
+  const gone = new Set(ls.get("gone", [])), live = c => busy && c.id === cur;
+  const have = new Map(convs.map(c => [c.id, c])), ids = new Set(srv.map(x => x.id));
+  let changed = false;
+  for (const x of srv) {
+    if (gone.has(x.id)) continue;
+    const c = have.get(x.id);
+    if (!c) { convs.push({id: x.id, title: x.title, t: x.t, rev: x.rev, stub: true, msgs: []}); changed = true; }
+    else if (c.rev !== x.rev && !c.dirty && !live(c)) { Object.assign(c, {title: x.title, t: x.t, rev: x.rev, stub: true, msgs: []}); changed = true; }
+  }
+  const keep = convs.filter(c => ids.has(c.id) || c.dirty || !c.rev || live(c));   // đã xóa trên thiết bị khác
+  if (keep.length !== convs.length) { convs = keep; changed = true; if (!curConv()) cur = null; }
+  if (changed) { convs.sort((a, b) => b.t - a.t); saveConvs(); busy ? paintConvs() : paintChat(); }
+  await pushAll();
+}
+async function pushAll() { for (const c of [...convs]) if (c.dirty) await push(c); }
+async function push(c) {
+  if (!me?.account || c.stub || c.pushing || (busy && c.id === cur)) return;
+  const who = ns; c.pushing = true; c.dirty = false;
+  try {
+    const r = await api("/v1/chats/" + c.id, {method: "PUT", json: {title: c.title, base: c.rev ?? null, msgs: c.msgs.filter(m => !m.live)}});
+    c.rev = r.rev; c.t = r.t;
+  } catch (e) {
+    c.dirty = e.status !== 400 && e.status !== 413;
+    if (e.code === "chat_conflict" && ns === who) {   // thiết bị khác đã sửa cùng cuộc này: giữ cả hai bản, không mất tin nào
+      const copyOf = {...c, id: uid(), title: c.title + " (bản trên máy này)", rev: undefined, dirty: true, pushing: false};
+      convs.unshift(copyOf); if (cur === c.id) cur = copyOf.id;
+      Object.assign(c, {stub: true, msgs: [], dirty: false, rev: undefined}); delete c.pushing;
+      const x = (await api("/v1/chats").catch(() => ({data: []}))).data.find(y => y.id === c.id); if (x) Object.assign(c, {title: x.title, t: x.t, rev: x.rev});
+      paintChat(); await push(copyOf);
+    } else if (e.status === 413 || e.status === 400) toast("Cuộc trò chuyện này quá dài để lưu lên máy chủ, chỉ còn trên máy này.", 4000);
+  } finally {
+    delete c.pushing;
+    if (ns === who && me) { if (!convs.includes(c) && c.rev) ls.set("gone", [...ls.get("gone", []), c.id]); saveConvs(); }   // vừa bị xóa trong lúc đang gửi
+  }
+}
+async function openStub(c) {
+  const who = ns;
+  try { const d = await api("/v1/chats/" + c.id); if (ns !== who) return; Object.assign(c, {msgs: d.msgs, title: d.title, t: d.t, rev: d.rev, stub: false, fail: ""}); saveConvs(); }
+  catch (e) { if (e.message === "401") return; if (e.status === 404) { convs = convs.filter(x => x !== c); if (cur === c.id) cur = null; saveConvs(); } else c.fail = e.message; }
+  if (!cur || cur === c.id) paintChat();
+}
+function dropConv(id) {
+  if (me?.account) { ls.set("gone", [...ls.get("gone", []), id]); }
+  convs = convs.filter(c => c.id !== id); if (cur === id) cur = null;
+  saveConvs(); syncChats();
+}
+addEventListener("online", syncChats);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncChats(); });
+setInterval(() => { if (!document.hidden && convs.some(c => c.dirty)) syncChats(); }, 30000);
+
+const can = f => !!me?.features.includes(f), useDocs = () => docsOn && can("docs");
 function paintTog() {
+  document.querySelector('.chip[data-k="docs"]').classList.toggle("hide", !can("docs"));
   document.querySelectorAll(".chip[data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === "docs" ? docsOn : webOn));
-  $("inp").placeholder = docsOn ? "Hỏi về tài liệu trên máy chủ…" : webOn ? "Hỏi, AI tìm thêm trên Internet…" : "Hỏi gì cũng được…";
+  $("inp").placeholder = useDocs() ? "Hỏi về tài liệu trên máy chủ…" : webOn ? "Hỏi, AI tìm thêm trên Internet…" : "Hỏi gì cũng được…";
 }
 document.querySelectorAll(".chip[data-k]").forEach(b => b.onclick = () => {
   if (b.dataset.k === "docs") docsOn = !docsOn; else webOn = !webOn;
@@ -480,7 +607,7 @@ function paintConvs() {
 }
 $("convList").onclick = e => {
   const d = e.target.closest("[data-del]"), it = e.target.closest(".conv");
-  if (d) { e.stopPropagation(); if (busy && cur === d.dataset.del) busy.abort(); convs = convs.filter(c => c.id !== d.dataset.del); if (cur === d.dataset.del) cur = null; saveConvs(); paintChat(); return; }
+  if (d) { e.stopPropagation(); if (me.account && !confirm("Xóa cuộc trò chuyện này trên mọi thiết bị của bạn?")) return; if (busy && cur === d.dataset.del) busy.abort(); dropConv(d.dataset.del); paintChat(); return; }
   if (it) { if (busy) busy.abort(); cur = it.dataset.id; saveConvs(); if (view !== "chat") setView("chat"); else { paintChat(); drawer(false); } }
 };
 function srcName(s) {
@@ -506,11 +633,14 @@ const SUGS = {
 };
 function paintChat() {
   const c = curConv(), log = $("chatLog");
-  if (c && c.msgs.length) log.innerHTML = c.msgs.map((m, i) => msgHtml(m, i, i === c.msgs.length - 1)).join("");
+  if (c?.stub) {
+    log.innerHTML = c.fail ? `<p class="err">${esc(c.fail)}</p><button id="stubRetry">Thử lại</button>` : `<p class="st">${DOTS} Đang tải cuộc trò chuyện…</p>`;
+    if (c.fail) $("stubRetry").onclick = () => { c.fail = ""; paintChat(); }; else if (!c.loading) { c.loading = true; openStub(c).finally(() => { delete c.loading; }); }
+  } else if (c && c.msgs.length) log.innerHTML = c.msgs.map((m, i) => msgHtml(m, i, i === c.msgs.length - 1)).join("");
   else {
-    const s = SUGS[docsOn ? "docs" : "chat"];
+    const s = SUGS[useDocs() ? "docs" : "chat"];
     log.innerHTML = `<div class="welcome"><img src="/icon-192.png" alt=""><h2>Xin chào${me ? ", " + esc(me.name) : ""}</h2>
-      <p>${docsOn ? "Hỏi bất cứ điều gì về kho tài liệu dùng chung trên máy chủ. Câu trả lời có trích nguồn." : "Trò chuyện với AI chạy trên máy chủ của bạn."}</p>
+      <p>${useDocs() ? "Hỏi bất cứ điều gì về kho tài liệu dùng chung trên máy chủ. Câu trả lời có trích nguồn." : "Trò chuyện với AI chạy trên máy chủ của bạn."}</p>
       <div class="sugs">${s.map(x => `<div class="sug" data-q="${esc(x[1])}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join("")}</div></div>`;
   }
   $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
@@ -539,18 +669,19 @@ function newChat() {
 $("sideNew").onclick = newChat; $("topNew").onclick = newChat;
 function send(textArg) {
   const text = (textArg ?? inp.value).trim(); if (!text || busy || !needModel()) return;
-  let c = curConv();
+  let c = curConv(); if (c?.stub) return toast("Đang tải cuộc trò chuyện, đợi một chút nhé");
   if (!c) { c = {id: uid(), title: text.slice(0, 60), msgs: [], t: Date.now()}; convs.unshift(c); cur = c.id; }
   c.msgs.push({role: "user", content: text}); inp.value = ""; inp.style.height = "auto";
   answer(c);
 }
 async function answer(c) {
-  const m = {role: "assistant", content: "", live: true, status: "Đang gửi…"}; c.msgs.push(m);
+  const m = {role: "assistant", content: "", live: true, status: "Đang gửi…"}; c.msgs.push(m); const who = ns;
+  c.t = Date.now(); c.dirty = !!me.account;
   convs = [c, ...convs.filter(x => x !== c)]; saveConvs(); paintChat();
   const ctrl = new AbortController(); setBusy(ctrl);
   const history = c.msgs.slice(0, -1).filter(x => x.content).slice(-8).map(x => ({role: x.role, content: x.content}));
   try {
-    await ndjson("/v1/docs/ask", {model, messages: history, use_docs: docsOn, use_web: webOn}, ev => {
+    await ndjson("/v1/docs/ask", {model, messages: history, use_docs: useDocs(), use_web: webOn}, ev => {
       if (ev.type === "status") m.status = ev.text;
       else if (ev.type === "sources") m.sources = ev.sources;
       else if (ev.type === "text") m.content += ev.text;
@@ -559,7 +690,10 @@ async function answer(c) {
       if (cur === c.id) paintLast();
     }, ctrl.signal);
   } catch (e) { if (e.name !== "AbortError" && e.message !== "401") m.error = e.message; }
-  m.live = false; setBusy(null); c.t = Date.now(); saveConvs(); if (cur === c.id) paintLast();
+  delete m.live; delete m.status; if (busy === ctrl) setBusy(null);
+  if (ns !== who || !me) return;   // đã đăng xuất / đổi tài khoản trong lúc AI đang trả lời
+  c.t = Date.now(); saveConvs(); if (cur === c.id) paintLast();
+  if (convs.includes(c)) push(c);
 }
 $("chatLog").onclick = async e => {
   const q = e.target.closest("[data-q]"); if (q) return send(q.dataset.q);
@@ -769,7 +903,7 @@ async function docsPage() {
       <div class="stats"><div class="stat"><b>${st.files.length}</b><small>tài liệu</small></div><div class="stat"><b>${st.files.filter(f => f.indexed).length}</b><small>đã sẵn sàng</small></div><div class="stat"><b>${fmtN(st.chunks)}</b><small>đoạn</small></div></div>
       ${ix.running ? `<p class="st">${DOTS}<span>Máy chủ đang lập chỉ mục${ix.file ? ": " + esc(ix.file) : ""}${ix.total ? ` (${ix.done}/${ix.total})` : ""}</span></p>` : ""}
       <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="pri" id="askDocs">💬 Hỏi về tài liệu</button>${st.can_upload ? `<button id="upBtn">⬆ Tải tài liệu lên</button>` : ""}</div>
-      ${st.can_upload ? `<p class="mu small" style="margin:8px 0 0">PDF, Word, Excel, ảnh chụp… Lưu vào thư mục "${esc(st.upload_dir)}" và tự lập chỉ mục.</p><div id="upSt"></div>` : `<p class="mu small" style="margin:10px 0 0">Khóa của bạn chỉ được đọc. Muốn tải tài liệu lên, nhờ chủ máy chủ cấp quyền.</p>`}</div>` +
+      ${st.can_upload ? `<p class="mu small" style="margin:8px 0 0">PDF, Word, Excel, ảnh chụp… Lưu vào thư mục "${esc(st.upload_dir)}" và tự lập chỉ mục.</p><div id="upSt"></div>` : `<p class="mu small" style="margin:10px 0 0">Bạn chỉ có quyền đọc. Muốn tải tài liệu lên, hãy nhờ quản trị viên cấp quyền.</p>`}</div>` +
     Object.entries(groups).map(([d, fs]) => `<div class="sechead"><h4>📁 ${esc(d)}</h4><span class="mu small">${fs.length}</span></div><div class="card" style="padding:4px 16px">${fs.map(f => `<div class="doc"><div class="fi">${icon(f.path)}</div><span>${esc(f.path.split("/").pop())}<br><small class="mu">${f.kb >= 1024 ? (f.kb / 1024).toFixed(1) + " MB" : f.kb + " KB"}${f.chunks ? " · " + f.chunks + " đoạn" : ""}${f.note ? " · " + esc(f.note) : ""}</small></span><span class="badge ${f.indexed ? "ok" : ""}">${f.indexed ? "Sẵn sàng" : "Chưa lập"}</span></div>`).join("")}</div>`).join("");
   $("askDocs").onclick = () => { docsOn = true; ls.set("docsOn", true); paintTog(); newChat(); };
   if ($("upBtn")) $("upBtn").onclick = () => $("upFile").click();
@@ -786,34 +920,66 @@ $("upFile").onchange = async e => {
 };
 
 // ---------- cài đặt ----------
+function pwSheet() {
+  const s = sheet(`<h3 style="margin:0">Đổi mật khẩu</h3><p class="mu small" style="margin:4px 0 0">Các thiết bị khác đang đăng nhập tài khoản này sẽ bị đăng xuất.</p>
+    <form id="pwF"><input class="hide" name="username" autocomplete="username" value="${esc(me.username)}" tabindex="-1">
+    <label class="fld"><span>Mật khẩu hiện tại</span><input id="pw0" type="password" autocomplete="current-password"></label>
+    <label class="fld"><span>Mật khẩu mới (ít nhất 8 ký tự)</span><input id="pw1" type="password" autocomplete="new-password"></label>
+    <label class="fld"><span>Nhập lại mật khẩu mới</span><input id="pw2" type="password" autocomplete="new-password"></label>
+    <p class="err small" id="pwE" role="alert" style="margin:10px 0 0"></p><button class="pri" id="pwGo" style="width:100%;margin-top:10px">Đổi mật khẩu</button></form>`);
+  $("pw0").focus();
+  $("pwF").onsubmit = async e => {
+    e.preventDefault(); if ($("pw1").value !== $("pw2").value) { $("pwE").textContent = "Hai lần nhập mật khẩu không giống nhau."; return; }
+    $("pwGo").disabled = true; $("pwE").textContent = "";
+    try { await api("/v1/password", {json: {old: $("pw0").value, new: $("pw1").value}}); s.remove(); toast("Đã đổi mật khẩu"); }
+    catch (x) { if ($("pwE")) { $("pwE").textContent = x.message; $("pwGo").disabled = false; } }
+  };
+}
 function morePage() {
-  const t = ls.get("theme", "auto");
-  $("moreBox").innerHTML = `<div class="card"><div class="row"><div class="av" style="width:44px;height:44px;font-size:17px">${esc((me.name || "?")[0].toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(me.name)}</b><br><span class="mu small">Máy chủ ${esc(me.server)} · ${esc(me.runtime)}</span></div><button class="bad" id="logout">Đăng xuất</button></div>
-      <p class="mu small" style="margin:12px 0 0">Quyền: ${me.cloud ? "dùng được model cloud" : "chỉ model trên máy chủ"} · ${me.upload ? "được tải tài liệu lên" : "chỉ đọc tài liệu"}</p></div>
+  const t = ls.get("theme", "auto"), old = me.account ? ls.get("convs", [], "").filter(c => c.msgs?.length) : [];
+  $("moreBox").innerHTML = `<div class="card"><div class="row"><div class="av" style="width:44px;height:44px;font-size:17px">${esc((me.name || "?")[0].toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(me.name)}</b><br><span class="mu small">${me.account ? `${esc(me.username)} · ${esc(me.role_name)}` : "Đăng nhập bằng khóa API"}</span></div><button class="bad" id="logout">Đăng xuất</button></div>
+      <p class="mu small" style="margin:12px 0 0">Máy chủ ${esc(me.server)} · ${esc(me.runtime)}<br>Quyền: ${[me.cloud ? "model cloud" : "model trên máy chủ", can("docs") ? (me.upload ? "đọc và tải tài liệu lên" : "đọc tài liệu") : "", can("news") ? "dịch tin, video" : ""].filter(Boolean).join(" · ")}</p>
+      ${me.account ? `<button id="chPw" style="margin-top:12px">🔑 Đổi mật khẩu</button>` : ""}</div>
+    ${me.account && old.length ? `<div class="card"><h3>Lịch sử cũ trên máy này</h3><p class="sub">Có ${old.length} cuộc trò chuyện từ lúc dùng khóa API trên trình duyệt này. Nếu là của bạn, hãy chuyển vào tài khoản để xem được trên mọi thiết bị.</p><button class="pri" id="imp">Chuyển vào tài khoản của tôi</button></div>` : ""}
     <div class="card"><h3>Giao diện</h3><p class="sub">Chọn màu nền cho app.</p><span class="seg2" id="themeSeg"><button data-t="auto" class="${t === "auto" ? "on" : ""}">Tự động</button><button data-t="dark" class="${t === "dark" ? "on" : ""}">Tối</button><button data-t="light" class="${t === "light" ? "on" : ""}">Sáng</button></span></div>
     <div class="card"><h3>Cài như app</h3><p class="sub" style="margin:0">Android (Chrome): ⋮ → <b>Thêm vào màn hình chính</b>. iPhone (Safari): nút Chia sẻ → <b>Thêm vào MH chính</b>. Máy tính (Chrome, Edge): biểu tượng cài đặt ở thanh địa chỉ.</p></div>
-    <div class="card"><h3>Dữ liệu trên máy này</h3><p class="sub">Lịch sử trò chuyện, danh sách bài dịch và video của bạn chỉ lưu trên máy / trình duyệt này.</p>
+    <div class="card"><h3>Dữ liệu của bạn</h3><p class="sub">${me.account ? "Lịch sử trò chuyện lưu trên máy chủ theo tài khoản, đăng nhập ở thiết bị nào cũng thấy. Danh sách bài dịch và video chỉ lưu trên máy / trình duyệt này." : "Lịch sử trò chuyện, danh sách bài dịch và video của bạn chỉ lưu trên máy / trình duyệt này."}</p>
       <p class="small" style="margin:0 0 12px">${convs.length} cuộc trò chuyện · ${mine.get("news").length} bài dịch · ${mine.get("videos").length} video</p>
       <div class="row" style="flex-wrap:wrap"><button class="sm bad" id="clrChat">Xóa lịch sử trò chuyện</button><button class="sm bad" id="clrLists">Xóa danh sách bài dịch và video</button></div></div>`;
-  $("logout").onclick = async () => { if (!confirm("Đăng xuất khỏi máy chủ?")) return; try { await api("/v1/session", {method: "DELETE"}); } catch {} showLogin(); };
+  $("logout").onclick = () => { if (confirm("Đăng xuất khỏi máy chủ?")) logout(); };
+  if ($("chPw")) $("chPw").onclick = pwSheet;
+  if ($("imp")) $("imp").onclick = async () => {
+    for (const c of old) convs.push({id: uid(), title: c.title, t: c.t || Date.now(), dirty: true, msgs: c.msgs.filter(m => m.content || m.error)});
+    convs.sort((a, b) => b.t - a.t); saveConvs(); ls.del("convs", ""); ls.del("cur", ""); paintConvs(); morePage(); toast("Đang chuyển…"); await syncChats(); toast("Đã chuyển vào tài khoản");
+  };
   $("themeSeg").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; ls.set("theme", b.dataset.t); applyTheme(); morePage(); };
-  $("clrChat").onclick = () => { if (!confirm("Xóa toàn bộ lịch sử trò chuyện trên máy này?")) return; if (busy) busy.abort(); convs = []; cur = null; saveConvs(); paintChat(); morePage(); };
+  $("clrChat").onclick = async () => {
+    if (!confirm(me.account ? "Xóa toàn bộ lịch sử trò chuyện của bạn trên máy chủ và mọi thiết bị? Không khôi phục lại được." : "Xóa toàn bộ lịch sử trò chuyện trên máy này?")) return;
+    if (busy) busy.abort(); if (me.account) try { await api("/v1/chats", {method: "DELETE"}); } catch (e) { return toast(e.message, 4000); }
+    convs = []; cur = null; saveConvs(); paintChat(); morePage();
+  };
   $("clrLists").onclick = () => { if (!confirm("Xóa danh sách bài dịch và video trên máy này?")) return; ls.set("news", []); ls.set("videos", []); morePage(); };
 }
 
 // ---------- khởi động ----------
 async function start() {
   me = await api("/v1/me");
+  if (me.must_change) return showNewPw();
+  ns = me.account ? me.id : ""; convs = ls.get("convs", []); cur = ls.get("cur", null); convs.forEach(c => {
+    delete c.pushing; delete c.loading; delete c.fail;
+    c.msgs = c.msgs.filter(m => !m.live || m.content).map(({live, status, ...m}) => m);   // lần trước đóng trang lúc AI đang trả lời
+  });
+  document.querySelectorAll("#snav button, #bnav button").forEach(b => b.classList.toggle("hide", !["chat", "more"].includes(b.dataset.v) && !can(b.dataset.v)));
   $("login").classList.add("hide"); $("app").classList.remove("hide");
   $("brandName").textContent = me.server; document.title = me.server;
-  $("meName").textContent = me.name; $("meSub").textContent = `${me.runtime} · ${me.upload ? "đọc & tải lên" : "chỉ đọc"}`; $("meAv").textContent = (me.name || "?")[0].toUpperCase();
+  $("meName").textContent = me.name; $("meSub").textContent = me.account ? me.role_name : me.runtime; $("meAv").textContent = (me.name || "?")[0].toUpperCase();
   try { models = (await api("/v1/models")).data; } catch (e) { toast(e.message, 4000); models = []; }
-  paintModels(); paintTog(); paintChat(); setView("chat");
+  paintModels(); paintTog(); paintChat(); setView("chat"); syncChats();
 }
 (async () => {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   try { const h = await (await fetch("/health")).json(); $("lgName").textContent = h.name || "AI Bench"; document.title = h.name || "AI Bench"; } catch {}
-  try { await start(); } catch { showLogin(""); }
+  try { await start(); } catch (e) { showLogin(/^(401|Thiếu|Phiên)/.test(e.message) ? "" : e.message); }
 })();
 </script>
 </body>

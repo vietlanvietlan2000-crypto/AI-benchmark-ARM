@@ -7,8 +7,9 @@
   hay mất sóng thì việc vẫn chạy tiếp, mở lại app là xem tiếp được (GET /v1/jobs/{id}?since=n).
 - Tải tài liệu lên kho dùng chung: chỉ khóa được chủ máy chủ cấp quyền "upload". File lưu vào Tai_lieu/Tu may con/
   rồi tự lập chỉ mục bằng đúng model embedding / OCR của lần lập chỉ mục gần nhất.
-- Web app (PWA, dùng trên điện thoại và máy tính) ở ngay địa chỉ gốc của cổng máy con: đăng nhập bằng khóa, khóa giữ
-  trong cookie HttpOnly.
+- Web app (PWA, dùng trên điện thoại và máy tính) ở ngay địa chỉ gốc của cổng máy con: đăng nhập bằng tài khoản (tên, mật khẩu,
+  vai trò: accounts.py) hoặc bằng khóa API; phiên / khóa giữ trong cookie HttpOnly. Có tài khoản thì lịch sử trò chuyện lưu
+  trên máy chủ theo tài khoản (/v1/chats), đổi thiết bị vẫn còn.
 - Bài dịch tin và video là của riêng từng người: máy chủ ghi khóa nào đã lấy bài / video nào (gateway_owners.json), mỗi khóa
   chỉ xem, chạy việc và tải file của mình; danh sách hiện trên web app lưu ngay trên máy người dùng. Kho tài liệu thì dùng chung.
 """
@@ -25,12 +26,12 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import Request
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 
-from . import llmcloud, rag
+from . import accounts, llmcloud, rag
 from . import runtime as rt
 from .core import ROOT
-from .gateway import BRAND, COOKIE, ApiError, _auth, _client_ip, _lock, _log, _touch, api
+from .gateway import BRAND, COOKIE, ApiError, _auth, _client_ip, _lock, _log, _same_origin, _touch, api
 
 MAIN = "http://127.0.0.1:8770"   # __main__ đặt lại theo cổng thật của app chính
 WEB = Path(__file__).parent / "web"
@@ -39,12 +40,12 @@ MAX_UPLOAD = 100 * 1024 * 1024
 ID = r"[^/]+"
 
 # (phương thức, đường công khai sau /v1/, đường của app chính, cờ)
-# cờ: model = kiểm tra quyền model cloud; job = chạy nền thành job; asr = chép lời bằng dịch vụ cloud cần quyền cloud
+# cờ: docs / tools = cần quyền tài liệu / quyền dịch tin và video; model = kiểm tra quyền model cloud; job = chạy nền thành job; asr = chép lời bằng dịch vụ cloud cần quyền cloud
 ROUTES: list[tuple[str, str, str, set[str]]] = [
-    ("GET", r"docs", "/api/chat/state", set()),
+    ("GET", r"docs", "/api/chat/state", {"docs"}),
     ("POST", r"docs/ask", "/api/chat/ask", {"model"}),
-    ("GET", r"docs/doc", "/api/chat/doc", set()),
-    ("GET", r"docs/page", "/api/chat/page", set()),
+    ("GET", r"docs/doc", "/api/chat/doc", {"docs"}),
+    ("GET", r"docs/page", "/api/chat/page", {"docs"}),
     ("GET", r"news", "/api/translate", set()),
     ("POST", r"news", "/api/translate/fetch", set()),
     ("GET", rf"news/(?P<id>{ID})", "/api/translate/{id}", set()),
@@ -86,6 +87,17 @@ def _own(kind: str, item: str, key_id: str) -> None:
             tmp.replace(OWNERS)
 
 
+def disown_all(key_id: str) -> None:
+    """Tài khoản đã bị xóa: bỏ quyền sở hữu các bài dịch / video (file vẫn còn trên máy chủ, chủ máy chủ xóa trong app)."""
+    with _lock:
+        d = _owners()
+        for kind in d:
+            d[kind] = {item: left for item, ids in d[kind].items() if (left := [x for x in ids if x != key_id])}
+        tmp = OWNERS.with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(OWNERS)
+
+
 def _owns(kind: str, item: str, key_id: str) -> bool:
     return key_id in _owners()[kind].get(item, [])
 
@@ -112,10 +124,14 @@ def _err(status: int, raw: bytes) -> ApiError:
 
 
 def _perm(k: dict[str, Any], flags: set[str], body: dict[str, Any]) -> None:
+    if "docs" in flags and not k.get("docs"):
+        raise ApiError(403, "Tài khoản của bạn không được xem kho tài liệu.", "docs_not_allowed", "permission_error")
+    if "tools" in flags and not k.get("tools"):
+        raise ApiError(403, "Tài khoản của bạn không được dùng Dịch tin và Video.", "tools_not_allowed", "permission_error")
     if "model" in flags and llmcloud.is_cloud(str(body.get("model") or "")) and not k.get("cloud"):
-        raise ApiError(403, "Khóa API này không được dùng model cloud.", "cloud_not_allowed", "permission_error")
+        raise ApiError(403, "Bạn chưa được cấp quyền dùng model cloud.", "cloud_not_allowed", "permission_error")
     if "asr" in flags and body.get("engine") == "cloud" and not k.get("cloud"):
-        raise ApiError(403, "Khóa API này không được dùng dịch vụ chép lời trên cloud.", "cloud_not_allowed", "permission_error")
+        raise ApiError(403, "Bạn chưa được cấp quyền dùng dịch vụ chép lời trên cloud.", "cloud_not_allowed", "permission_error")
 
 
 async def _forward(req: Request, k: dict[str, Any], method: str, path: str, body: dict[str, Any] | None, t0: float,
@@ -314,7 +330,7 @@ async def upload(req: Request, name: str) -> dict[str, Any]:
     t0 = time.perf_counter()
     k = _auth(req)
     if not k.get("upload"):
-        raise ApiError(403, "Khóa API này không được tải tài liệu lên. Chủ máy chủ có thể cấp quyền trong tab Máy chủ.",
+        raise ApiError(403, "Bạn chưa được cấp quyền tải tài liệu lên. Hãy liên hệ quản trị viên.",
                        "upload_not_allowed", "permission_error")
     fname = _safe_name(name)
     if Path(fname).suffix.lower() not in rag.EXTS:
@@ -359,9 +375,116 @@ async def upload(req: Request, name: str) -> dict[str, Any]:
 # ---- thông tin cho app máy con ----------------------------------------------------------------
 @api.get("/v1/me")
 async def me(req: Request) -> dict[str, Any]:
-    k = _auth(req)
-    return {"name": k["name"], "cloud": bool(k.get("cloud")), "upload": bool(k.get("upload")), "server": BRAND,
-            "runtime": rt.name(), "features": ["chat", "docs", "news", "video"]}
+    k = _auth(req, allow_change=True)
+    feats = ["chat"] + (["docs"] if k["docs"] else []) + (["news", "video"] if k["tools"] else [])
+    return {"id": k["id"], "name": k["name"], "cloud": bool(k.get("cloud")), "upload": bool(k.get("upload")), "server": BRAND,
+            "runtime": rt.name(), "features": feats, "account": bool(k.get("account")), "username": k.get("username", ""),
+            "role": k.get("role", ""), "role_name": accounts.ROLES.get(k.get("role", ""), ""), "must_change": bool(k.get("must_change"))}
+
+
+def _plain_http(req: Request) -> bool:
+    """Đang vào qua Internet (Cloudflare) bằng http:// không mã hóa."""
+    return "cf-connecting-ip" in req.headers and req.headers.get("x-forwarded-proto", "https") == "http"
+
+
+def _is_https(req: Request) -> bool:
+    return req.headers.get("x-forwarded-proto") == "https" or req.url.scheme == "https" or "cf-connecting-ip" in req.headers
+
+
+async def _small_json(req: Request, limit: int = 16 * 1024) -> dict[str, Any]:
+    """Đọc thân JSON có giới hạn kích thước (các đường này nhận yêu cầu cả khi chưa đăng nhập)."""
+    raw = b""
+    async for chunk in req.stream():
+        raw += chunk
+        if len(raw) > limit:
+            raise ApiError(413, "Dữ liệu gửi lên quá lớn.", "too_large")
+    try:
+        d = json.loads(raw)
+    except ValueError:
+        d = None
+    if not isinstance(d, dict):
+        raise ApiError(400, "Nội dung yêu cầu phải là JSON")
+    return d
+
+
+@api.exception_handler(accounts.AccountError)
+async def _account_error(_: Request, e: accounts.AccountError) -> JSONResponse:
+    return JSONResponse({"error": {"message": e.message, "type": "invalid_request_error", "code": e.code}}, status_code=e.status)
+
+
+def _account(req: Request, allow_change: bool = False) -> dict[str, Any]:
+    k = _auth(req, allow_change=allow_change)
+    if not k.get("account"):
+        raise ApiError(403, "Chức năng này chỉ dành cho người đăng nhập bằng tài khoản.", "account_required", "permission_error")
+    return k
+
+
+@api.post("/v1/login")
+async def login(req: Request) -> Response:
+    """Web app: đăng nhập bằng tên và mật khẩu, phiên giữ trong cookie HttpOnly."""
+    if _plain_http(req):
+        raise ApiError(400, "Hãy mở trang bằng địa chỉ https:// rồi đăng nhập lại.", "https_required")
+    if not _same_origin(req):
+        raise ApiError(403, "Yêu cầu không đến từ web app này.", "bad_origin", "permission_error")
+    b, ip = await _small_json(req), _client_ip(req)
+    remember = bool(b.get("remember", True))
+    try:
+        u, token = await asyncio.to_thread(accounts.login, str(b.get("username") or ""), str(b.get("password") or ""), ip,
+                                           req.headers.get("user-agent", ""), remember)
+    except accounts.AccountError as e:
+        _log({"ip": ip, "path": "/v1/login", "status": e.status})
+        raise
+    _log({"key": u["name"], "key_id": u["id"], "ip": ip, "path": "/v1/login", "status": 200})
+    old = req.cookies.get(COOKIE, "")
+    if old.startswith(accounts.SESSION_PREFIX):   # đổi tài khoản trên cùng trình duyệt: đóng phiên cũ
+        await asyncio.to_thread(accounts.close_session, old)
+    r = JSONResponse({"ok": True, "name": u["name"], "must_change": bool(u.get("must_change"))})
+    r.set_cookie(COOKIE, token, max_age=accounts.MAX_AGE if remember else None, httponly=True, samesite="strict",
+                 secure=_is_https(req), path="/")
+    return r
+
+
+@api.post("/v1/password")
+async def password(req: Request) -> dict[str, Any]:
+    """Tự đổi mật khẩu. Các thiết bị khác của tài khoản bị đăng xuất."""
+    k = _account(req, allow_change=True)
+    b = await _small_json(req)
+    await asyncio.to_thread(accounts.change_password, k["id"], str(b.get("old") or ""), str(b.get("new") or ""), _client_ip(req),
+                            req.cookies.get(COOKIE, ""))
+    return {"ok": True}
+
+
+# ---- lịch sử trò chuyện theo tài khoản ----------------------------------------------------------
+@api.get("/v1/chats")
+async def chats(req: Request) -> dict[str, Any]:
+    k = _account(req)
+    return {"data": await asyncio.to_thread(accounts.chat_list, k["id"])}
+
+
+@api.get("/v1/chats/{cid}")
+async def chat_get(cid: str, req: Request) -> dict[str, Any]:
+    k = _account(req)
+    return await asyncio.to_thread(accounts.chat_get, k["id"], cid)
+
+
+@api.put("/v1/chats/{cid}")
+async def chat_put(cid: str, req: Request) -> dict[str, Any]:
+    k = _account(req)
+    return await asyncio.to_thread(accounts.chat_put, k["id"], cid, await _small_json(req, accounts.MAX_CHAT_BYTES))
+
+
+@api.delete("/v1/chats")
+async def chats_clear(req: Request) -> dict[str, Any]:
+    k = _account(req)
+    await asyncio.to_thread(accounts.chat_delete, k["id"], None)
+    return {"ok": True}
+
+
+@api.delete("/v1/chats/{cid}")
+async def chat_delete(cid: str, req: Request) -> dict[str, Any]:
+    k = _account(req)
+    await asyncio.to_thread(accounts.chat_delete, k["id"], cid)
+    return {"ok": True}
 
 
 @api.post("/v1/session")
@@ -373,14 +496,16 @@ async def session(req: Request) -> Response:
         key = ""
     fake = Request({**req.scope, "headers": [(b"authorization", f"Bearer {key}".encode())]}, req.receive)
     k = _auth(fake)
-    https = req.headers.get("x-forwarded-proto") == "https" or req.url.scheme == "https" or "cf-connecting-ip" in req.headers
     r = JSONResponse({"ok": True, "name": k["name"]})
-    r.set_cookie(COOKIE, key, max_age=365 * 86400, httponly=True, samesite="strict", secure=https, path="/")
+    r.set_cookie(COOKIE, key, max_age=365 * 86400, httponly=True, samesite="strict", secure=_is_https(req), path="/")
     return r
 
 
 @api.delete("/v1/session")
-async def logout() -> Response:
+async def logout(req: Request) -> Response:
+    token = req.cookies.get(COOKIE, "")
+    if token.startswith(accounts.SESSION_PREFIX) and _same_origin(req):
+        await asyncio.to_thread(accounts.close_session, token)
     r = JSONResponse({"ok": True})
     r.delete_cookie(COOKIE, path="/")
     return r
@@ -410,7 +535,9 @@ async def feature(rest: str, req: Request) -> Response:
             body = {}
         if not isinstance(body, dict):
             raise ApiError(400, "Nội dung yêu cầu phải là JSON")
-    _perm(k, flags, body)
+    _perm(k, flags | ({"tools"} if kind else set()), body)
+    if rest == "docs/ask" and not k["docs"]:   # không có quyền tài liệu: vẫn trò chuyện được, nhưng AI không tra kho tài liệu
+        body["use_docs"] = False
     _touch(k["id"], _client_ip(req))
     if "job" in flags:
         j = _start_job(k, f"{kind}_{rest.rsplit('/', 1)[-1]}", item, path, body)
@@ -424,7 +551,9 @@ async def feature(rest: str, req: Request) -> Response:
 
 # ---- web app cho điện thoại ----------------------------------------------------------------------
 @api.get("/", include_in_schema=False)
-async def webapp() -> Response:
+async def webapp(req: Request) -> Response:
+    if _plain_http(req):   # không để mật khẩu, khóa và nội dung trò chuyện đi qua Internet mà không mã hóa
+        return RedirectResponse("https://" + req.headers.get("host", "") + "/", status_code=307)
     return FileResponse(WEB / "mobile.html", headers={"Cache-Control": "no-cache"})
 
 

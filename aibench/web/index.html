@@ -468,6 +468,25 @@
   #gwLog { width: 100%; border-collapse: collapse; font-size: 12.5px; } #gwLog th, #gwLog td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   #gwLog td.m { max-width: 220px; overflow: hidden; text-overflow: ellipsis; } #gwLog .bad { color: var(--bad); font-weight: 600; }
   .gwlogwrap { overflow: auto; max-height: 340px; }
+  #acView { position: relative; z-index: 1; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; padding: 16px 24px; max-width: 1500px; margin: 0 auto; }
+  #acView[hidden] { display: none; }
+  @media (max-width: 900px) { #acView { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+  #acView input[type=text], #acView select { box-sizing: border-box; }
+  #acForm input[type=text], #acForm select { width: 100%; }
+  .acperm { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 12px; }
+  .acperm label, .acu label { margin: 0; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; }
+  .acu { border: 1px solid var(--line); border-radius: 10px; background: var(--field); padding: 10px 12px; margin-top: 8px; font-size: 13px; }
+  .acu.off { opacity: .72; }
+  .acu .l1 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .acu .l1 .n { flex: 1; min-width: 160px; }
+  .acu .l1 .n b { font-size: 14px; } .acu .l1 .n div { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .acu select { width: auto; margin: 0; padding: 4px 8px; font-size: 12.5px; }
+  .acu .l2 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+  .acu .l2 .sp { flex: 1; } .acu button { padding: 4px 9px; font-size: 12px; }
+  .actag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; }
+  .actag.ok { color: var(--ok); border-color: var(--ok); } .actag.warn { color: var(--warn); border-color: var(--warn); } .actag.bad { color: var(--bad); border-color: var(--bad); }
+  .acroles { width: 100%; border-collapse: collapse; font-size: 12.5px; } .acroles th, .acroles td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; }
+  .acroles th:first-child, .acroles td:first-child { text-align: left; }
+  #acNew pre { white-space: pre-wrap; margin: 6px 0 8px; padding: 8px 10px; background: var(--soft); border-radius: 6px; font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -477,7 +496,7 @@
     <img id="logo" src="/logo-mark.png" alt="Tech by Lân" data-full="/logo.png">
     <div><div class="name">Tech by Lân</div><div class="sub"><b>AI Bench Spark</b> · <span data-i18n="tagline"></span></div></div>
   </div>
-  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button><button id="viewVd" data-i18n="viewVd"></button><button id="viewGw" data-i18n="viewGw"></button></div>
+  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button><button id="viewVd" data-i18n="viewVd"></button><button id="viewGw" data-i18n="viewGw"></button><button id="viewAc" data-i18n="viewAc"></button></div>
   <span class="pill"><span class="dot" id="lmDot"></span><select id="rtSel" class="rtsel" data-i18n-title="rtTip"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select><span id="lmText">…</span>
     <button id="lmStart" hidden data-i18n="lmStartBtn"></button></span>
   <span class="pill" id="gpuText">GPU…</span>
@@ -750,6 +769,33 @@
     </div>
   </div>
 </section>
+<section id="acView" hidden>
+  <div>
+    <div class="card" id="acForm">
+      <h2 data-i18n="acNewTitle"></h2>
+      <p class="help" data-i18n="acNewIntro"></p>
+      <label for="acName" data-i18n="acName"></label><input type="text" id="acName" maxlength="60" autocomplete="off" data-i18n-ph="acNamePh">
+      <label for="acUser" data-i18n="acUser"></label><input type="text" id="acUser" maxlength="32" autocomplete="off" spellcheck="false" placeholder="nguyen.lan">
+      <label for="acRole" data-i18n="acRole"></label><select id="acRole"></select>
+      <div class="acperm" id="acPerm"></div>
+      <button class="primary" id="acAdd" data-i18n="acAdd"></button>
+      <p class="help err" id="acErr" style="margin:8px 0 0"></p>
+    </div>
+    <div class="card">
+      <h2 data-i18n="acRolesTitle"></h2>
+      <table class="acroles" id="acRoles"></table>
+      <p class="help" data-i18n="acRolesNote" style="margin:8px 0 0"></p>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h2 data-i18n="acListTitle"></h2>
+      <p class="help" data-i18n="acListIntro"></p>
+      <div id="acNew"></div>
+      <div id="acList"></div>
+    </div>
+  </div>
+</section>
 <div id="llmCloud" hidden><div class="box">
   <div class="vh"><b data-i18n="lcTitle"></b><button id="lcClose">✕</button></div>
   <div class="lcbody">
@@ -895,6 +941,21 @@ const T = {
     vdCk2: "Mở trang của nền tảng (vd. instagram.com) và đăng nhập tài khoản.", vdCk3: "Bấm biểu tượng tiện ích → Export để lưu file cookies.txt.",
     vdCk4: "Quay lại đây, bấm Nạp file ở dòng của nền tảng đó và chọn file vừa lưu.",
     vdCkNote: "Cookie cho phép truy cập tài khoản của bạn: file chỉ lưu trên máy này (thư mục video_cookies), không đưa lên GitHub. Nên dùng một tài khoản phụ. Cookie hết hạn thì xuất và nạp lại.",
+    viewAc: "Tài khoản", acNewTitle: "Thêm tài khoản", acNewIntro: "Người dùng đăng nhập web app bằng tên và mật khẩu. App tự tạo mật khẩu tạm; người dùng phải đổi ở lần đăng nhập đầu.",
+    acName: "Họ tên", acNamePh: "vd. Nguyễn Thị Lan", acUser: "Tên đăng nhập (không dấu)", acRole: "Vai trò", acAdd: "Tạo tài khoản",
+    acRoleN: {admin: "Quản trị", staff: "Nhân viên", guest: "Khách"},
+    acP: {docs: "Hỏi đáp tài liệu chung", upload: "Tải tài liệu lên", cloud: "Dùng model cloud (tốn phí)"},
+    acRolesTitle: "Vai trò được làm gì", acRolesNote: "\"Tùy chọn\" là quyền bật / tắt riêng cho từng người. Quản lý tài khoản chỉ làm được ở trang này, trên máy chủ: đăng nhập web app bằng tài khoản Quản trị cũng không thấy các nút quản lý.",
+    acRows: [["Trò chuyện", "✓", "✓", "✓"], ["Hỏi đáp tài liệu chung", "✓", "✓", "Tùy chọn"], ["Dịch tin, video", "✓", "✓", "–"], ["Tải tài liệu lên", "✓", "Tùy chọn", "–"], ["Dùng model cloud", "✓", "Tùy chọn", "–"]],
+    acListTitle: "Danh sách tài khoản", acListIntro: "Đổi vai trò, quyền hoặc khóa tài khoản có hiệu lực ngay với các thiết bị đang đăng nhập.",
+    acNone: "Chưa có tài khoản nào. Tạo tài khoản đầu tiên ở bên trái.", acOff: "Đang khóa", acTemp: "Chưa đổi mật khẩu tạm", acOk: "Đang hoạt động",
+    acInfo: (l, ip, d) => l ? `đăng nhập lần cuối ${l}${ip ? " từ " + ip : ""} · ${d} thiết bị đang đăng nhập` : "chưa đăng nhập lần nào",
+    acReset: "Đặt lại mật khẩu", acLock: "Khóa", acUnlock: "Mở khóa", acKick: "Đăng xuất mọi thiết bị", acDel: "Xóa", acRename: "Đổi tên", acRenameAsk: "Họ tên mới:",
+    acResetAsk: n => `Tạo mật khẩu tạm mới cho "${n}"? Mật khẩu cũ mất hiệu lực và các thiết bị đang đăng nhập bị đăng xuất.`,
+    acDelAsk: n => `Xóa hẳn tài khoản "${n}" cùng toàn bộ lịch sử trò chuyện? Không khôi phục lại được. Nếu chỉ muốn tạm ngừng, hãy dùng nút Khóa.`,
+    acAdminAsk: n => `Cho "${n}" vai trò Quản trị? Người này dùng được mọi tính năng, kể cả model cloud tốn phí.`,
+    acMsgT: "Gửi nội dung này cho người dùng (mật khẩu chỉ hiện một lần):", acMsgHide: "Đã gửi, ẩn đi",
+    acMsg: (u, n, p) => `Địa chỉ: ${u}\nTên đăng nhập: ${n}\nMật khẩu tạm: ${p}\nLần đăng nhập đầu sẽ phải đổi mật khẩu.`, acNoUrl: "(bật máy chủ trong tab Máy chủ để có địa chỉ)",
     viewGw: "Máy chủ", gwTitle: "Máy chủ AI cho máy con",
     gwIntro: "Cho các máy khác dùng model AI trên máy này qua API chuẩn OpenAI (dùng được với thư viện openai, Open WebUI, n8n, Continue…). Máy con chỉ thấy các đường /v1 và luôn phải có khóa API; giao diện quản trị này vẫn chỉ mở trên máy này.",
     gwOn: p => `Đang chạy ở cổng ${p}`, gwOff: "Đang tắt", gwStart: "Bật", gwStop: "Tắt", gwBusy: " · đang chạy benchmark: máy con phải chờ",
@@ -907,7 +968,7 @@ const T = {
     gwNetIntro: "Mở đường hầm HTTPS qua Cloudflare để máy con ở bất kỳ đâu kết nối được: không cần mở cổng trên router, IP của máy này không lộ ra. Lần đầu app tự tải cloudflared chính thức (~55 MB, có kiểm tra SHA-256).",
     gwModeQuick: "Link tạm", gwModeToken: "Tên miền riêng", gwToken: "Token của tunnel", gwTokenPh: "Dán token (hoặc cả lệnh cloudflared … --token …); bỏ trống để giữ token đã lưu",
     gwPublic: "Địa chỉ công khai đã gán cho tunnel",
-    gwTokenHelp: "Trên dash.cloudflare.com → Zero Trust → Networks → Tunnels: tạo tunnel, chọn Windows để lấy token; ở mục Public Hostname trỏ tên miền (vd. ai.congty.vn) tới http://localhost:<cổng ở trên>.",
+    gwTokenHelp: "Trên dash.cloudflare.com → Networking → Tunnels: tạo tunnel, chọn Windows rồi chép lệnh hiện ra dán vào đây (không cần chạy lệnh đó); ở tab Routes → Add route → Published application, trỏ tên miền (vd. ai.congty.vn) tới http://localhost:<cổng ở trên>.",
     gwQuickHelp: "Link tạm dạng https://….trycloudflare.com, không cần tài khoản, nhưng đổi mỗi lần bật lại: máy con phải sửa địa chỉ. Dùng để thử hoặc dùng ngắn hạn.",
     gwTunGo: "🌐 Bật đường hầm", gwTunStop: "Tắt đường hầm", gwAuto: "Tự bật khi mở app",
     gwTun: {off: "Đường hầm đang tắt", starting: "Đang mở đường hầm…", downloading: "Đang tải cloudflared (chỉ lần đầu)…", verifying: "Đã mở đường hầm, đang chờ link truy cập được từ Internet (thường 10 giây – 2 phút)…", connected: "Đã kết nối Internet", error: "Đường hầm lỗi"},
@@ -1127,6 +1188,21 @@ const T = {
     vdCk2: "Open the platform's site (e.g. instagram.com) and log in.", vdCk3: "Click the extension icon → Export to save cookies.txt.",
     vdCk4: "Come back here, click Load file on that platform's row and pick the saved file.",
     vdCkNote: "Cookies give access to your account: the file stays on this computer only (video_cookies folder) and is never pushed to GitHub. A secondary account is a good idea. When cookies expire, export and load them again.",
+    viewAc: "Accounts", acNewTitle: "Add an account", acNewIntro: "People sign in to the web app with a username and password. The app creates a temporary password; it must be changed at the first sign-in.",
+    acName: "Full name", acNamePh: "e.g. Lan Nguyen", acUser: "Username (no accents)", acRole: "Role", acAdd: "Create account",
+    acRoleN: {admin: "Admin", staff: "Staff", guest: "Guest"},
+    acP: {docs: "Ask the shared documents", upload: "Upload documents", cloud: "Use cloud models (paid)"},
+    acRolesTitle: "What each role can do", acRolesNote: "\"Optional\" is switched on or off per person. Accounts are managed only on this page, on the server: signing in to the web app as an Admin shows no management buttons.",
+    acRows: [["Chat", "✓", "✓", "✓"], ["Ask the shared documents", "✓", "✓", "Optional"], ["News, video", "✓", "✓", "–"], ["Upload documents", "✓", "Optional", "–"], ["Use cloud models", "✓", "Optional", "–"]],
+    acListTitle: "Accounts", acListIntro: "Changing a role or permission, or disabling an account, applies at once to signed-in devices.",
+    acNone: "No accounts yet. Create the first one on the left.", acOff: "Disabled", acTemp: "Temporary password", acOk: "Active",
+    acInfo: (l, ip, d) => l ? `last sign-in ${l}${ip ? " from " + ip : ""} · ${d} device(s) signed in` : "never signed in",
+    acReset: "Reset password", acLock: "Disable", acUnlock: "Enable", acKick: "Sign out all devices", acDel: "Delete", acRename: "Rename", acRenameAsk: "New full name:",
+    acResetAsk: n => `Create a new temporary password for "${n}"? The old password stops working and signed-in devices are signed out.`,
+    acDelAsk: n => `Delete the account "${n}" and all of its chat history? This cannot be undone. To pause it instead, use Disable.`,
+    acAdminAsk: n => `Give "${n}" the Admin role? They can use every feature, including paid cloud models.`,
+    acMsgT: "Send this to the user (the password is shown only once):", acMsgHide: "Sent, hide it",
+    acMsg: (u, n, p) => `Address: ${u}\nUsername: ${n}\nTemporary password: ${p}\nYou will be asked to change it at the first sign-in.`, acNoUrl: "(start the server in the Server tab to get an address)",
     viewGw: "Server", gwTitle: "AI server for client machines",
     gwIntro: "Let other machines use the AI models on this computer through an OpenAI-compatible API (works with the openai library, Open WebUI, n8n, Continue…). Clients only see the /v1 routes and always need an API key; this admin page stays on this computer only.",
     gwOn: p => `Running on port ${p}`, gwOff: "Stopped", gwStart: "Start", gwStop: "Stop", gwBusy: " · a benchmark is running: clients must wait",
@@ -1139,7 +1215,7 @@ const T = {
     gwNetIntro: "Opens an HTTPS tunnel through Cloudflare so clients anywhere can connect: no router port forwarding, and this computer's IP stays hidden. The first time, the app downloads the official cloudflared (~55 MB, SHA-256 checked).",
     gwModeQuick: "Temporary link", gwModeToken: "Own domain", gwToken: "Tunnel token", gwTokenPh: "Paste the token (or the whole cloudflared … --token … command); leave empty to keep the saved one",
     gwPublic: "Public address assigned to the tunnel",
-    gwTokenHelp: "On dash.cloudflare.com → Zero Trust → Networks → Tunnels: create a tunnel, choose Windows to get the token; under Public Hostname point your domain (e.g. ai.company.com) to http://localhost:<port above>.",
+    gwTokenHelp: "On dash.cloudflare.com → Networking → Tunnels: create a tunnel, choose Windows and paste the command shown there here (no need to run it); under Routes → Add route → Published application, point your domain (e.g. ai.company.com) to http://localhost:<port above>.",
     gwQuickHelp: "A temporary https://….trycloudflare.com link needs no account but changes every restart, so clients must update the address. Good for testing or short use.",
     gwTunGo: "🌐 Start tunnel", gwTunStop: "Stop tunnel", gwAuto: "Start with the app",
     gwTun: {off: "Tunnel is off", starting: "Opening the tunnel…", downloading: "Downloading cloudflared (first time only)…", verifying: "Tunnel is up, waiting until the link is reachable from the Internet (usually 10 seconds – 2 minutes)…", connected: "Connected to the Internet", error: "Tunnel error"},
@@ -1272,6 +1348,8 @@ const D = {
   "Phụ đề tự động của nền tảng": "Platform's automatic subtitles", "Phụ đề của người đăng": "Uploader's subtitles",
   "Video này không có tiếng (chỉ có hình) nên không có lời để chép.": "This video has no audio track, so there is nothing to transcribe.",
   "Link này không phải link video được hỗ trợ.": "This is not a supported video link.", "Video chưa có bản chép lời": "The video has no transcript yet",
+  "Tên đăng nhập gồm 3–32 ký tự: chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới": "Usernames are 3–32 characters: plain letters, digits, dot, hyphen, underscore",
+  "Tên đăng nhập này đã có": "This username is already taken", "Vai trò không hợp lệ": "Invalid role", "Không có tài khoản này": "No such account",
   "Hãy đặt tên cho khóa (vd. tên máy con hoặc tên người dùng)": "Give the key a name (e.g. the client machine or user)",
   "Hãy dán token của Cloudflare Tunnel trước.": "Paste the Cloudflare Tunnel token first.", "Hãy dán token của Cloudflare Tunnel (tên miền riêng).": "Paste the Cloudflare Tunnel token (own domain).",
   "Cổng phải từ 1024 đến 65535": "The port must be between 1024 and 65535", "cloudflared đã dừng.": "cloudflared stopped.",
@@ -1993,7 +2071,7 @@ function applyLang() {
   $("langVi").classList.toggle("on", lang === "vi"); $("langEn").classList.toggle("on", lang === "en");
   $("logo").title = t("logoTip");
   paintTools(); paintStatus(); paintDirs(); paintChat(); paintDocs(); paintConvs(); paintConvName(); paintCloud();
-  paintLlm(); paintTr(); paintTrList(); vdPaintAll(); gwPaint();
+  paintLlm(); paintTr(); paintTrList(); vdPaintAll(); gwPaint(); acPaintForm(); acPaint();
   if (mods.length) {
     const keep = formParams();  // giữ lại những gì người dùng đã nhập
     fillModules(); renderForm();
@@ -2115,6 +2193,7 @@ function setView(v) {
   view = v; store.set("view", v);
   $("viewVd").classList.toggle("on", v === "vd"); $("vdView").hidden = v !== "vd";
   $("viewGw").classList.toggle("on", v === "gw"); $("gwView").hidden = v !== "gw"; gwWatch(v === "gw");
+  $("viewAc").classList.toggle("on", v === "ac"); $("acView").hidden = v !== "ac"; acWatch(v === "ac");
   $("viewBench").classList.toggle("on", v === "bench"); $("viewChat").classList.toggle("on", v === "chat");
   $("viewTr").classList.toggle("on", v === "tr");
   $("chatView").hidden = v !== "chat"; $("trView").hidden = v !== "tr";
@@ -2129,6 +2208,7 @@ $("viewChat").onclick = () => setView("chat");
 $("viewTr").onclick = () => setView("tr");
 $("viewVd").onclick = () => setView("vd");
 $("viewGw").onclick = () => setView("gw");
+$("viewAc").onclick = () => setView("ac");
 // ----- Model nào vừa máy này (Chatbot) -----
 // Model trả lời và model lập chỉ mục chạy CÙNG LÚC khi hỏi đáp nên VRAM phải chứa cả hai; model OCR chạy một mình
 // (app gỡ các model khác khi OCR). Bộ nhớ ước lượng như phần Benchmark: file model +5% +0,3 GB, cộng bộ nhớ ngữ cảnh.
@@ -3290,6 +3370,73 @@ $("vdCkFile").onchange = async () => {
   vdPaintCookies();
 };
 vdPaintPlat();
+// ----- Tài khoản web app: thêm, đổi vai trò / quyền, khóa, đặt lại mật khẩu -----
+let acUsers = [], acTimer = null, acNewMsg = "", acUserEdited = false;
+const AC_OPT = {admin: [], staff: ["upload", "cloud"], guest: ["docs"]};   // quyền bật / tắt riêng theo vai trò (xem accounts.perms)
+function acWatch(on) { clearInterval(acTimer); acTimer = null; if (on) { acPaintForm(); acLoad(); acTimer = setInterval(acLoad, 5000); } }
+async function acLoad() {
+  try { [acUsers, gw] = await Promise.all([api("/api/accounts").then(r => r.users), api("/api/gateway")]); } catch (e) { return; }
+  if (!$("acList").contains(document.activeElement) || document.activeElement.tagName !== "SELECT") acPaint();
+}
+async function acCall(path, method, body) {
+  $("acErr").textContent = "";
+  try { return await api("/api/accounts" + path, {method, headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined}); }
+  catch (e) { $("acErr").textContent = e.message; return null; }
+}
+function acPaintForm() {
+  const role = $("acRole").value || "staff", names = t("acRoleN"), P = t("acP");
+  $("acRole").innerHTML = Object.entries(names).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join(""); $("acRole").value = role;
+  const was = Object.fromEntries([...document.querySelectorAll("#acPerm input")].map(i => [i.dataset.p, i.checked]));
+  $("acPerm").innerHTML = AC_OPT[role].map(p => `<label><input type="checkbox" data-p="${p}"${was[p] ?? (p === "docs") ? " checked" : ""}> ${esc(P[p])}</label>`).join("");
+  $("acRoles").innerHTML = `<tr><th></th>${Object.values(names).map(n => `<th>${esc(n)}</th>`).join("")}</tr>` + t("acRows").map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+}
+function acPaint() {
+  const names = t("acRoleN"), P = t("acP");
+  $("acNew").innerHTML = acNewMsg ? `<div class="gwnew">${esc(t("acMsgT"))}<pre>${esc(acNewMsg)}</pre><button class="primary" id="acCopy">${esc(t("vdCopy"))}</button> <button id="acHide">${esc(t("acMsgHide"))}</button></div>` : "";
+  $("acList").innerHTML = acUsers.length ? acUsers.map(u => `<div class="acu${u.active ? "" : " off"}" data-u="${esc(u.id)}">
+    <div class="l1"><div class="n"><b>${esc(u.name)}</b> <span class="muted">${esc(u.username)}</span><span class="actag ${!u.active ? "bad" : u.must_change ? "warn" : "ok"}">${esc(t(!u.active ? "acOff" : u.must_change ? "acTemp" : "acOk"))}</span>
+      <div>${esc(t("acInfo", gwWhen(u.last_login), u.last_ip, u.devices))}</div></div>
+      <select data-role aria-label="${esc(t("acRole"))}">${Object.entries(names).map(([k, n]) => `<option value="${k}"${k === u.role ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+    <div class="l2">${AC_OPT[u.role].map(p => `<label><input type="checkbox" data-perm="${p}"${u[p] ? " checked" : ""}> ${esc(P[p])}</label>`).join("")}<span class="sp"></span>
+      <button data-a="rename">${esc(t("acRename"))}</button><button data-a="reset">${esc(t("acReset"))}</button>${u.devices ? `<button data-a="kick">${esc(t("acKick"))}</button>` : ""}
+      <button data-a="lock">${esc(t(u.active ? "acLock" : "acUnlock"))}</button><button data-a="del">${esc(t("acDel"))}</button></div></div>`).join("")
+    : `<p class="muted" style="margin:10px 0 0">${esc(t("acNone"))}</p>`;
+}
+function acShow(r) {
+  const b = gw && gw.running ? gwPublicUrl() || (gw.lan && gw.lan_ips[0] ? `http://${gw.lan_ips[0]}:${gw.port}` : gw.local_url) : t("acNoUrl");
+  acNewMsg = t("acMsg", b, r.user.username, r.password); acLoad();
+}
+// gợi ý tên đăng nhập từ họ tên: "Nguyễn Thị Lan" → "lan.nguyen"
+const acSlug = s => { const w = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9 ]/g, "").split(/\s+/).filter(Boolean); return w.length > 1 ? `${w[w.length - 1]}.${w[0]}` : w[0] || ""; };
+$("acName").oninput = () => { if (!acUserEdited) $("acUser").value = acSlug($("acName").value); };
+$("acUser").oninput = () => { acUserEdited = !!$("acUser").value; };
+$("acRole").onchange = acPaintForm;
+$("acAdd").onclick = async () => {
+  const body = {name: $("acName").value.trim(), username: $("acUser").value.trim(), role: $("acRole").value};
+  document.querySelectorAll("#acPerm input").forEach(i => { body[i.dataset.p] = i.checked; });
+  if (body.role === "admin" && !confirm(t("acAdminAsk", body.name || body.username))) return;
+  $("acAdd").disabled = true; const r = await acCall("", "POST", body); $("acAdd").disabled = false;
+  if (r) { $("acName").value = $("acUser").value = ""; acUserEdited = false; acShow(r); }
+};
+["acName", "acUser"].forEach(i => { $(i).onkeydown = e => { if (e.key === "Enter") $("acAdd").click(); }; });
+$("acNew").onclick = e => { if (e.target.id === "acCopy") gwCopy(acNewMsg, e.target); if (e.target.id === "acHide") { acNewMsg = ""; acPaint(); } };
+$("acList").onchange = async e => {
+  const u = acUsers.find(x => x.id === e.target.closest("[data-u]")?.dataset.u); if (!u) return;
+  const p = e.target.dataset.perm;
+  if (p) await acCall("/" + u.id, "PATCH", {[p]: e.target.checked});
+  else if (e.target.value !== "admin" || confirm(t("acAdminAsk", u.name))) await acCall("/" + u.id, "PATCH", {role: e.target.value});
+  e.target.blur(); acLoad();
+};
+$("acList").onclick = async e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const u = acUsers.find(x => x.id === b.closest("[data-u]").dataset.u), a = b.dataset.a;
+  if (a === "rename") { const n = prompt(t("acRenameAsk"), u.name); if (n && n.trim()) await acCall("/" + u.id, "PATCH", {name: n}); }
+  if (a === "reset" && confirm(t("acResetAsk", u.name))) { const r = await acCall(`/${u.id}/password`, "POST"); if (r) return acShow(r); }
+  if (a === "kick") await acCall(`/${u.id}/logout`, "POST");
+  if (a === "lock") await acCall("/" + u.id, "PATCH", {active: !u.active});
+  if (a === "del" && confirm(t("acDelAsk", u.name))) await acCall("/" + u.id, "DELETE");
+  acLoad();
+};
 // ----- Máy chủ cho máy con: API chuẩn OpenAI, khóa API, Cloudflare Tunnel -----
 let gw = null, gwTimer = null, gwNew = "", gwNewId = "", gwMsg = "", gwFwAsked = false;
 const gwTab = () => store.get("gwTab") || "py";
@@ -3430,7 +3577,7 @@ $("gwCodeCopy").onclick = e => gwCopy($("gwCode").textContent, e.target);
 loadLlm();
 
 applyLang();
-setView(["chat", "tr", "vd", "gw"].includes(store.get("view")) ? store.get("view") : "bench");
+setView(["chat", "tr", "vd", "gw", "ac"].includes(store.get("view")) ? store.get("view") : "bench");
 (async () => {
   mods = await api("/api/modules");
   fillModules();

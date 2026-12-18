@@ -7,6 +7,7 @@
 - Ra Internet bằng Cloudflare Tunnel: app tải cloudflared chính thức (kiểm tra SHA-256) vào tools/, mở đường hầm HTTPS
   tới cổng máy con. Link tạm *.trycloudflare.com (không cần tài khoản) hoặc tên miền riêng bằng token của tunnel.
 - Khóa API chỉ lưu mã băm (SHA-256) trong gateway.json; nhật ký yêu cầu ở gateway_log.jsonl. Hai file không đưa lên GitHub.
+- Web app đăng nhập bằng tài khoản (tên, mật khẩu, vai trò: accounts.py) hoặc bằng khóa API; cả hai đi qua _auth.
 - Tra tài liệu, dịch tin, video, job chạy nền, tải tài liệu lên và web app cho điện thoại: xem remote.py.
 """
 from __future__ import annotations
@@ -29,7 +30,7 @@ import httpx
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
-from . import llmcloud
+from . import accounts, llmcloud
 from . import runtime as rt
 from .core import ROOT
 
@@ -134,8 +135,32 @@ def _client_ip(req: Request) -> str:
     return host
 
 
-def _auth(req: Request) -> dict[str, Any]:
+def _same_origin(req: Request) -> bool:
+    """Yêu cầu ghi dùng cookie phải do chính trang web app gửi (chặn trang khác, kể cả tên miền con khác, mượn phiên đăng nhập)."""
+    origin = req.headers.get("origin")
+    if req.method in ("GET", "HEAD") or not origin:
+        return True
+    host = origin.split("://", 1)[-1].lower()
+    public = load()["tunnel"]["public_url"].split("://", 1)[-1].lower()
+    return host in (req.headers.get("host", "").lower(), public)
+
+
+def _auth(req: Request, allow_change: bool = False) -> dict[str, Any]:
+    """Trả về khóa API hoặc tài khoản (cùng một dạng, xem accounts.as_key). allow_change: cho cả tài khoản chưa đổi mật khẩu tạm."""
     ip = _client_ip(req)
+    has_header = bool(req.headers.get("authorization") or req.headers.get("x-api-key"))
+    cookie = "" if has_header else req.cookies.get(COOKIE, "")
+    if cookie and not _same_origin(req):
+        raise ApiError(403, "Yêu cầu không đến từ web app này.", "bad_origin", "permission_error")
+    if cookie.startswith(accounts.SESSION_PREFIX):
+        u = accounts.session_user(cookie, ip)
+        if not u:
+            raise ApiError(401, "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.", "session_expired", "authentication_error")
+        if u.get("must_change") and not allow_change:
+            raise ApiError(403, "Hãy đổi mật khẩu tạm trước khi dùng.", "password_change_required", "permission_error")
+        return accounts.as_key(u)
+    if not has_header and not cookie:   # chưa đăng nhập: không tính là một lần nhập sai khóa
+        raise ApiError(401, "Thiếu hoặc sai khóa API. Gửi header: Authorization: Bearer <khóa>", "invalid_api_key", "authentication_error")
     now = time.time()
     fails = [t for t in _fails.get(ip, []) if now - t < FAIL_WINDOW]
     _fails[ip] = fails
@@ -143,7 +168,7 @@ def _auth(req: Request) -> dict[str, Any]:
         raise ApiError(429, "Sai khóa API quá nhiều lần, hãy thử lại sau ít phút.", "too_many_failed_auth", "rate_limit_error")
     h = req.headers.get("authorization", "")
     key = h[7:].strip() if h.lower().startswith("bearer ") else req.headers.get("x-api-key", "").strip()
-    key = key or req.cookies.get(COOKIE, "")   # web app trên điện thoại: khóa nằm trong cookie HttpOnly
+    key = key or cookie   # web app trên điện thoại: khóa nằm trong cookie HttpOnly
     hit = None
     if key.startswith(KEY_PREFIX):
         hk = _hash(key)
@@ -152,10 +177,12 @@ def _auth(req: Request) -> dict[str, Any]:
         fails.append(now)
         _log({"ip": ip, "path": req.url.path, "status": 401})
         raise ApiError(401, "Thiếu hoặc sai khóa API. Gửi header: Authorization: Bearer <khóa>", "invalid_api_key", "authentication_error")
-    return hit
+    return {"docs": True, "tools": True, **hit}   # khóa API dùng được mọi tính năng; cloud và upload là quyền cấp riêng
 
 
 def _touch(key_id: str, ip: str) -> None:
+    if key_id.startswith(accounts.ID_PREFIX):
+        return accounts.touch(key_id, ip)
     with _lock:
         cfg = load()
         for k in cfg["keys"]:

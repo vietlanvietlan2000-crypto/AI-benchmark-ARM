@@ -40,3 +40,5 @@ gateway_log.jsonl
 chat_index.json
 # May chu cho may con: khoa nao da lay bai dich tin / video nao (moi nguoi chi thay cua minh)
 gateway_owners.json
+# Tai khoan web app: ma bam mat khau, phien dang nhap, lich su tro chuyen cua tung nguoi
+/accounts/
