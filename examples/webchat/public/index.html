@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cửa hàng mẫu</title>
+<style>
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; background: #f1f5f9; color: #1f2937; }
+  header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 16px 24px; font-weight: 700; font-size: 18px; }
+  main { max-width: 960px; margin: 24px auto; padding: 0 20px; } p { line-height: 1.6; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+  .p { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; } .p div { height: 90px; border-radius: 8px; background: #dbeafe; display: grid; place-items: center; font-size: 36px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header>Cửa hàng mẫu</header>
+<main>
+  <h1>Trang chat thử</h1>
+  <p>Đây là trang web giả lập để xem khung chat AI khi nhúng vào web bán hàng. Bấm nút 💬 ở góc phải dưới để chat.</p>
+  <div class="grid"><div class="p"><div>👕</div>Sản phẩm A</div><div class="p"><div>🎒</div>Sản phẩm B</div><div class="p"><div>👟</div>Sản phẩm C</div></div>
+</main>
+<script src="chat-widget.js" data-endpoint="/api/chat" data-title="Trợ lý mua hàng"></script>
+</body>
+</html>

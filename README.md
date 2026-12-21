@@ -376,6 +376,22 @@ r = client.chat.completions.create(model="gemma4:e2b", messages=[{"role": "user"
 print(r.choices[0].message.content)
 ```
 
+### Chat tích hợp cho web khác (vd. web bán hàng)
+
+Tab **Máy chủ** → **Chat tích hợp cho web khác** → **+ Tạo khóa chat**: tạo khóa riêng để gắn khung chat AI vào web của khách.
+
+- Khóa này **chỉ trò chuyện**: không vào được tài liệu, tin, video, embedding hay web app. Model, lời dặn, độ dài trả lời do máy chủ
+  quyết định; web có gửi model hay tham số khác cũng bị bỏ qua, và không biết tên model thật.
+- Giới hạn chỉnh được cho từng khóa: câu / phút và câu / ngày của mỗi khách, câu / ngày của cả web, độ dài câu hỏi và câu trả lời, số câu
+  trả lời cùng lúc (các câu khác xếp hàng, hàng đầy thì báo bận).
+- **💬 Chat thử** mở trang bán hàng giả lập ngay trên máy này. **📦 Tải bộ mẫu cho lập trình viên** gồm khung chat, backend mẫu Node.js và
+  tài liệu API ([examples/webchat](examples/webchat/README.md)), đã điền sẵn địa chỉ máy chủ; khóa thì gửi riêng.
+- Khóa phải nằm ở **backend** của web, không đặt trong JavaScript của trang. Backend gửi mã ẩn danh của từng khách (trường `user`) và, nếu
+  muốn AI tư vấn giá hay tồn kho, gửi kèm thông tin sản phẩm liên quan (tin nhắn `system`).
+- Nên chọn cùng model với nhân viên (hoặc model cloud): máy một GPU phải nạp lại model mỗi khi đổi qua lại.
+- Nhật ký chỉ ghi mã băm rút gọn của khách, không ghi nội dung chat. Khách chỉ thấy câu báo chung khi có lỗi; lỗi thật xem ở **Yêu cầu gần
+  đây** (đưa chuột vào cột Model).
+
 ### Web app cho điện thoại và các tính năng cho máy con
 
 Mở **địa chỉ máy chủ** (vd. `https://….trycloudflare.com` hoặc `https://ai.congty.vn`) bằng trình duyệt điện thoại hoặc máy tính là vào web

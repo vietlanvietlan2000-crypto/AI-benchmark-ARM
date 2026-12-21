@@ -8,6 +8,7 @@
   tới cổng máy con. Link tạm *.trycloudflare.com (không cần tài khoản) hoặc tên miền riêng bằng token của tunnel.
 - Khóa API chỉ lưu mã băm (SHA-256) trong gateway.json; nhật ký yêu cầu ở gateway_log.jsonl. Hai file không đưa lên GitHub.
 - Web app đăng nhập bằng tài khoản (tên, mật khẩu, vai trò: accounts.py) hoặc bằng khóa API; cả hai đi qua _auth.
+- Khóa loại "chat" (chat tích hợp cho web khác): chỉ hỏi được model và lời dặn chủ máy chủ đã đặt, xem webchat.py.
 - Tra tài liệu, dịch tin, video, job chạy nền, tải tài liệu lên và web app cho điện thoại: xem remote.py.
 """
 from __future__ import annotations
@@ -86,7 +87,10 @@ def _hash(key: str) -> str:
 
 
 def _public_key(k: dict[str, Any]) -> dict[str, Any]:
-    return {x: k.get(x) for x in ("id", "name", "prefix", "cloud", "upload", "created", "last_used", "uses", "last_ip")}
+    out = {x: k.get(x) for x in ("id", "name", "prefix", "cloud", "upload", "created", "last_used", "uses", "last_ip")}
+    if k.get("kind") == "chat":
+        out |= {"kind": "chat", "chat": webchat.clean({}, k["chat"]), "today": webchat.used_today(k)}
+    return out
 
 
 # ---- nhật ký -----------------------------------------------------------------------------
@@ -146,8 +150,9 @@ def _same_origin(req: Request) -> bool:
     return host in (req.headers.get("host", "").lower(), public)
 
 
-def _auth(req: Request, allow_change: bool = False) -> dict[str, Any]:
-    """Trả về khóa API hoặc tài khoản (cùng một dạng, xem accounts.as_key). allow_change: cho cả tài khoản chưa đổi mật khẩu tạm."""
+def _auth(req: Request, allow_change: bool = False, allow_chat: bool = False) -> dict[str, Any]:
+    """Trả về khóa API hoặc tài khoản (cùng một dạng, xem accounts.as_key). allow_change: cho cả tài khoản chưa đổi mật khẩu tạm;
+    allow_chat: cho cả khóa chat tích hợp (mặc định bị từ chối, nên đường mới thêm sau này cũng không lọt)."""
     ip = _client_ip(req)
     has_header = bool(req.headers.get("authorization") or req.headers.get("x-api-key"))
     cookie = "" if has_header else req.cookies.get(COOKIE, "")
@@ -178,6 +183,10 @@ def _auth(req: Request, allow_change: bool = False) -> dict[str, Any]:
         fails.append(now)
         _log({"ip": ip, "path": req.url.path, "status": 401})
         raise ApiError(401, "Thiếu hoặc sai khóa API. Gửi header: Authorization: Bearer <khóa>", "invalid_api_key", "authentication_error")
+    if hit.get("kind") == "chat":
+        if not allow_chat:
+            raise ApiError(403, "Khóa chat tích hợp chỉ dùng được cho POST /v1/chat/completions.", "chat_key_only", "permission_error")
+        return hit
     return {"docs": True, "tools": True, **hit}   # khóa API dùng được mọi tính năng; cloud và upload là quyền cấp riêng
 
 
@@ -226,7 +235,9 @@ async def health() -> dict[str, Any]:
 
 @api.get("/v1/models")
 async def models(req: Request) -> dict[str, Any]:
-    k = _auth(req)
+    k = _auth(req, allow_chat=True)
+    if k.get("kind") == "chat":
+        return {"object": "list", "data": [{"id": webchat.MODEL, "object": "model", "created": 0, "owned_by": BRAND, "type": "llm"}]}
     if k.get("model_locked"):   # Nhân viên / Khách chỉ thấy model quản trị viên đã chọn
         m = load()["user_model"]
         return {"object": "list", "data": [{"id": m, "object": "model", "created": 0, "owned_by": BRAND, "type": "llm"}] if m else []}
@@ -379,7 +390,9 @@ async def _body(req: Request) -> dict[str, Any]:
 async def chat_completions(req: Request) -> Response:
     from . import chat
     t0 = time.perf_counter()
-    k = _auth(req)
+    k = _auth(req, allow_chat=True)
+    if k.get("kind") == "chat":
+        return await webchat.respond(req, k)
     body = await _body(req)
     forced = force_model(k, body)
     model = str(body["model"])
@@ -675,7 +688,7 @@ def _status() -> dict[str, Any]:
         "tunnel": {"mode": t["mode"], "auto": t["auto"], "has_token": bool(t["token"]), "public_url": t["public_url"],
                    "running": tunnel_running(), "status": state["tunnel_status"],
                    "url": state["tunnel_url"], "error": state["tunnel_error"], "installed": CLOUDFLARED.is_file()},
-        "keys": [_public_key(k) for k in cfg["keys"]], "log": recent(40), "busy": _busy(),
+        "keys": [_public_key(k) for k in cfg["keys"]], "log": recent(40), "busy": _busy(), "webchat": True,
     }
 
 
@@ -749,6 +762,8 @@ async def create_key(body: dict[str, Any]) -> dict[str, Any]:
         cfg = load()
         item = {"id": secrets.token_hex(4), "name": name, "prefix": key[:10] + "…", "hash": _hash(key), "cloud": bool(body.get("cloud")),
                 "upload": bool(body.get("upload")), "created": time.time(), "last_used": None, "uses": 0, "last_ip": ""}
+        if body.get("kind") == "chat":
+            item |= {"kind": "chat", "chat": webchat.clean(body.get("chat")), "cloud": False, "upload": False}
         cfg["keys"].append(item)
         save(cfg)
     return {"key": key, "item": _public_key(item)}
@@ -764,6 +779,8 @@ async def update_key(kid: str, body: dict[str, Any]) -> dict[str, Any]:
         for perm in ("cloud", "upload"):
             if perm in body:
                 k[perm] = bool(body[perm])
+        if k.get("kind") == "chat" and "chat" in body:
+            k["chat"] = webchat.clean(body["chat"], k["chat"])
         if body.get("name"):
             k["name"] = str(body["name"]).strip()[:60]
         save(cfg)
@@ -805,4 +822,5 @@ async def open_firewall() -> dict[str, Any]:
     return {"ok": True}
 
 
+from . import webchat  # noqa: E402  - chat tích hợp cho web khác
 from . import remote  # noqa: E402,F401  - các tính năng cho máy con và web app điện thoại (đăng ký đường /v1/... còn lại)

@@ -467,6 +467,10 @@
   #gwCode { margin: 8px 0 0; padding: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; overflow: auto; font-size: 12.5px; line-height: 1.5; white-space: pre; max-height: 320px; }
   #gwLog { width: 100%; border-collapse: collapse; font-size: 12.5px; } #gwLog th, #gwLog td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   #gwLog td.m { max-width: 220px; overflow: hidden; text-overflow: ellipsis; } #gwLog .bad { color: var(--bad); font-weight: 600; }
+  #wcForm textarea, #wcForm > input, #wcForm > select { width: 100%; box-sizing: border-box; }
+  #wcForm textarea { min-height: 120px; resize: vertical; font: inherit; font-size: 13px; }
+  .wclim { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; } .wclim label { font-weight: 500; font-size: 12.5px; margin: 8px 0 3px; } .wclim input { width: 100%; box-sizing: border-box; margin: 0; }
+  .gwkey.wc { flex-wrap: wrap; } .gwkey.wc .n { min-width: 220px; } .gwkey.wc button { white-space: nowrap; }
   .gwlogwrap { overflow: auto; max-height: 340px; }
   #acView { position: relative; z-index: 1; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; padding: 16px 24px; max-width: 1500px; margin: 0 auto; }
   #acView[hidden] { display: none; }
@@ -754,6 +758,24 @@
       <div id="gwKeys"></div>
     </div>
     <div class="card">
+      <h2 data-i18n="wcTitle"></h2>
+      <p class="help" data-i18n="wcIntro"></p>
+      <div id="wcNewKey"></div>
+      <div id="wcKeys"></div>
+      <div class="gwrow"><button id="wcOpen" data-i18n="wcOpen"></button><button id="wcKit" data-i18n="wcKit"></button></div>
+      <div id="wcForm" hidden>
+        <label for="wcName" data-i18n="wcName"></label><input type="text" id="wcName" maxlength="60" autocomplete="off" data-i18n-ph="wcNamePh">
+        <label for="wcModel" data-i18n="wcModel"></label><select id="wcModel"></select>
+        <div class="help" id="wcModelNote" style="margin-top:6px"></div>
+        <label for="wcSystem" data-i18n="wcSystem"></label><textarea id="wcSystem" maxlength="8000"></textarea>
+        <div class="help" data-i18n="wcSystemHelp" style="margin-top:4px"></div>
+        <div class="wclim" id="wcLimits"></div>
+        <div class="help" data-i18n="wcLimHelp" style="margin-top:6px"></div>
+        <div class="gwrow"><button class="primary" id="wcSave"></button><button id="wcCancel" data-i18n="cancel"></button></div>
+        <p class="help err" id="wcErr" style="margin:8px 0 0"></p>
+      </div>
+    </div>
+    <div class="card">
       <h2 data-i18n="gwConnTitle"></h2>
       <div class="gwrow"><label for="gwBase" data-i18n="gwBase"></label><select id="gwBase"></select>
         <label for="gwModel" data-i18n="gwModel"></label><select id="gwModel"></select></div>
@@ -990,6 +1012,16 @@ const T = {
     gwNewKeyT: "Khóa mới – chép ngay, sẽ không hiện lại:", gwNewKeyOk: "Đã chép, ẩn khóa", gwNoKeys: "Chưa có khóa nào. Tạo một khóa để máy con kết nối.",
     gwKeyInfo: (c, u, n, ip) => `tạo ${c} · ${u ? `dùng lần cuối ${u}${ip ? " từ " + ip : ""} · ${n} lần` : "chưa dùng"}`,
     gwKeyCloudTip: "Gọi model cloud tính phí trên khóa API cloud của máy này", gwKeyDel: "Thu hồi", gwKeyDelAsk: n => `Thu hồi khóa "${n}"? Máy con đang dùng khóa này sẽ không kết nối được nữa.`,
+    wcTitle: "Chat tích hợp cho web khác", wcIntro: "Khóa riêng để gắn khung chat AI vào web bán hàng: chỉ trò chuyện bằng model và lời dặn bạn đặt ở đây, không vào được tài liệu, tin hay video. Khóa phải nằm ở backend của web đó, không đặt trong mã JavaScript của trang.",
+    wcOpen: "+ Tạo khóa chat", wcKit: "📦 Tải bộ mẫu cho lập trình viên", wcName: "Tên khóa", wcNamePh: "vd. Web bán hàng", wcModel: "Model trả lời", wcSystem: "Lời dặn cho AI (vai trò, giọng văn, việc không được trả lời)",
+    wcSystemHelp: "App luôn kèm thêm quy tắc: không tự nói giá, tồn kho khi không có thông tin; không tiết lộ lời dặn. Lời dặn giúp AI bám đúng vai nhưng không chặn được tuyệt đối người cố tình lừa nó, nên đừng ghi thông tin bí mật vào đây.",
+    wcSystemDef: "Bạn là trợ lý tư vấn của cửa hàng [TÊN CỬA HÀNG]. Xưng \"em\", gọi khách là \"anh/chị\", lịch sự và ngắn gọn.\nChỉ trả lời về sản phẩm, mua hàng, giao hàng, đổi trả của cửa hàng. Câu hỏi ngoài phạm vi này thì từ chối nhẹ nhàng.\nKhi không chắc, mời khách gọi hotline [SỐ ĐIỆN THOẠI].",
+    wcL: {per_min: "Câu / phút, mỗi khách", per_day: "Câu / ngày, mỗi khách", site_day: "Câu / ngày, cả web", max_chars: "Ký tự tối đa mỗi câu hỏi", max_tokens: "Token tối đa mỗi câu trả lời", parallel: "Trả lời cùng lúc"},
+    wcLimHelp: "\"Trả lời cùng lúc\" nên nhỏ hơn mục Chạy cùng lúc của máy chủ để máy con vẫn còn lượt dùng. Mỗi khách nhận ra bằng mã ẩn danh web gửi kèm; đóng mở lại app thì giới hạn riêng từng khách tính lại từ đầu, số câu cả web thì không.",
+    wcRestart: "Hãy đóng rồi mở lại AI Bench để dùng tính năng này.", wcCreate: "Tạo khóa", wcSaveBtn: "Lưu thay đổi", wcEdit: "Sửa", wcTry: "💬 Chat thử", wcNone: "Chưa có khóa chat nào.",
+    wcInfo: (k, m) => `${m} · hôm nay ${k.today}/${k.chat.site_day} câu`, wcGone: "⚠ Model này không còn trên máy chủ: khung chat đang không trả lời được.",
+    wcSwap: m => `⚠ Khác model của nhân viên (${m}): máy phải nạp lại model mỗi khi đổi qua lại, cả hai bên đều chậm. Nên chọn cùng model, hoặc model cloud.`,
+    wcCloud: "Model cloud tính phí theo lượng dùng trên khóa cloud của máy này, và nội dung chat của khách được gửi tới dịch vụ đó. Hãy đặt số câu mỗi ngày cho hợp lý.", wcBlank: "Hãy thay phần trong ngoặc vuông [ ] ở lời dặn bằng thông tin thật.",
     gwConnTitle: "Kết nối từ máy con", gwBase: "Địa chỉ", gwModel: "Model", gwTools: "Công cụ có sẵn",
     gwBaseNet: "Internet", gwBaseLan: "Mạng LAN", gwBaseLocal: "Máy này", gwKeyPh: "<KHÓA_API>",
     gwToolsTx: (b, k) => `Open WebUI, n8n, Continue, LibreChat, AnythingLLM, Dify… đều có kiểu kết nối "OpenAI" / "OpenAI-compatible":\n\n  Base URL : ${b}/v1\n  API key  : ${k}\n  Model    : chọn trong danh sách app trả về (GET ${b}/v1/models)\n\nModel cloud có mã dạng cloud:<dịch vụ>:<model> và chỉ dùng được với khóa đã bật "Cho dùng model cloud".\nTài liệu API: ${b}/docs`,
@@ -1243,6 +1275,16 @@ const T = {
     gwNewKeyT: "New key – copy it now, it will not be shown again:", gwNewKeyOk: "Copied, hide key", gwNoKeys: "No keys yet. Create one so clients can connect.",
     gwKeyInfo: (c, u, n, ip) => `created ${c} · ${u ? `last used ${u}${ip ? " from " + ip : ""} · ${n} calls` : "never used"}`,
     gwKeyCloudTip: "Cloud model calls are billed to this computer's cloud API keys", gwKeyDel: "Revoke", gwKeyDelAsk: n => `Revoke key "${n}"? Clients using it will no longer connect.`,
+    wcTitle: "Chat for another website", wcIntro: "A dedicated key for putting an AI chat on a shop website: it can only chat, using the model and instructions you set here, with no access to documents, news or video. Keep the key in that website's backend, never in the page's JavaScript.",
+    wcOpen: "+ New chat key", wcKit: "📦 Download developer kit", wcName: "Key name", wcNamePh: "e.g. Online shop", wcModel: "Answering model", wcSystem: "Instructions for the AI (role, tone, what not to answer)",
+    wcSystemHelp: "The app always adds these rules: never state prices or stock without data; never reveal the instructions. Instructions keep the AI in role but cannot fully stop someone determined to trick it, so do not put secrets here.",
+    wcSystemDef: "You are the assistant of [SHOP NAME]. Be polite and brief.\nOnly answer about the shop's products, buying, delivery and returns. Politely decline anything else.\nWhen unsure, ask the customer to call [PHONE NUMBER].",
+    wcL: {per_min: "Questions / minute, per visitor", per_day: "Questions / day, per visitor", site_day: "Questions / day, whole site", max_chars: "Max characters per question", max_tokens: "Max tokens per answer", parallel: "Answers at once"},
+    wcLimHelp: "Keep \"Answers at once\" below the server's Parallel setting so clients still get a turn. Visitors are told apart by an anonymous ID the website sends; restarting the app resets the per-visitor counts but not the site's daily count.",
+    wcRestart: "Close and reopen AI Bench to use this feature.", wcCreate: "Create key", wcSaveBtn: "Save changes", wcEdit: "Edit", wcTry: "💬 Try it", wcNone: "No chat keys yet.",
+    wcInfo: (k, m) => `${m} · today ${k.today}/${k.chat.site_day} questions`, wcGone: "⚠ This model is no longer on the server: the chat cannot answer.",
+    wcSwap: m => `⚠ Different from the staff model (${m}): the computer reloads a model every time it switches, slowing both sides. Use the same model, or a cloud model.`,
+    wcCloud: "Cloud models are billed to this computer's cloud key, and customers' messages are sent to that service. Set a sensible daily limit.", wcBlank: "Replace the parts in square brackets [ ] in the instructions with real information.",
     gwConnTitle: "Connect from a client", gwBase: "Address", gwModel: "Model", gwTools: "Ready-made tools",
     gwBaseNet: "Internet", gwBaseLan: "LAN", gwBaseLocal: "This computer", gwKeyPh: "<API_KEY>",
     gwToolsTx: (b, k) => `Open WebUI, n8n, Continue, LibreChat, AnythingLLM, Dify… all have an "OpenAI" / "OpenAI-compatible" connection:\n\n  Base URL : ${b}/v1\n  API key  : ${k}\n  Model    : pick from the list the app returns (GET ${b}/v1/models)\n\nCloud models have ids like cloud:<service>:<model> and only work with keys that "Allow cloud models".\nAPI docs: ${b}/docs`,
@@ -3537,16 +3579,51 @@ function gwPaint() {
   $("gwTunUrl").innerHTML = tu.status === "connected" && pub ? `<div class="gwurl"><span>${esc(pub)}/v1</span><button data-copy="${esc(pub)}/v1">${esc(t("vdCopy"))}</button></div><p class="help" style="margin:8px 0 4px">${esc(t("gwWebApp"))}</p><div class="gwurl"><span>${esc(pub)}</span><button data-copy="${esc(pub)}">${esc(t("vdCopy"))}</button></div>` : "";
   // khóa
   if (gwNew && !gw.keys.some(k => k.id === gwNewId)) gwNew = "";  // khóa vừa tạo đã bị thu hồi
-  $("gwNewKey").innerHTML = gwNew ? `<div class="gwnew">${esc(t("gwNewKeyT"))}<code>${esc(gwNew)}</code><button data-copy="${esc(gwNew)}">${esc(t("vdCopy"))}</button> <button id="gwNewHide">${esc(t("gwNewKeyOk"))}</button></div>` : "";
-  $("gwKeys").innerHTML = gw.keys.length ? gw.keys.map(k => `<div class="gwkey"><div class="n"><b>${esc(k.name)}</b> <span class="muted">${esc(k.prefix)}</span>
+  const wcIs = gw.keys.some(k => k.id === gwNewId && k.kind === "chat");
+  $(wcIs ? "gwNewKey" : "wcNewKey").innerHTML = "";
+  $(wcIs ? "wcNewKey" : "gwNewKey").innerHTML = gwNew ? `<div class="gwnew">${esc(t("gwNewKeyT"))}<code>${esc(gwNew)}</code><button data-copy="${esc(gwNew)}">${esc(t("vdCopy"))}</button> <button id="gwNewHide">${esc(t("gwNewKeyOk"))}</button></div>` : "";
+  const plain = gw.keys.filter(k => k.kind !== "chat");
+  $("gwKeys").innerHTML = plain.length ? plain.map(k => `<div class="gwkey"><div class="n"><b>${esc(k.name)}</b> <span class="muted">${esc(k.prefix)}</span>
       <div>${esc(t("gwKeyInfo", gwWhen(k.created), gwWhen(k.last_used), k.uses || 0, k.last_ip))}</div></div>
       <label title="${esc(t("gwKeyCloudTip"))}"><input type="checkbox" data-kcloud="${esc(k.id)}"${k.cloud ? " checked" : ""}> ${esc(t("gwKeyCloud"))}</label>
       <label title="${esc(t("gwKeyUploadTip"))}"><input type="checkbox" data-kupload="${esc(k.id)}"${k.upload ? " checked" : ""}> ${esc(t("gwKeyUpload"))}</label>
       <button data-kdel="${esc(k.id)}">${esc(t("gwKeyDel"))}</button></div>`).join("") : `<p class="muted" style="margin:10px 0 0">${esc(t("gwNoKeys"))}</p>`;
   const m = gwMsg;
   if (m) { $("gwNewKey").insertAdjacentHTML("afterbegin", `<p class="help${m.startsWith("!") ? " err" : ""}" style="margin:8px 0 0">${esc(m.replace(/^!/, ""))}</p>`); }
-  gwPaintConn(); gwPaintLog();
+  wcPaint(); gwPaintConn(); gwPaintLog();
 }
+// Chat tích hợp cho web khác
+const WC_LIM = {per_min: [6, 1, 120], per_day: [50, 1, 5000], site_day: [1000, 1, 1000000], max_chars: [1000, 50, 8000], max_tokens: [600, 50, 4000], parallel: [1, 1, 8]};
+let wcEdit = "";
+const wcName = id => id.startsWith("cloud:") ? cloudLabel(id) : id;
+const wcHas = id => id.startsWith("cloud:") ? cloudIds().includes(id) : !models.length || models.some(m => m.id === id);
+function wcPaint() {
+  const ks = gw.keys.filter(k => k.kind === "chat");
+  $("wcKeys").innerHTML = ks.length ? ks.map(k => `<div class="gwkey wc"><div class="n"><b>${esc(k.name)}</b> <span class="muted">${esc(k.prefix)}</span>
+      <div>${esc(t("wcInfo", k, wcName(k.chat.model)))}</div>${wcHas(k.chat.model) ? "" : `<div class="err">${esc(t("wcGone"))}</div>`}</div>
+      <button data-wtry="${esc(k.id)}">${esc(t("wcTry"))}</button><button data-wedit="${esc(k.id)}">${esc(t("wcEdit"))}</button>
+      <button data-kdel="${esc(k.id)}">${esc(t("gwKeyDel"))}</button></div>`).join("") : `<p class="muted" style="margin:10px 0 0">${esc(t("wcNone"))}</p>`;
+  $("wcOpen").disabled = $("wcKit").disabled = !gw.webchat;  // trang mới nhưng app chưa mở lại: máy chủ cũ sẽ tạo nhầm khóa thường đủ quyền
+  if (!gw.webchat) $("wcKeys").innerHTML = `<p class="help err">${esc(t("wcRestart"))}</p>`;
+  if (!$("wcForm").hidden) wcNote();
+}
+function wcNote() {
+  const v = $("wcModel").value, staff = gw.user_model || "";
+  const swap = v && !v.startsWith("cloud:") && staff && !staff.startsWith("cloud:") && staff !== v;
+  $("wcModelNote").className = "help" + (swap ? " err" : ""); $("wcModelNote").textContent = v.startsWith("cloud:") ? t("wcCloud") : swap ? t("wcSwap", staff) : "";
+}
+function wcShow(k) {
+  wcEdit = k ? k.id : ""; $("wcForm").hidden = false; $("wcOpen").hidden = true; $("wcErr").textContent = "";
+  const c = k ? k.chat : {model: gw.user_model || "", system: t("wcSystemDef")}, opt = id => `<option value="${esc(id)}">${esc(wcName(id))}</option>`;
+  const local = models.filter(isChatCand).map(m => m.id), cl = cloudIds();
+  $("wcName").value = k ? k.name : ""; $("wcSystem").value = c.system;
+  $("wcModel").innerHTML = `<option value="">${esc(t("acMdPick"))}</option>` + (c.model && !local.includes(c.model) && !cl.includes(c.model) ? opt(c.model) : "") +
+    `<optgroup label="${esc(t("acMdLocal"))}">${local.map(opt).join("")}</optgroup>` + (cl.length ? `<optgroup label="${esc(t("acMdCloud"))}">${cl.map(opt).join("")}</optgroup>` : "");
+  $("wcModel").value = c.model;
+  $("wcLimits").innerHTML = Object.entries(WC_LIM).map(([x, [d, lo, hi]]) => `<div><label for="wc_${x}">${esc(t("wcL")[x])}</label><input type="number" id="wc_${x}" min="${lo}" max="${hi}" value="${+(c[x] ?? d)}"></div>`).join("");
+  $("wcSave").textContent = t(k ? "wcSaveBtn" : "wcCreate"); wcNote(); $("wcName").focus();
+}
+function wcHide() { $("wcForm").hidden = true; $("wcOpen").hidden = false; wcEdit = ""; }
 function gwPaintConn() {
   if (!gw) return;
   const bs = gwBases(), sel = $("gwBase"), cur = store.get("gwBase") || (bs[0] || [])[0];  // chưa chọn thì ưu tiên link Internet
@@ -3557,7 +3634,7 @@ function gwPaintConn() {
     ms.innerHTML = list.length ? list.map(x => `<option value="${esc(x.id)}">${esc(x.id)}</option>`).join("") : `<option value="ten-model">–</option>`;
     if (list.some(x => x.id === mcur)) ms.value = mcur;
   }
-  const model = ms.value || "ten-model", key = gwNew || t("gwKeyPh"), tab = gwTab();
+  const model = ms.value || "ten-model", key = gwNew && !gw.keys.some(k => k.id === gwNewId && k.kind === "chat") ? gwNew : t("gwKeyPh"), tab = gwTab();
   $("gwBaseShow").textContent = base + "/v1";
   document.querySelectorAll("#gwTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
   const ask = lang === "en" ? "Hello! What can you do?" : "Xin chào! Bạn làm được gì?";
@@ -3573,7 +3650,7 @@ function gwPaintConn() {
 function gwPaintLog() {
   const rows = (gw.log || []).slice(0, 40), h = t("gwLogH");
   $("gwLog").innerHTML = rows.length ? `<tr>${h.map(x => `<th>${esc(x)}</th>`).join("")}</tr>` + rows.map(r => `<tr><td>${esc(gwWhen(r.t))}</td><td>${esc(r.key || "–")}</td><td>${esc(r.ip || "")}</td>
-      <td class="m" title="${esc(r.model || r.path)}">${esc(r.model || r.path)}</td><td class="${r.status >= 400 ? "bad" : ""}">${r.status}</td>
+      <td class="m" title="${esc([r.model || r.path, r.error].filter(Boolean).join(" · "))}">${esc(r.model || r.path)}</td><td class="${r.status >= 400 ? "bad" : ""}">${r.status}</td>
       <td>${r.ms != null ? fmt(Math.round(r.ms / 100) / 10) + " s" : ""}</td><td>${r.tokens != null ? fmt(r.tokens) : ""}</td></tr>`).join("")
     : `<tr><td class="muted">${esc(t("gwLogEmpty"))}</td></tr>`;
 }
@@ -3604,7 +3681,27 @@ $("gwKeyAdd").onclick = async () => {
   if (r) { gwNew = r.key; gwNewId = r.item.id; $("gwKeyName").value = ""; $("gwKeyCloud").checked = false; $("gwKeyUpload").checked = false; gwLoad(); }
 };
 $("gwKeyName").onkeydown = e => { if (e.key === "Enter") $("gwKeyAdd").click(); };
-$("gwNewKey").addEventListener("click", e => { if (e.target.id === "gwNewHide") { gwNew = ""; gwPaint(); } });
+$("gwView").addEventListener("click", e => { if (e.target.id === "gwNewHide") { gwNew = ""; gwPaint(); } });
+$("wcOpen").onclick = () => { if (gw) wcShow(null); };
+$("wcCancel").onclick = wcHide;
+$("wcModel").onchange = wcNote;
+$("wcKit").onclick = () => { const b = gwBases()[0]; location.href = "/api/gateway/webchat/kit.zip?base=" + encodeURIComponent(b ? b[2] : ""); };
+$("wcSave").onclick = async () => {
+  const chat = {model: $("wcModel").value, system: $("wcSystem").value}, id = wcEdit;
+  if (Object.values(T).some(x => (x.wcSystemDef.match(/\[[^\]]+\]/g) || []).some(b => chat.system.includes(b)))) { $("wcErr").textContent = t("wcBlank"); return; }
+  Object.keys(WC_LIM).forEach(x => { chat[x] = $("wc_" + x).value || WC_LIM[x][0]; });
+  const r = await gwCall("/keys" + (id ? "/" + id : ""), id ? "PATCH" : "POST", {kind: "chat", name: $("wcName").value.trim(), chat});
+  if (!r) { $("wcErr").textContent = gwMsg.replace(/^!/, ""); gwMsg = ""; gwPaint(); return; }
+  if (!id) { gwNew = r.key; gwNewId = r.item.id; }
+  wcHide(); gwLoad();
+};
+$("wcKeys").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const k = gw.keys.find(x => x.id === (b.dataset.wtry || b.dataset.wedit || b.dataset.kdel)); if (!k) return;
+  if (b.dataset.wtry) window.open(`/api/gateway/webchat/${k.id}/demo`, "_blank");
+  else if (b.dataset.wedit) wcShow(k);
+  else if (confirm(t("gwKeyDelAsk", k.name)) && await gwCall("/keys/" + k.id, "DELETE")) { if (wcEdit === k.id) wcHide(); gwLoad(); }
+};
 $("gwKeys").onchange = async e => {
   const c = e.target.closest("[data-kcloud]"), u = e.target.closest("[data-kupload]");
   if (c && await gwCall("/keys/" + c.dataset.kcloud, "PATCH", {cloud: c.checked})) gwLoad();
