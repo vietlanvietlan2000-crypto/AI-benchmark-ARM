@@ -45,6 +45,61 @@
         }
         return $null
     }
+    function Expand-ZipFile($zip, $to) {
+        # .NET instead of Expand-Archive: works under every execution policy. / Dung .NET de khong phu thuoc execution policy.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $to)
+    }
+    function Install-Uv($bin) {
+        # uv's own script stops (and closes this window) when the execution policy is Restricted / AllSigned. So run it in a
+        # child process that is allowed to run scripts: only that process, the Windows setting is not changed.
+        # Script cua uv tu dung va dong cua so nay khi execution policy chan script -> chay no trong tien trinh con duoc
+        # phep chay script; khong doi thiet lap cua Windows.
+        $oldModules = $env:PSModulePath
+        $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        foreach ($try in 1..2) {
+            $code = 1
+            try {
+                $env:PSModulePath = $null   # started from PowerShell 7, its module path breaks Windows PowerShell 5.1
+                & $ps -NoProfile -ExecutionPolicy Bypass -Command "`$ErrorActionPreference = 'Stop'; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression" | Out-Host
+                $code = $LASTEXITCODE
+            } catch { Note $_.Exception.Message } finally { $env:PSModulePath = $oldModules }
+            if ($code -eq 0 -and (Test-Path (Join-Path $bin 'uv.exe'))) { return }
+        }
+
+        # Policy forced by the company, or astral.sh unreachable: take the official uv.exe (uv's own server, then GitHub) and check its SHA-256.
+        # Chinh sach cong ty van chan, hoac khong vao duoc astral.sh: lay uv.exe chinh thuc (may chu cua uv, roi GitHub) va kiem tra SHA-256.
+        Warn 'uv script did not work, downloading uv.exe directly / Script cua uv khong chay duoc, dang tai thang uv.exe...'
+        $cpuName = if ($PyArch -eq 'arm64') { 'aarch64' } else { 'x86_64' }
+        $uvZip = "uv-$cpuName-pc-windows-msvc.zip"
+        $uvUrls = @("https://releases.astral.sh/github/uv/releases/download/0.14.0/$uvZip", "https://github.com/astral-sh/uv/releases/latest/download/$uvZip")
+        $work = Join-Path ([IO.Path]::GetTempPath()) ('aibench-uv-' + [Guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Force -Path $work | Out-Null
+        $oldProgress = $ProgressPreference; $ProgressPreference = 'SilentlyContinue'
+        try {
+            foreach ($try in 1..4) {
+                $uvUrl = $uvUrls[($try - 1) % 2]
+                Note "$uvUrl (about 16 MB, please wait / khoang 16 MB, vui long doi)"
+                try {
+                    Invoke-WebRequest -Uri "$uvUrl.sha256" -OutFile "$work\uv.sha256" -UseBasicParsing
+                    Invoke-WebRequest -Uri $uvUrl -OutFile "$work\uv.zip" -UseBasicParsing
+                    $want = ([IO.File]::ReadAllText("$work\uv.sha256").Trim() -split '\s+')[0]
+                    $have = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes("$work\uv.zip"))) -replace '-', ''
+                    if ($want -notmatch '^[0-9a-fA-F]{64}$' -or $have -ne $want) { throw 'uv.zip is damaged (wrong SHA-256) / file uv.zip bi loi' }
+                    break
+                } catch {
+                    if ($try -eq 4) { Fail "Could not download uv: $($_.Exception.Message) / Khong tai duoc uv, hay kiem tra mang." }
+                    Note "Download failed, retrying ($try/4) / Tai loi, dang thu lai..."; Start-Sleep -Seconds 3
+                }
+            }
+            Expand-ZipFile "$work\uv.zip" "$work\out"
+            New-Item -ItemType Directory -Force -Path $bin | Out-Null
+            Get-ChildItem "$work\out" -Recurse -Filter 'uv*.exe' | ForEach-Object { Copy-Item $_.FullName $bin -Force }
+        } finally {
+            $ProgressPreference = $oldProgress
+            Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+        }
+    }
 
     Write-Host "`n  AI BENCH SPARK - installer / trinh cai dat (Ollama / LM Studio - Windows on ARM)" -ForegroundColor Cyan
     try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
@@ -95,7 +150,7 @@
         Note $url
         Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
         Note 'Extracting / Dang giai nen...'
-        Expand-Archive -Path $zip -DestinationPath $tmp -Force
+        Expand-ZipFile $zip $tmp
         $src = (Get-ChildItem -Path $tmp -Directory | Select-Object -First 1).FullName
     }
     # Copy over the program files. Your results/, documents and chat history stay untouched (they are not in the repo).
@@ -112,7 +167,7 @@
     if (-not (Get-Command uv -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $uvBin 'uv.exe'))) { $env:Path = "$uvBin;$env:Path" }
     if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
         Note 'uv is missing, installing it / Chua co uv, dang cai...'
-        Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
+        Install-Uv $uvBin
         $env:Path = "$uvBin;$env:Path"
         if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { Fail 'uv could not be installed. See https://docs.astral.sh/uv/ / Khong cai duoc uv.' }
     }
@@ -124,7 +179,7 @@
         Note "uv $uvVer is too old, updating / uv qua cu, dang cap nhat..."
         cmd /c "uv self update 2>&1"
         if ($LASTEXITCODE -ne 0) {
-            Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
+            Install-Uv $uvBin
             $env:Path = "$uvBin;$env:Path"
         }
         Ok ("uv: " + (uv --version))
