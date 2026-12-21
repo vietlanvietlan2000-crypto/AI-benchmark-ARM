@@ -42,3 +42,5 @@ chat_index.json
 gateway_owners.json
 # Tai khoan web app: ma bam mat khau, phien dang nhap, lich su tro chuyen cua tung nguoi
 /accounts/
+# Trang Gioi thieu: link nhap tay va link lay tu GitHub cua may nay
+about_config.json

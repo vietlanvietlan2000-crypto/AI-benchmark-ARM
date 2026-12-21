@@ -28,7 +28,7 @@ import httpx
 from fastapi import Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 
-from . import accounts, llmcloud, rag
+from . import about, accounts, llmcloud, rag
 from . import runtime as rt
 from .core import ROOT
 from .gateway import BRAND, COOKIE, ApiError, _auth, _client_ip, _lock, _log, _same_origin, _touch, api, force_model, load
@@ -382,7 +382,15 @@ async def me(req: Request) -> dict[str, Any]:
     return {"id": k["id"], "name": k["name"], "cloud": bool(k.get("cloud")), "upload": bool(k.get("upload")), "server": BRAND,
             "runtime": rt.name(), "features": feats, "account": bool(k.get("account")), "username": k.get("username", ""),
             "role": k.get("role", ""), "role_name": accounts.ROLES.get(k.get("role", ""), ""), "must_change": bool(k.get("must_change")),
-            "model_locked": bool(k.get("model_locked")), "model": load()["user_model"] if k.get("model_locked") else ""}
+            "about": True, "model_locked": bool(k.get("model_locked")), "model": load()["user_model"] if k.get("model_locked") else ""}
+
+
+@api.get("/v1/about")
+async def about_page(req: Request) -> dict[str, Any]:
+    """Trang Giới thiệu của web app: tác giả, bản quyền, link cài đặt và link phần mềm khác."""
+    _auth(req)
+    await about.refresh()
+    return {"server": BRAND, **about.public()}
 
 
 def _plain_http(req: Request) -> bool:

@@ -36,6 +36,7 @@ button.bad{color:var(--bad)}
 input,select,textarea{background:var(--bg2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;outline:none;min-width:0;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--acbg)}
 select{cursor:pointer}
+.btnl{display:inline-block;padding:9px 16px;border-radius:10px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;font-weight:600}
 a{color:var(--ac);text-decoration:none}a:hover{text-decoration:underline}
 .hide{display:none!important}
 .mu{color:var(--mu)}.err{color:var(--bad);white-space:pre-wrap}.small{font-size:13px}
@@ -983,6 +984,23 @@ function pwSheet() {
     catch (x) { if ($("pwE")) { $("pwE").textContent = x.message; $("pwGo").disabled = false; } }
   };
 }
+async function aboutPage() {
+  setBack("Giới thiệu", () => setView("more"));
+  $("moreBox").innerHTML = `<p class="st">${DOTS}<span>Đang tải…</span></p>`;
+  let a; try { a = await api("/v1/about"); } catch (e) { if (backFn && view === "more") $("moreBox").innerHTML = `<div class="card"><p class="err" style="margin:0">${esc(e.message)}</p></div>`; return; }
+  if (!backFn || view !== "more") return;   // đã chuyển sang trang khác trong lúc tải
+  const btn = (u, s) => `<a class="btnl" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`;
+  $("moreBox").innerHTML = `<div class="card"><div class="row" style="gap:14px"><img src="/icon-192.png" alt="" style="width:60px;height:60px;border-radius:16px"><div style="min-width:0"><b style="font-size:19px">${esc(a.server)}</b><br><span class="mu small">Phát triển bởi ${esc(a.author)} · Phiên bản ${esc(a.version)}</span></div></div>
+      <p style="margin:14px 0 0">Trợ lý AI chạy trên máy chủ riêng: trò chuyện, tra tài liệu, dịch tin tức và video. Phần mềm này cũng đo hiệu năng card đồ họa khi chạy AI.</p></div>
+    <div class="card"><h3>Link cài đặt</h3><p class="sub">Cài ${esc(a.server)} trên máy tính Windows của bạn.</p>${btn(a.install.url, "Mở trang cài đặt")}
+      ${a.install.command ? `<p class="sub" style="margin:14px 0 6px">Hoặc mở PowerShell và dán lệnh này:</p><div class="codeb"><pre><code>${esc(a.install.command)}</code></pre></div><button class="sm" id="abCp" style="margin-top:8px">Chép lệnh</button>` : ""}</div>
+    ${a.drive.url ? `<div class="card"><h3>Phần mềm khác</h3><p class="sub">${esc(a.drive.note || "Thư mục phần mềm trên cloud.")}</p>${btn(a.drive.url, "Mở thư mục phần mềm")}</div>` : ""}
+    <div class="card"><h3>Bản quyền</h3><p style="margin:6px 0 8px">© ${esc(a.year)} ${esc(a.author)}. Giữ bản quyền tác giả.</p>
+      <p class="sub">Phát hành theo giấy phép ${esc(a.license)}: được dùng, sửa và chia sẻ lại, miễn là giữ dòng ghi bản quyền này. LM Studio, Ollama, các model AI và phần mềm trong thư mục tải thuộc về chủ sở hữu của chúng và có giấy phép riêng.</p>
+      ${a.license_text ? `<button class="sm" id="abLic">Xem toàn văn giấy phép</button>` : ""}</div>`;
+  if ($("abCp")) $("abCp").onclick = () => navigator.clipboard.writeText(a.install.command).then(() => toast("Đã chép"), () => toast("Không chép được, hãy bôi đen lệnh để chép"));
+  if ($("abLic")) $("abLic").onclick = () => sheet(`<h3 style="margin:0">Giấy phép ${esc(a.license)}</h3><pre>${esc(a.license_text)}</pre>`);
+}
 function morePage() {
   const t = ls.get("theme", "auto"), old = me.account ? ls.get("convs", [], "").filter(c => c.msgs?.length) : [];
   $("moreBox").innerHTML = `<div class="card"><div class="row"><div class="av" style="width:44px;height:44px;font-size:17px">${esc((me.name || "?")[0].toUpperCase())}</div><div style="flex:1;min-width:0"><b>${esc(me.name)}</b><br><span class="mu small">${me.account ? `${esc(me.username)} · ${esc(me.role_name)}` : "Đăng nhập bằng khóa API"}</span></div><button class="bad" id="logout">Đăng xuất</button></div>
@@ -993,7 +1011,9 @@ function morePage() {
     <div class="card"><h3>Cài như app</h3><p class="sub" style="margin:0">Android (Chrome): ⋮ → <b>Thêm vào màn hình chính</b>. iPhone (Safari): nút Chia sẻ → <b>Thêm vào MH chính</b>. Máy tính (Chrome, Edge): biểu tượng cài đặt ở thanh địa chỉ.</p></div>
     <div class="card"><h3>Dữ liệu của bạn</h3><p class="sub">${me.account ? "Lịch sử trò chuyện lưu trên máy chủ theo tài khoản, đăng nhập ở thiết bị nào cũng thấy. Danh sách bài dịch và video chỉ lưu trên máy / trình duyệt này." : "Lịch sử trò chuyện, danh sách bài dịch và video của bạn chỉ lưu trên máy / trình duyệt này."}</p>
       <p class="small" style="margin:0 0 12px">${convs.length} cuộc trò chuyện · ${mine.get("news").length} bài dịch · ${mine.get("videos").length} video</p>
-      <div class="row" style="flex-wrap:wrap"><button class="sm bad" id="clrChat">Xóa lịch sử trò chuyện</button><button class="sm bad" id="clrLists">Xóa danh sách bài dịch và video</button></div></div>`;
+      <div class="row" style="flex-wrap:wrap"><button class="sm bad" id="clrChat">Xóa lịch sử trò chuyện</button><button class="sm bad" id="clrLists">Xóa danh sách bài dịch và video</button></div></div>
+    ${me.about ? `<div class="card"><h3>Giới thiệu</h3><p class="sub">Tác giả, bản quyền, link cài đặt và phần mềm khác.</p><button id="toAbout">ℹ️ Về ${esc(me.server)}</button></div>` : ""}`;
+  if ($("toAbout")) $("toAbout").onclick = aboutPage;
   $("logout").onclick = () => { if (confirm("Đăng xuất khỏi máy chủ?")) logout(); };
   if ($("chPw")) $("chPw").onclick = pwSheet;
   if ($("imp")) $("imp").onclick = async () => {

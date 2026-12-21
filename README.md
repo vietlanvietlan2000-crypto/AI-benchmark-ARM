@@ -448,6 +448,19 @@ Mã nguồn: `aibench/gateway.py` (API chuẩn OpenAI, khóa, đường hầm), 
 
 **App cho máy con (không cần lập trình):** app Windows `AI Bench Client.exe` (trò chuyện, đính kèm file để hỏi, dịch, viết và tóm tắt) nằm trong thư mục `client/` của repo [AI-benchmark](https://github.com/vietlanvietlan2000-crypto/AI-benchmark/tree/main/client). App dùng chung được cho máy chủ ARM này vì API giống hệt nhau.
 
+### Trang Giới thiệu, bản quyền và link tải
+
+Tab **Giới thiệu** trên máy chủ (web app máy con: **Cài đặt → Về AI Bench Spark**) ghi tác giả, phiên bản, giấy phép, link cài đặt và
+link thư mục phần mềm khác (vd. Google Drive chứa MSI Afterburner). Tên tác giả nằm trong `aibench/about.py` và `LICENSE`, không sửa
+được từ giao diện. Mỗi link chọn được cách lấy ở ô **Cấu hình link**:
+
+- **Tự động**: link cài đặt là kho GitHub của phần mềm này; link Drive đọc từ `aibench/about.json` trên nhánh `main` của kho
+  [AI-benchmark](https://github.com/vietlanvietlan2000-crypto/AI-benchmark) (dùng chung cho cả bản x86 và ARM). Tác giả sửa `drive_url` và `drive_note` trong
+  file đó là mọi máy đang để tự động nhận link mới sau tối đa khoảng 6 giờ, hoặc ngay khi bấm **Lấy link mới ngay**. Mất mạng thì dùng link lần trước.
+- **Bằng tay**: dán link khác trên máy chủ, lưu ở `about_config.json` (chỉ nằm trên máy đó). Chỉ nhận link `https://`.
+
+Chưa có link Drive thì web app máy con không hiện mục Phần mềm khác. Thư mục Drive phải chia sẻ "Bất kỳ ai có đường liên kết".
+
 ## Cấu trúc
 
 ```
@@ -459,6 +472,7 @@ aibench/
   translate.py         Dịch tin: tải bài báo, tách thân bài + ảnh, dịch sang tiếng Việt
   video.py             Video: lấy video YouTube/TikTok/Facebook/Instagram, chép lời (phụ đề / Whisper / cloud), tải clip, dịch
   gateway.py           Máy chủ cho máy con: API chuẩn OpenAI có khóa, Cloudflare Tunnel ra Internet, nhật ký
+  about.py             Trang Giới thiệu: tác giả, bản quyền, link cài đặt và link phần mềm khác (about.json: link mặc định)
   accounts.py          Tài khoản web app: mật khẩu, vai trò, phiên đăng nhập, lịch sử trò chuyện theo tài khoản
   remote.py            Máy chủ cho máy con: tra tài liệu, dịch tin, video, job chạy nền, tải tài liệu lên, web app điện thoại
   lmstudio.py          Gọi LM Studio, cùng các hàm với ollama.py (nạp/gỡ model qua lệnh lms)

@@ -488,6 +488,21 @@
   .acu .l2 .sp { flex: 1; } .acu button { padding: 4px 9px; font-size: 12px; }
   .actag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; }
   .actag.ok { color: var(--ok); border-color: var(--ok); } .actag.warn { color: var(--warn); border-color: var(--warn); } .actag.bad { color: var(--bad); border-color: var(--bad); }
+  #abView { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px 24px; max-width: 1300px; margin: 0 auto; align-items: start; }
+  #abView[hidden] { display: none; }
+  @media (max-width: 900px) { #abView { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+  header > .seg { max-width: 100%; overflow-x: auto; } header > .seg button { white-space: nowrap; flex: 0 0 auto; }
+  .abhero { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } .abhero img { width: 84px; height: 84px; object-fit: contain; }
+  .abhero .nm { font-size: 24px; font-weight: 700; line-height: 1.2; } .abhero .by { color: var(--muted); margin-top: 4px; }
+  #abView p { margin: 12px 0 0; line-height: 1.65; max-width: 70ch; } #abView p.help { margin: 6px 0 0; }
+  #abView ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.7; }
+  .ablink { display: inline-block; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-text); font-weight: 700; text-decoration: none; }
+  .ablink:hover { filter: brightness(1.08); } .ablink:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .aburl { color: var(--muted); font-size: 12.5px; word-break: break-all; }
+  #abView details { margin-top: 12px; } #abView summary { cursor: pointer; color: var(--accent); }
+  #abView details pre { white-space: pre-wrap; margin: 8px 0 0; padding: 12px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; max-height: 300px; overflow: auto; }
+  .abset + .abset { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .abset > b { display: block; margin-bottom: 8px; } .abset input { width: 100%; box-sizing: border-box; }
   .acroles { width: 100%; border-collapse: collapse; font-size: 12.5px; } .acroles th, .acroles td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: center; }
   .acroles th:first-child, .acroles td:first-child { text-align: left; }
   #acNew pre { white-space: pre-wrap; margin: 6px 0 8px; padding: 8px 10px; background: var(--soft); border-radius: 6px; font-size: 12.5px; }
@@ -500,7 +515,7 @@
     <img id="logo" src="/logo-mark.png" alt="Tech by Lân" data-full="/logo.png">
     <div><div class="name">Tech by Lân</div><div class="sub"><b>AI Bench Spark</b> · <span data-i18n="tagline"></span></div></div>
   </div>
-  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button><button id="viewVd" data-i18n="viewVd"></button><button id="viewGw" data-i18n="viewGw"></button><button id="viewAc" data-i18n="viewAc"></button></div>
+  <div class="seg" role="group"><button id="viewBench">Benchmark</button><button id="viewChat">Chatbot</button><button id="viewTr" data-i18n="viewTr"></button><button id="viewVd" data-i18n="viewVd"></button><button id="viewGw" data-i18n="viewGw"></button><button id="viewAc" data-i18n="viewAc"></button><button id="viewAb" data-i18n="viewAb"></button></div>
   <span class="pill"><span class="dot" id="lmDot"></span><select id="rtSel" class="rtsel" data-i18n-title="rtTip"><option value="lmstudio">LM Studio</option><option value="ollama">Ollama</option></select><span id="lmText">…</span>
     <button id="lmStart" hidden data-i18n="lmStartBtn"></button></span>
   <span class="pill" id="gpuText">GPU…</span>
@@ -824,6 +839,38 @@
     </div>
   </div>
 </section>
+<section id="abView" hidden>
+  <div>
+    <div class="card">
+      <div class="abhero"><img src="/logo-mark.png" alt=""><div><div class="nm" id="abName"></div><div class="by" id="abBy"></div></div></div>
+      <p data-i18n="abDesc"></p>
+      <ul id="abFeat"></ul>
+    </div>
+    <div class="card"><h2 data-i18n="abInsTitle"></h2><div id="abIns"></div></div>
+    <div class="card" id="abDrvCard"><h2 data-i18n="abDrvTitle"></h2><div id="abDrv"></div></div>
+    <div class="card">
+      <h2 data-i18n="abCopyTitle"></h2>
+      <div id="abCopy"></div>
+      <details id="abLicBox"><summary data-i18n="abLicShow"></summary><pre id="abLic"></pre></details>
+    </div>
+  </div>
+  <div class="card">
+    <h2 data-i18n="abSetTitle"></h2>
+    <p class="help" data-i18n="abSetIntro" style="margin:0 0 14px"></p>
+    <div class="abset"><b data-i18n="abInsTitle"></b>
+      <div class="seg" role="group" data-ab="install"><button data-m="auto" data-i18n="abAuto"></button><button data-m="manual" data-i18n="abManual"></button></div>
+      <div id="abInsMan"><label for="abInsUrl" data-i18n="abUrl"></label><input type="text" id="abInsUrl" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://github.com/…"></div>
+      <p class="help" id="abInsHelp"></p></div>
+    <div class="abset"><b data-i18n="abDrvTitle"></b>
+      <div class="seg" role="group" data-ab="drive"><button data-m="auto" data-i18n="abAuto"></button><button data-m="manual" data-i18n="abManual"></button></div>
+      <div id="abDrvMan"><label for="abDrvUrl" data-i18n="abUrl"></label><input type="text" id="abDrvUrl" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/…">
+        <label for="abDrvNote" data-i18n="abNote"></label><input type="text" id="abDrvNote" maxlength="200" autocomplete="off" data-i18n-ph="abNotePh">
+        <p class="help" data-i18n="abShareTip"></p></div>
+      <p class="help" id="abDrvHelp"></p>
+      <div class="gwrow"><button id="abFetch" data-i18n="abFetch"></button></div></div>
+    <div class="gwrow" style="margin-top:18px"><button class="primary" id="abSave" data-i18n="abSave"></button><span class="help" id="abMsg" role="status"></span></div>
+  </div>
+</section>
 <div id="llmCloud" hidden><div class="box">
   <div class="vh"><b data-i18n="lcTitle"></b><button id="lcClose">✕</button></div>
   <div class="lcbody">
@@ -970,6 +1017,17 @@ const T = {
     vdCk2: "Mở trang của nền tảng (vd. instagram.com) và đăng nhập tài khoản.", vdCk3: "Bấm biểu tượng tiện ích → Export để lưu file cookies.txt.",
     vdCk4: "Quay lại đây, bấm Nạp file ở dòng của nền tảng đó và chọn file vừa lưu.",
     vdCkNote: "Cookie cho phép truy cập tài khoản của bạn: file chỉ lưu trên máy này (thư mục video_cookies), không đưa lên GitHub. Nên dùng một tài khoản phụ. Cookie hết hạn thì xuất và nạp lại.",
+    viewAb: "Giới thiệu", abDesc: "Phần mềm đo hiệu năng card đồ họa khi chạy AI và biến máy tính của bạn thành máy chủ AI riêng. Model chạy ngay trên máy của bạn qua LM Studio hoặc Ollama; chỉ khi bạn chọn model cloud thì nội dung mới được gửi tới dịch vụ đó.",
+    abFeats: ["Benchmark GPU, đọc ảnh và phân tích hóa đơn", "Chatbot hỏi đáp trên tài liệu của bạn", "Dịch tin tức, chép lời và dịch video", "Máy chủ AI cho điện thoại, máy con và web khác"],
+    abBy: v => `Phát triển bởi ${v.author} · Phiên bản ${v.version}`, abInsTitle: "Link cài đặt", abInsOpen: "Mở trang cài đặt", abInsCmd: "Hoặc mở PowerShell trên máy cần cài và dán lệnh này:",
+    abDrvTitle: "Phần mềm khác", abDrvOpen: "Mở thư mục phần mềm", abDrvNone: "Chưa có link thư mục phần mềm. Chọn Bằng tay ở phần cấu hình rồi dán link vào. Khi chưa có link, web app của máy con không hiện mục này.",
+    abCopyTitle: "Bản quyền", abCopy1: v => `© ${v.year} ${v.author}. Giữ bản quyền tác giả.`, abCopy2: v => `Phát hành theo giấy phép ${v.license}: được dùng, sửa và chia sẻ lại, miễn là giữ dòng ghi bản quyền này.`,
+    abCopy3: "LM Studio, Ollama, các model AI và phần mềm trong thư mục tải thuộc về chủ sở hữu của chúng và có giấy phép riêng.", abLicShow: "Xem toàn văn giấy phép",
+    abSetTitle: "Cấu hình link", abSetIntro: "Link ở đây hiện trên trang này và trong web app của máy con.", abAuto: "Tự động", abManual: "Bằng tay", abUrl: "Link", abNote: "Trong thư mục có gì", abNotePh: "MSI Afterburner, …",
+    abShareTip: "Trên Google Drive, đặt quyền chia sẻ là \"Bất kỳ ai có đường liên kết\" (Người xem), nếu không người khác sẽ không mở được.",
+    abInsAutoHelp: "Dùng kho GitHub chính thức của phần mềm này.", abInsManHelp: "Trang chỉ hiện link bạn dán, không hiện lệnh PowerShell.",
+    abDrvAuto: d => d ? `Lấy từ GitHub của tác giả, lần gần nhất ${d}.` : "Lấy từ GitHub của tác giả. Chưa lấy được lần nào, đang dùng link kèm theo phần mềm.", abDrvErr: e => ` Lần thử vừa rồi bị lỗi (${e}).`,
+    abFetch: "Lấy link mới ngay", abSave: "Lưu", abSaved: "Đã lưu", abOld: "Hãy đóng rồi mở lại AI Bench để dùng trang này.",
     viewAc: "Tài khoản", acNewTitle: "Thêm tài khoản", acNewIntro: "Người dùng đăng nhập web app bằng tên và mật khẩu. App tự tạo mật khẩu tạm; người dùng phải đổi ở lần đăng nhập đầu.",
     acName: "Họ tên", acNamePh: "vd. Nguyễn Thị Lan", acUser: "Tên đăng nhập (không dấu)", acRole: "Vai trò", acAdd: "Tạo tài khoản",
     acRoleN: {admin: "Quản trị", staff: "Nhân viên", guest: "Khách"},
@@ -1233,6 +1291,17 @@ const T = {
     vdCk2: "Open the platform's site (e.g. instagram.com) and log in.", vdCk3: "Click the extension icon → Export to save cookies.txt.",
     vdCk4: "Come back here, click Load file on that platform's row and pick the saved file.",
     vdCkNote: "Cookies give access to your account: the file stays on this computer only (video_cookies folder) and is never pushed to GitHub. A secondary account is a good idea. When cookies expire, export and load them again.",
+    viewAb: "About", abDesc: "Measures how fast your graphics card runs AI and turns your PC into a private AI server. Models run on your own machine through LM Studio or Ollama; content is sent to a cloud service only when you pick a cloud model.",
+    abFeats: ["GPU, vision and invoice benchmarks", "Chatbot that answers from your documents", "News translation, video transcripts and translation", "AI server for phones, client PCs and other websites"],
+    abBy: v => `Developed by ${v.author} · Version ${v.version}`, abInsTitle: "Install link", abInsOpen: "Open the install page", abInsCmd: "Or open PowerShell on the PC and paste this command:",
+    abDrvTitle: "Other software", abDrvOpen: "Open the software folder", abDrvNone: "No software folder link yet. Choose Manual in the settings and paste one. Until then the clients' web app hides this section.",
+    abCopyTitle: "Copyright", abCopy1: v => `© ${v.year} ${v.author}.`, abCopy2: v => `Released under the ${v.license} license: you may use, modify and share it as long as this copyright notice is kept.`,
+    abCopy3: "LM Studio, Ollama, the AI models and the software in the download folder belong to their owners and have their own licenses.", abLicShow: "Read the full license",
+    abSetTitle: "Link settings", abSetIntro: "These links appear on this page and in the clients' web app.", abAuto: "Automatic", abManual: "Manual", abUrl: "Link", abNote: "What the folder contains", abNotePh: "MSI Afterburner, …",
+    abShareTip: "In Google Drive, set sharing to \"Anyone with the link\" (Viewer), otherwise other people cannot open it.",
+    abInsAutoHelp: "Uses this software's official GitHub repository.", abInsManHelp: "The page shows only the link you paste, without the PowerShell command.",
+    abDrvAuto: d => d ? `Taken from the author's GitHub, last updated ${d}.` : "Taken from the author's GitHub. Not fetched yet, using the link shipped with the app.", abDrvErr: e => ` The last attempt failed (${e}).`,
+    abFetch: "Get the latest link now", abSave: "Save", abSaved: "Saved", abOld: "Close and reopen AI Bench to use this page.",
     viewAc: "Accounts", acNewTitle: "Add an account", acNewIntro: "People sign in to the web app with a username and password. The app creates a temporary password; it must be changed at the first sign-in.",
     acName: "Full name", acNamePh: "e.g. Lan Nguyen", acUser: "Username (no accents)", acRole: "Role", acAdd: "Create account",
     acRoleN: {admin: "Admin", staff: "Staff", guest: "Guest"},
@@ -1407,7 +1476,7 @@ const D = {
   "Đang chuẩn bị âm thanh để gửi lên cloud…": "Preparing the audio for the cloud…", "Đang dịch…": "Translating…",
   "Phụ đề tự động của nền tảng": "Platform's automatic subtitles", "Phụ đề của người đăng": "Uploader's subtitles",
   "Video này không có tiếng (chỉ có hình) nên không có lời để chép.": "This video has no audio track, so there is nothing to transcribe.",
-  "Link này không phải link video được hỗ trợ.": "This is not a supported video link.", "Video chưa có bản chép lời": "The video has no transcript yet",
+  "Link không hợp lệ. Hãy dán nguyên link bắt đầu bằng https://": "Invalid link. Paste the full link starting with https://", "Link này không phải link video được hỗ trợ.": "This is not a supported video link.", "Video chưa có bản chép lời": "The video has no transcript yet",
   "Tên đăng nhập gồm 3–32 ký tự: chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới": "Usernames are 3–32 characters: plain letters, digits, dot, hyphen, underscore",
   "Tên đăng nhập này đã có": "This username is already taken", "Vai trò không hợp lệ": "Invalid role", "Không có tài khoản này": "No such account",
   "Hãy đặt tên cho khóa (vd. tên máy con hoặc tên người dùng)": "Give the key a name (e.g. the client machine or user)",
@@ -2131,7 +2200,7 @@ function applyLang() {
   $("langVi").classList.toggle("on", lang === "vi"); $("langEn").classList.toggle("on", lang === "en");
   $("logo").title = t("logoTip");
   paintTools(); paintStatus(); paintDirs(); paintChat(); paintDocs(); paintConvs(); paintConvName(); paintCloud();
-  paintLlm(); paintTr(); paintTrList(); vdPaintAll(); gwPaint(); acPaintForm(); acPaint();
+  paintLlm(); paintTr(); paintTrList(); vdPaintAll(); gwPaint(); acPaintForm(); acPaint(); abPaint();
   if (mods.length) {
     const keep = formParams();  // giữ lại những gì người dùng đã nhập
     fillModules(); renderForm();
@@ -2254,6 +2323,7 @@ function setView(v) {
   $("viewVd").classList.toggle("on", v === "vd"); $("vdView").hidden = v !== "vd";
   $("viewGw").classList.toggle("on", v === "gw"); $("gwView").hidden = v !== "gw"; gwWatch(v === "gw");
   $("viewAc").classList.toggle("on", v === "ac"); $("acView").hidden = v !== "ac"; acWatch(v === "ac");
+  $("viewAb").classList.toggle("on", v === "ab"); $("abView").hidden = v !== "ab"; if (v === "ab") abLoad();
   $("viewBench").classList.toggle("on", v === "bench"); $("viewChat").classList.toggle("on", v === "chat");
   $("viewTr").classList.toggle("on", v === "tr");
   $("chatView").hidden = v !== "chat"; $("trView").hidden = v !== "tr";
@@ -2269,6 +2339,7 @@ $("viewTr").onclick = () => setView("tr");
 $("viewVd").onclick = () => setView("vd");
 $("viewGw").onclick = () => setView("gw");
 $("viewAc").onclick = () => setView("ac");
+$("viewAb").onclick = () => setView("ab");
 // ----- Model nào vừa máy này (Chatbot) -----
 // Model trả lời và model lập chỉ mục chạy CÙNG LÚC khi hỏi đáp nên VRAM phải chứa cả hai; model OCR chạy một mình
 // (app gỡ các model khác khi OCR). Bộ nhớ ước lượng như phần Benchmark: file model +5% +0,3 GB, cộng bộ nhớ ngữ cảnh.
@@ -3719,8 +3790,51 @@ $("gwBaseCopy").onclick = e => gwCopy($("gwBaseShow").textContent, e.target);
 $("gwCodeCopy").onclick = e => gwCopy($("gwCode").textContent, e.target);
 loadLlm();
 
+// ----- Giới thiệu: tác giả, bản quyền, link cài đặt và link phần mềm khác -----
+let ab = null, abMode = null, abOld = false;   // abMode: cách lấy link đang chọn trên form, chưa lưu
+async function abLoad() {
+  try { ab = await api("/api/about"); abOld = false; } catch (e) { abOld = !ab; }
+  abForm(); abPaint();
+}
+function abForm() {   // đưa cấu hình đã lưu vào các ô nhập
+  if (!ab) return;
+  abMode = {install: ab.install.mode, drive: ab.drive.mode};
+  $("abInsUrl").value = ab.saved.install.url; $("abDrvUrl").value = ab.saved.drive.url; $("abDrvNote").value = ab.saved.drive.note;
+}
+function abPaint() {
+  $("abName").textContent = document.title.split(" · ")[0];
+  $("abFeat").innerHTML = t("abFeats").map(x => `<li>${esc(x)}</li>`).join("");
+  $("abSave").disabled = $("abFetch").disabled = !ab;
+  if (!ab) { $("abMsg").textContent = abOld ? t("abOld") : ""; return; }
+  const link = (u, s) => `<div class="gwrow" style="margin-top:0"><a class="ablink" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a><span class="aburl">${esc(u)}</span></div>`;
+  $("abBy").textContent = t("abBy", ab);
+  $("abIns").innerHTML = link(ab.install.url, t("abInsOpen")) + (ab.install.command ? `<p class="help" style="margin-top:14px">${esc(t("abInsCmd"))}</p><div class="gwurl"><span>${esc(ab.install.command)}</span><button data-copy="${esc(ab.install.command)}">${esc(t("vdCopy"))}</button></div>` : "");
+  $("abDrv").innerHTML = ab.drive.url ? (ab.drive.note ? `<p style="margin:0 0 12px">${esc(ab.drive.note)}</p>` : "") + link(ab.drive.url, t("abDrvOpen")) : `<p class="help" style="margin:0">${esc(t("abDrvNone"))}</p>`;
+  $("abCopy").innerHTML = `<b>${esc(t("abCopy1", ab))}</b><p>${esc(t("abCopy2", ab))}</p><p class="help">${esc(t("abCopy3"))}</p>`;
+  $("abLic").textContent = ab.license_text; $("abLicBox").hidden = !ab.license_text;
+  document.querySelectorAll("[data-ab] button").forEach(b => { const on = abMode[b.parentNode.dataset.ab] === b.dataset.m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  const im = abMode.install === "manual", dm = abMode.drive === "manual";
+  $("abInsMan").hidden = !im; $("abDrvMan").hidden = !dm; $("abFetch").hidden = dm; $("abDrvHelp").hidden = dm;
+  $("abInsHelp").textContent = t(im ? "abInsManHelp" : "abInsAutoHelp");
+  $("abDrvHelp").textContent = t("abDrvAuto", ab.fetched_at ? new Date(ab.fetched_at * 1000).toLocaleString(lang === "vi" ? "vi-VN" : "en-US") : "") + (ab.fetch_error ? t("abDrvErr", ab.fetch_error) : "");
+}
+async function abCall(btn, path, opts) {
+  btn.disabled = true; $("abMsg").className = "help"; $("abMsg").textContent = "";
+  try { ab = await api("/api/about" + path, opts); return true; }
+  catch (e) { $("abMsg").className = "help err"; $("abMsg").textContent = e.message; return false; }
+  finally { btn.disabled = false; }
+}
+document.querySelectorAll("[data-ab] button").forEach(b => { b.onclick = () => { if (!ab) return; abMode[b.parentNode.dataset.ab] = b.dataset.m; $("abMsg").textContent = ""; abPaint(); }; });
+$("abView").addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (b) gwCopy(b.dataset.copy, b); });
+$("abFetch").onclick = async e => { await abCall(e.target, "/refresh", {method: "POST"}); abPaint(); };
+$("abSave").onclick = async e => {
+  const body = {install: {mode: abMode.install, url: $("abInsUrl").value}, drive: {mode: abMode.drive, url: $("abDrvUrl").value, note: $("abDrvNote").value}};
+  if (await abCall(e.target, "", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)})) { abForm(); $("abMsg").textContent = t("abSaved"); }
+  abPaint();
+};
+
 applyLang();
-setView(["chat", "tr", "vd", "gw", "ac"].includes(store.get("view")) ? store.get("view") : "bench");
+setView(["chat", "tr", "vd", "gw", "ac", "ab"].includes(store.get("view")) ? store.get("view") : "bench");
 (async () => {
   mods = await api("/api/modules");
   fillModules();
