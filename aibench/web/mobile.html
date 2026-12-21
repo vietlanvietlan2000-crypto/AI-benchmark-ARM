@@ -989,12 +989,13 @@ async function aboutPage() {
   $("moreBox").innerHTML = `<p class="st">${DOTS}<span>Đang tải…</span></p>`;
   let a; try { a = await api("/v1/about"); } catch (e) { if (backFn && view === "more") $("moreBox").innerHTML = `<div class="card"><p class="err" style="margin:0">${esc(e.message)}</p></div>`; return; }
   if (!backFn || view !== "more") return;   // đã chuyển sang trang khác trong lúc tải
+  const apps = a.drive.items || (a.drive.url ? [{name: "Mở thư mục phần mềm", url: a.drive.url, note: a.drive.note}] : []);   // vế sau: máy chủ đang chạy bản cũ
   const btn = (u, s) => `<a class="btnl" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`;
   $("moreBox").innerHTML = `<div class="card"><div class="row" style="gap:14px"><img src="/icon-192.png" alt="" style="width:60px;height:60px;border-radius:16px"><div style="min-width:0"><b style="font-size:19px">${esc(a.server)}</b><br><span class="mu small">Phát triển bởi ${esc(a.author)} · Phiên bản ${esc(a.version)}</span></div></div>
       <p style="margin:14px 0 0">Trợ lý AI chạy trên máy chủ riêng: trò chuyện, tra tài liệu, dịch tin tức và video. Phần mềm này cũng đo hiệu năng card đồ họa khi chạy AI.</p></div>
     <div class="card"><h3>Link cài đặt</h3><p class="sub">Cài ${esc(a.server)} trên máy tính Windows của bạn.</p>${btn(a.install.url, "Mở trang cài đặt")}
       ${a.install.command ? `<p class="sub" style="margin:14px 0 6px">Hoặc mở PowerShell và dán lệnh này:</p><div class="codeb"><pre><code>${esc(a.install.command)}</code></pre></div><button class="sm" id="abCp" style="margin-top:8px">Chép lệnh</button>` : ""}</div>
-    ${a.drive.url ? `<div class="card"><h3>Phần mềm khác</h3><p class="sub">${esc(a.drive.note || "Thư mục phần mềm trên cloud.")}</p>${btn(a.drive.url, "Mở thư mục phần mềm")}</div>` : ""}
+    ${apps.length ? `<div class="card"><h3>Phần mềm khác</h3>${apps.map(x => `<div style="margin-top:12px">${btn(x.url, x.name)}${x.note ? `<p class="mu small" style="margin:6px 0 0">${esc(x.note)}</p>` : ""}</div>`).join("")}</div>` : ""}
     <div class="card"><h3>Bản quyền</h3><p style="margin:6px 0 8px">© ${esc(a.year)} ${esc(a.author)}. Giữ bản quyền tác giả.</p>
       <p class="sub">Phát hành theo giấy phép ${esc(a.license)}: được dùng, sửa và chia sẻ lại, miễn là giữ dòng ghi bản quyền này. LM Studio, Ollama, các model AI và phần mềm trong thư mục tải thuộc về chủ sở hữu của chúng và có giấy phép riêng.</p>
       ${a.license_text ? `<button class="sm" id="abLic">Xem toàn văn giấy phép</button>` : ""}</div>`;

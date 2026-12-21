@@ -40,6 +40,10 @@ Chạy lại riêng phần kiểm tra máy và tải model: `uv run python -m ai
 Chọn sẵn runtime: thêm `--runtime ollama` / `--runtime lmstudio` vào lệnh setup, hoặc đặt `$env:AIBENCH_RUNTIME` trước khi cài.
 Danh sách model gợi ý: `aibench/catalog_ollama.json` (Ollama) và `aibench/catalog.json` (LM Studio). Driver NVIDIA cho Windows on ARM cần tự cài tại https://www.nvidia.com/drivers.
 
+**Máy chặn chạy script** (lỗi *PowerShell requires an execution policy in [Unrestricted, RemoteSigned, Bypass] to run uv*): trình cài đặt
+tự xử lý, không phải gõ thêm lệnh nào. Script của `uv` chạy trong một tiến trình con được phép chạy script; thiết lập của Windows giữ
+nguyên. Nếu vẫn bị chặn, trình cài đặt tải thẳng `uv.exe` chính thức (từ máy chủ của `uv`, rồi GitHub) và kiểm tra mã SHA-256.
+
 **Nhận ra Ollama / LM Studio đã cài sẵn** (`aibench/detect.py`): để không cài runtime lần thứ hai, trình cài đặt và app
 tìm theo nhiều nguồn: PATH (cả PATH mới lưu trong registry, khi vừa cài mà cửa sổ chưa mở lại), thư mục cài mặc định và
 thư mục cùng tên ở gốc mọi ổ đĩa, danh sách *Apps & features* của Windows, file LM Studio tự ghi nơi cài, tiến trình đang
@@ -451,15 +455,15 @@ Mã nguồn: `aibench/gateway.py` (API chuẩn OpenAI, khóa, đường hầm), 
 ### Trang Giới thiệu, bản quyền và link tải
 
 Tab **Giới thiệu** trên máy chủ (web app máy con: **Cài đặt → Về AI Bench Spark**) ghi tác giả, phiên bản, giấy phép, link cài đặt và
-link thư mục phần mềm khác (vd. Google Drive chứa MSI Afterburner). Tên tác giả nằm trong `aibench/about.py` và `LICENSE`, không sửa
-được từ giao diện. Mỗi link chọn được cách lấy ở ô **Cấu hình link**:
+danh sách link phần mềm khác (vd. MSI Afterburner, thư mục Google Drive), mỗi link có tên và ghi chú tự đặt. Tên tác giả nằm trong `aibench/about.py` và `LICENSE`, không sửa
+được từ giao diện. Mỗi phần chọn được cách lấy ở ô **Cấu hình link**:
 
-- **Tự động**: link cài đặt là kho GitHub của phần mềm này; link Drive đọc từ `aibench/about.json` trên nhánh `main` của kho
-  [AI-benchmark](https://github.com/vietlanvietlan2000-crypto/AI-benchmark) (dùng chung cho cả bản x86 và ARM). Tác giả sửa `drive_url` và `drive_note` trong
-  file đó là mọi máy đang để tự động nhận link mới sau tối đa khoảng 6 giờ, hoặc ngay khi bấm **Lấy link mới ngay**. Mất mạng thì dùng link lần trước.
-- **Bằng tay**: dán link khác trên máy chủ, lưu ở `about_config.json` (chỉ nằm trên máy đó). Chỉ nhận link `https://`.
+- **Tự động**: link cài đặt là kho GitHub của phần mềm này; danh sách phần mềm khác đọc từ `aibench/about.json` trên nhánh `main` của kho
+  [AI-benchmark](https://github.com/vietlanvietlan2000-crypto/AI-benchmark) (dùng chung cho cả bản x86 và ARM). Tác giả thêm mục
+  `{"name": "...", "url": "https://...", "note": "..."}` vào `links` trong file đó là mọi máy đang để tự động nhận link mới sau tối đa khoảng 6 giờ, hoặc ngay khi bấm **Lấy link mới ngay**. Mất mạng thì dùng link lần trước.
+- **Bằng tay**: dán link cài đặt khác; thêm, đặt tên, sắp xếp, bỏ từng link phần mềm khác (tối đa 30) ngay trên máy chủ, lưu ở `about_config.json` (chỉ nằm trên máy đó). Chỉ nhận link `https://`.
 
-Chưa có link Drive thì web app máy con không hiện mục Phần mềm khác. Thư mục Drive phải chia sẻ "Bất kỳ ai có đường liên kết".
+Chưa có link nào thì web app máy con không hiện mục Phần mềm khác. Thư mục Drive phải chia sẻ "Bất kỳ ai có đường liên kết".
 
 ## Cấu trúc
 

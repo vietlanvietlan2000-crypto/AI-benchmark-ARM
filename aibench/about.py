@@ -1,9 +1,9 @@
-"""Trang Giới thiệu: tác giả, bản quyền, link cài đặt (GitHub) và link thư mục phần mềm khác (Google Drive).
+"""Trang Giới thiệu: tác giả, bản quyền, link cài đặt (GitHub) và các link phần mềm khác (vd. thư mục Google Drive).
 
-Tên tác giả và giấy phép cố định trong mã nguồn / file LICENSE, không sửa được từ giao diện. Riêng hai link thì chọn được:
-- Tự động: link cài đặt là kho GitHub của chính bản này; link Drive lấy từ aibench/about.json trên GitHub của tác giả
+Tên tác giả và giấy phép cố định trong mã nguồn / file LICENSE, không sửa được từ giao diện. Riêng các link thì chọn được:
+- Tự động: link cài đặt là kho GitHub của chính bản này; danh sách phần mềm khác lấy từ aibench/about.json trên GitHub của tác giả
   (sửa một file đó là mọi máy đã cài nhận link mới, chậm nhất vài giờ). Mất mạng thì dùng link lấy được lần gần nhất.
-- Bằng tay: chủ máy chủ dán link khác, lưu ở about_config.json trên máy này.
+- Bằng tay: chủ máy chủ dán link cài đặt khác, tự đặt tên và link cho từng mục phần mềm khác, lưu ở about_config.json trên máy này.
 """
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ CONFIG = ROOT / "about_config.json"
 BUNDLED = Path(__file__).with_name("about.json")
 TTL, RETRY = 6 * 3600, 600   # giây: hạn dùng link đã lấy; chờ bao lâu mới thử lại sau khi lỗi
 MODES = ("auto", "manual")
+MAX_ITEMS = 30
 
 router = APIRouter(prefix="/api/about")
 _state: dict[str, Any] = {"tried": 0.0, "error": "", "busy": False}
@@ -66,13 +67,33 @@ def check_url(v: Any) -> str:
     return s
 
 
-def _remote_part(d: dict[str, Any]) -> dict[str, str]:
-    """Phần Drive trong about.json (bản kèm app hoặc bản tải từ GitHub); link sai thì coi như chưa có."""
-    try:
-        url = check_url(d.get("drive_url"))
-    except ValueError:
-        url = ""
-    return {"url": url, "note": str(d.get("drive_note") or "").strip()[:200]}
+def _text(v: Any, n: int) -> str:
+    return " ".join(str(v or "").split())[:n]
+
+
+def _items(d: dict[str, Any], strict: bool = False) -> list[dict[str, str]]:
+    """Danh sách phần mềm khác [{name, url, note}]. Nhận cả dạng cũ chỉ có một link (url / drive_url).
+    strict (người dùng đang lưu): mục sai thì ValueError; còn lại (đọc từ file, từ GitHub) thì bỏ qua mục sai."""
+    raw = next((d[k] for k in ("items", "links") if isinstance(d.get(k), list)), None)
+    if raw is None:
+        url = d.get("url") or d.get("drive_url")
+        raw = [{"name": _text(d.get("note") or d.get("drive_note"), 80) or "Thư mục phần mềm", "url": url}] if url else []
+    out = []
+    for x in raw:
+        x = x if isinstance(x, dict) else {}
+        name, url = _text(x.get("name"), 80), str(x.get("url") or "").strip()
+        if strict and not name and not url:   # dòng để trống trên form
+            continue
+        try:
+            if not name:
+                raise ValueError("Hãy đặt tên cho từng link")
+            out.append({"name": name, "url": check_url(url), "note": _text(x.get("note"), 200)})
+        except ValueError:
+            if strict:
+                raise
+    if strict and len(out) > MAX_ITEMS:
+        raise ValueError(f"Tối đa {MAX_ITEMS} link")
+    return out[:MAX_ITEMS]
 
 
 def _due(force: bool) -> bool:
@@ -87,7 +108,7 @@ def _due(force: bool) -> bool:
 
 
 async def refresh(force: bool = False) -> None:
-    """Lấy link Drive mới từ GitHub nếu đang để tự động và link đã cũ. Lỗi mạng không làm hỏng trang."""
+    """Lấy danh sách link phần mềm khác từ GitHub nếu đang để tự động và link đã cũ. Lỗi mạng không làm hỏng trang."""
     if not _due(force):
         return
     try:
@@ -98,7 +119,7 @@ async def refresh(force: bool = False) -> None:
         if not isinstance(d, dict):
             raise ValueError("about.json")
         with _lock:
-            _save({**_read(CONFIG), "fetched": {**_remote_part(d), "t": time.time()}})
+            _save({**_read(CONFIG), "fetched": {"items": _items(d), "t": time.time()}})
         _state["error"] = ""
     except (httpx.HTTPError, ValueError, OSError) as e:
         _state["error"] = f"HTTP {e.response.status_code}" if isinstance(e, httpx.HTTPStatusError) else type(e).__name__
@@ -109,13 +130,12 @@ async def refresh(force: bool = False) -> None:
 def links() -> dict[str, Any]:
     cfg = _read(CONFIG)
     ins, drv, got = _part(cfg, "install"), _part(cfg, "drive"), _part(cfg, "fetched")
-    auto = _remote_part({"drive_url": got.get("url"), "drive_note": got.get("note")}) if got else _remote_part(_read(BUNDLED))
     if ins.get("mode") == "manual":
         install = {"mode": "manual", "url": ins.get("url", ""), "command": ""}
     else:
         install = {"mode": "auto", "url": f"https://github.com/{REPO}",
                    "command": f"irm https://raw.githubusercontent.com/{REPO}/main/install.ps1 | iex"}
-    drive = {"mode": "manual", "url": drv.get("url", ""), "note": drv.get("note", "")} if drv.get("mode") == "manual" else {"mode": "auto", **auto}
+    drive = {"mode": "manual", "items": _items(drv)} if drv.get("mode") == "manual" else {"mode": "auto", "items": _items(got or _read(BUNDLED))}
     return {"install": install, "drive": drive}
 
 
@@ -131,7 +151,7 @@ def public() -> dict[str, Any]:
 def _admin() -> dict[str, Any]:
     cfg = _read(CONFIG)
     return {**public(), "source": SOURCE, "fetched_at": _part(cfg, "fetched").get("t"), "fetch_error": _state["error"],
-            "saved": {k: {x: _part(cfg, k).get(x, "") for x in ("url", "note")} for k in ("install", "drive")}}
+            "saved": {"install": {"url": _part(cfg, "install").get("url", "")}, "drive": {"items": _items(_part(cfg, "drive"))}}}
 
 
 @router.get("")
@@ -158,11 +178,12 @@ async def put_about(body: dict[str, Any]) -> dict[str, Any]:
         new[name] = {"mode": p["mode"]}
         if p["mode"] == "manual":
             try:
-                new[name]["url"] = check_url(p.get("url"))
+                if name == "install":
+                    new[name]["url"] = check_url(p.get("url"))
+                else:
+                    new[name]["items"] = _items({"items": p.get("items") if isinstance(p.get("items"), list) else []}, strict=True)
             except ValueError as e:
                 raise HTTPException(400, str(e)) from e
-            if name == "drive":
-                new[name]["note"] = " ".join(str(p.get("note") or "").split())[:200]
     with _lock:
         cfg = _read(CONFIG)
         for name, v in new.items():   # về tự động vẫn giữ link đã nhập tay để đổi lại khỏi gõ
